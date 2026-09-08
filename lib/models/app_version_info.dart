@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 /// Модель данных информации о версии приложения из Firestore (app_config/version).
 class AppVersionInfo {
   final int latestVersionCode;

@@ -47,7 +47,7 @@ class ChatListContextMenu {
             ),
           ],
         ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         child: SafeArea(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
@@ -67,22 +67,25 @@ class ChatListContextMenu {
                   ),
                 ),
 
-                // Chat Header Preview
+                // 1. Chat Header Preview (Top item about the ad)
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: cardBg,
+                    color: isDark ? const Color(0xFF0F172A) : const Color(0xFFEFF6FF),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: cardBorder, width: 1.2),
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF334155) : const Color(0xFFDBEAFE),
+                      width: 1.0,
+                    ),
                   ),
                   child: Row(
                     children: [
                       Container(
-                        width: 46,
-                        height: 46,
+                        width: 50,
+                        height: 50,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFF3B82F6), width: 1.5),
+                          border: Border.all(color: const Color(0xFF3B82F6), width: 2.0),
                         ),
                         child: ClipOval(
                           child: adImage.isNotEmpty
@@ -101,7 +104,7 @@ class ChatListContextMenu {
                                 ),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,13 +119,13 @@ class ChatListContextMenu {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 3),
                             Text(
                               adTitle,
                               style: GoogleFonts.inter(
-                                fontSize: 13,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
-                                color: const Color(0xFF3B82F6),
+                                color: const Color(0xFF2563EB),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -130,91 +133,126 @@ class ChatListContextMenu {
                           ],
                         ),
                       ),
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.chevron_right_rounded,
+                          color: Color(0xFF2563EB),
+                          size: 20,
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
 
-                // Action list in unified grouped design
-                Container(
-                  decoration: BoxDecoration(
-                    color: cardBg,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: cardBorder, width: 1.2),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: Column(
-                      children: [
-                        // Очистить историю
-                        _buildMenuItem(
-                          icon: Icons.cleaning_services_outlined,
-                          iconColor: const Color(0xFF3B82F6),
-                          title: TranslationService.t('clear_chat', lang),
-                          subtitle: TranslationService.t('clear_chat_confirm', lang),
-                          textDark: textDark,
-                          subText: subText,
-                          isDark: isDark,
-                          onTap: () async {
-                            Navigator.pop(sheetContext);
-                            await _showClearChatConfirm(context, chatId, sellerId, lang, isDark);
-                          },
-                        ),
-                        Divider(height: 1, thickness: 1, color: cardBorder),
+                // 2. Очистить историю
+                _buildActionCard(
+                  icon: Icons.cleaning_services_outlined,
+                  iconBg: isDark ? const Color(0xFF1E3A8A).withValues(alpha: 0.4) : const Color(0xFFEFF6FF),
+                  iconColor: const Color(0xFF2563EB),
+                  title: TranslationService.t('clear_chat', lang),
+                  subtitle: 'Очистить все сообщения в этом чате',
+                  cardBg: cardBg,
+                  cardBorder: cardBorder,
+                  textDark: textDark,
+                  subText: subText,
+                  chevronColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                  onTap: () async {
+                    Navigator.pop(sheetContext);
+                    await _showClearChatConfirm(context, chatId, sellerId, lang, isDark);
+                  },
+                ),
+                const SizedBox(height: 12),
 
-                        // Заблокировать / Разблокировать
-                        _buildMenuItem(
-                          icon: isBlocked ? Icons.lock_open_rounded : Icons.block_outlined,
-                          iconColor: isBlocked ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
-                          title: isBlocked
-                              ? TranslationService.t('unblock_user', lang)
-                              : TranslationService.t('block_user', lang),
-                          subtitle: isBlocked
-                              ? 'Разблокировать пользователя'
-                              : 'Заблокировать входящие сообщения',
-                          textDark: textDark,
-                          subText: subText,
-                          isDark: isDark,
-                          onTap: () async {
-                            Navigator.pop(sheetContext);
-                            if (isBlocked) {
-                              config.unblockUser(sellerId);
-                            } else {
-                              config.blockUser(sellerId);
-                            }
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  isBlocked
-                                      ? 'Пользователь разблокирован'
-                                      : 'Пользователь заблокирован',
-                                ),
-                                behavior: SnackBarBehavior.floating,
-                                backgroundColor: isBlocked
-                                    ? const Color(0xFF10B981)
-                                    : const Color(0xFFF59E0B),
-                              ),
-                            );
-                          },
+                // 3. Заблокировать / Разблокировать
+                _buildActionCard(
+                  icon: isBlocked ? Icons.lock_open_rounded : Icons.block_rounded,
+                  iconBg: isDark ? const Color(0xFF334155).withValues(alpha: 0.4) : const Color(0xFFF1F5F9),
+                  iconColor: isBlocked ? const Color(0xFF10B981) : const Color(0xFF475569),
+                  title: isBlocked
+                      ? TranslationService.t('unblock_user', lang)
+                      : TranslationService.t('block_user', lang),
+                  subtitle: isBlocked
+                      ? 'Разблокировать пользователя'
+                      : 'Заблокировать входящие сообщения',
+                  cardBg: cardBg,
+                  cardBorder: cardBorder,
+                  textDark: textDark,
+                  subText: subText,
+                  chevronColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                  onTap: () async {
+                    Navigator.pop(sheetContext);
+                    if (isBlocked) {
+                      config.unblockUser(sellerId);
+                    } else {
+                      config.blockUser(sellerId);
+                    }
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          isBlocked
+                              ? 'Пользователь разблокирован'
+                              : 'Пользователь заблокирован',
                         ),
-                        Divider(height: 1, thickness: 1, color: cardBorder),
+                        behavior: SnackBarBehavior.floating,
+                        backgroundColor: isBlocked
+                            ? const Color(0xFF10B981)
+                            : const Color(0xFFF59E0B),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
 
-                        // Удалить чат (Деструктивное действие с элегантным красным акцентом)
-                        _buildMenuItem(
-                          icon: Icons.delete_outline_rounded,
-                          iconColor: const Color(0xFFEF4444),
-                          title: TranslationService.t('delete_chat', lang),
-                          subtitle: TranslationService.t('delete_chat_title', lang),
-                          textDark: const Color(0xFFEF4444),
-                          subText: subText,
-                          isDark: isDark,
-                          isDestructive: true,
-                          onTap: () async {
-                            Navigator.pop(sheetContext);
-                            await _showDeleteChatOptions(context, chatId, sellerId, lang, isDark);
-                          },
+                // 4. Удалить чат (Soft Red)
+                _buildActionCard(
+                  icon: Icons.delete_outline_rounded,
+                  iconBg: isDark ? const Color(0xFF991B1B).withValues(alpha: 0.3) : const Color(0xFFFFE4E6),
+                  iconColor: const Color(0xFFE11D48),
+                  title: TranslationService.t('delete_chat', lang),
+                  subtitle: 'Удалить чат? Это действие нельзя отменить',
+                  cardBg: isDark ? const Color(0xFF7F1D1D).withValues(alpha: 0.15) : const Color(0xFFFFF1F2),
+                  cardBorder: isDark ? const Color(0xFF991B1B).withValues(alpha: 0.3) : const Color(0xFFFFE4E6),
+                  titleColor: const Color(0xFFE11D48),
+                  subText: isDark ? const Color(0xFFFCA5A5) : const Color(0xFF64748B),
+                  chevronColor: const Color(0xFFE11D48),
+                  textDark: const Color(0xFFE11D48),
+                  onTap: () async {
+                    Navigator.pop(sheetContext);
+                    await _showDeleteChatOptions(context, chatId, sellerId, lang, isDark);
+                  },
+                ),
+                const SizedBox(height: 14),
+
+                // 5. Кнопка "Отмена"
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(25),
+                    onTap: () => Navigator.pop(sheetContext),
+                    child: Container(
+                      width: double.infinity,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(25),
+                      ),
+                      child: Center(
+                        child: Text(
+                          TranslationService.t('cancel', lang),
+                          style: GoogleFonts.inter(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                          ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -226,36 +264,47 @@ class ChatListContextMenu {
     );
   }
 
-  static Widget _buildMenuItem({
+  static Widget _buildActionCard({
     required IconData icon,
+    required Color iconBg,
     required Color iconColor,
     required String title,
     required String subtitle,
+    required Color cardBg,
+    required Color cardBorder,
     required Color textDark,
     required Color subText,
-    required bool isDark,
+    required Color chevronColor,
+    Color? titleColor,
     required VoidCallback onTap,
-    bool isDestructive = false,
   }) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
+        borderRadius: BorderRadius.circular(20),
         onTap: () {
           HapticFeedback.lightImpact();
           onTap();
         },
-        child: Padding(
+        child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: cardBg,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: cardBorder, width: 1.0),
+          ),
           child: Row(
             children: [
               Container(
-                width: 38,
-                height: 38,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: isDark ? 0.2 : 0.1),
-                  borderRadius: BorderRadius.circular(12),
+                  color: iconBg,
+                  shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: iconColor, size: 20),
+                child: Center(
+                  child: Icon(icon, color: iconColor, size: 22),
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -265,16 +314,16 @@ class ChatListContextMenu {
                     Text(
                       title,
                       style: GoogleFonts.inter(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                        color: textDark,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15.5,
+                        color: titleColor ?? textDark,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
                       style: GoogleFonts.inter(
-                        fontSize: 12,
+                        fontSize: 12.5,
                         color: subText,
                         fontWeight: FontWeight.w500,
                       ),
@@ -286,8 +335,8 @@ class ChatListContextMenu {
               ),
               Icon(
                 Icons.chevron_right_rounded,
-                color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
-                size: 20,
+                color: chevronColor,
+                size: 22,
               ),
             ],
           ),
