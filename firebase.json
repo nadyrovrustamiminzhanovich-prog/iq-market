@@ -32,6 +32,10 @@
     ],
     "rewrites": [
       {
+        "source": "/ad",
+        "destination": "/ad/index.html"
+      },
+      {
         "source": "/ad/**",
         "destination": "/ad/index.html"
       }
