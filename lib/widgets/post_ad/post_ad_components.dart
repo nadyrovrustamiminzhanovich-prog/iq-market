@@ -7,7 +7,9 @@ class PostAdInput extends StatelessWidget {
   final TextEditingController controller;
   final String hint;
   final TextInputType keyboardType;
-  final int maxLines;
+  final int? maxLines;
+  final int? minLines;
+  final TextInputAction? textInputAction;
   final bool isRequired;
   final int? maxLength;
   final String? errorText;
@@ -24,6 +26,8 @@ class PostAdInput extends StatelessWidget {
     required this.hint,
     this.keyboardType = TextInputType.text,
     this.maxLines = 1,
+    this.minLines,
+    this.textInputAction,
     this.isRequired = false,
     this.maxLength,
     this.errorText,
@@ -36,6 +40,13 @@ class PostAdInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isMultiline = maxLines == null || maxLines! > 1;
+    final effectiveKeyboardType = isMultiline && keyboardType == TextInputType.text
+        ? TextInputType.multiline
+        : keyboardType;
+    final effectiveTextInputAction = textInputAction ??
+        (isMultiline ? TextInputAction.newline : null);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -49,8 +60,10 @@ class PostAdInput extends StatelessWidget {
         const SizedBox(height: 8),
         TextField(
           controller: controller,
-          keyboardType: keyboardType,
+          keyboardType: effectiveKeyboardType,
+          textInputAction: effectiveTextInputAction,
           textCapitalization: TextCapitalization.sentences,
+          minLines: minLines,
           maxLines: maxLines,
           maxLength: maxLength,
           onChanged: onChanged,

@@ -366,7 +366,10 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> {
             const SizedBox(height: 12),
             TextField(
               controller: _commentCtrl,
-              maxLines: 5,
+              keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
+              minLines: 3,
+              maxLines: 6,
               maxLength: _maxCommentLength,
               // По умолчанию enforcement платформозависим (на некоторых iOS-сборках
               // не блокирует ввод/вставку сверх лимита, только подсвечивает
