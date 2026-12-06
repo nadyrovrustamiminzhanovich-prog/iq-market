@@ -164,6 +164,8 @@ exports.telegramWebhook = functions.https.onRequest(async (req, res) => {
         await db.collection('ads').doc(docId).update({
           status: 'active',
           active: true,
+          timestamp: admin.firestore.FieldValue.serverTimestamp(),
+          rejectionReason: admin.firestore.FieldValue.delete(),
         });
         
         const adSnap = await db.collection('ads').doc(docId).get();
@@ -441,10 +443,15 @@ exports.telegramWebhook = functions.https.onRequest(async (req, res) => {
         const adTitle = adData.title || '';
         const userId = adData.userId || '';
         
-        await db.collection('ads').doc(docId).update({
+        const updateData = {
           status: isApprove ? 'active' : 'rejected',
           active: isApprove,
-        });
+        };
+        if (isApprove) {
+          updateData.timestamp = admin.firestore.FieldValue.serverTimestamp();
+          updateData.rejectionReason = admin.firestore.FieldValue.delete();
+        }
+        await db.collection('ads').doc(docId).update(updateData);
         
         if (userId.startsWith('telegram_')) {
           const userChatId = userId.replace('telegram_', '');

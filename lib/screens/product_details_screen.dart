@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -22,6 +23,7 @@ import 'package:iqmarket/screens/leave_review_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:iqmarket/widgets/secure_image_viewer.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:iqmarket/screens/post_ad_screen.dart';
 import 'package:iqmarket/widgets/product_details/report_ad_sheet.dart';
@@ -29,6 +31,7 @@ import 'package:iqmarket/widgets/auth_gate_bottom_sheet.dart';
 import 'package:iqmarket/services/translation_service.dart';
 import 'package:iqmarket/widgets/phone_required_bottom_sheet.dart';
 import 'package:iqmarket/services/storage_service.dart';
+import 'package:iqmarket/services/device_identity_service.dart';
 import 'package:iqmarket/services/deep_link_service.dart';
 import 'package:iqmarket/widgets/product_details/fullscreen_media_gallery.dart';
 import 'package:iqmarket/widgets/product/product_status_banners.dart';
@@ -74,8 +77,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
   bool _isDeleted = false;
   bool _didSubscribeRouteObserver = false;
   StreamSubscription<DocumentSnapshot>? _adSubscription;
+  StreamSubscription<DocumentSnapshot>? _statsSubscription;
+  int _statsViewsCount = 0;
 
-  bool get _isAdmin => StorageService.getString('account_type') == 'admin' || _currentUser?.accountType == 'admin';
+  bool get _isAdmin {
+    if (FirebaseAuth.instance.currentUser == null) return false;
+    if (_currentUser != null) return _currentUser!.accountType == 'admin';
+    return StorageService.getString('account_type') == 'admin';
+  }
   late final Stream<List<ReviewModel>> _reviewsStream = widget.isPreview
       ? Stream.value(<ReviewModel>[])
       : ReviewService.getAdReviewsStream(widget.ad.id);
@@ -126,6 +135,10 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
           }
         }
       });
+
+      if (_isAdmin) {
+        _subscribeAdminStats();
+      }
     }
   }
 
@@ -168,49 +181,70 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
     if (mounted) setState(() => _isVideoPlaying = false);
   }
 
-  void _incrementViewCount() async {
+  void _subscribeAdminStats() {
+    if (_statsSubscription != null) return;
+    _statsSubscription = FirebaseFirestore.instance
+        .collection('ads')
+        .doc(widget.ad.id)
+        .collection('stats')
+        .doc('counters')
+        .snapshots()
+        .listen((snap) {
+      if (!snap.exists || !mounted) return;
+      final data = snap.data();
+      final int freshStatsViews = (data?['viewsCount'] as num?)?.toInt() ?? 0;
+      if (freshStatsViews != _statsViewsCount) {
+        setState(() {
+          _statsViewsCount = freshStatsViews;
+        });
+      }
+    }, onError: (e) {
+      debugPrint('[ProductDetails] Admin stats stream error: $e');
+    });
+  }
+
+  Future<void> _fallbackIncrementViewsInFirestore(String localKey) async {
+    if (FirebaseAuth.instance.currentUser == null) return;
+    if (StorageService.getBool(localKey)) return;
     try {
+      await FirebaseFirestore.instance
+          .collection('ads')
+          .doc(widget.ad.id)
+          .update({'views': FieldValue.increment(1)});
+      await StorageService.setBool(localKey, true);
+    } catch (fallbackErr) {
+      debugPrint('[ProductDetails] Fallback view increment failed: $fallbackErr');
+    }
+  }
+
+  void _incrementViewCount() async {
+    final String localKey = 'viewed_ad_${widget.ad.id}';
+    final bool alreadyCountedLocally = StorageService.getBool(localKey);
+    try {
+      final installId = await DeviceIdentityService.getInstallId();
       final res = await FirebaseFunctions.instance
           .httpsCallable('incrementViewCount')
-          .call({'listingId': widget.ad.id});
-      
-      if (res.data != null && res.data['views'] != null && mounted) {
-        final int freshViews = (res.data['views'] as num).toInt();
+          .call({'listingId': widget.ad.id, 'viewerId': installId});
+
+      final dynamic rawData = res.data;
+      if (rawData is Map && rawData['views'] != null && mounted) {
+        final int freshViews = (rawData['views'] as num).toInt();
+        await StorageService.setBool(localKey, true);
         final baseAd = _updatedAd ?? widget.ad;
         if (baseAd.views != freshViews) {
           setState(() {
-            _updatedAd = AdModel(
-              id: baseAd.id,
-              title: baseAd.title,
-              description: baseAd.description,
-              price: baseAd.price,
-              category: baseAd.category,
-              images: baseAd.images,
-              videoUrl: baseAd.videoUrl,
-              userId: baseAd.userId,
-              userName: baseAd.userName,
-              userEmail: baseAd.userEmail,
-              userPhone: baseAd.userPhone,
-              timestamp: baseAd.timestamp,
-              views: freshViews,
-              favoritesCount: baseAd.favoritesCount,
-              status: baseAd.status,
-              active: baseAd.active,
-              location: baseAd.location,
-              isBargainAllowed: baseAd.isBargainAllowed,
-              condition: baseAd.condition,
-              canExchange: baseAd.canExchange,
-              hasDelivery: baseAd.hasDelivery,
-              extraFields: baseAd.extraFields,
-              expiresAt: baseAd.expiresAt,
-              notifiedExpiry: baseAd.notifiedExpiry,
-              oldPrice: baseAd.oldPrice,
-            );
+            _updatedAd = baseAd.copyWith(views: freshViews);
           });
         }
+      } else if (rawData is Map && rawData['success'] == true && !alreadyCountedLocally) {
+        // Совместимость со старой Cloud Function, которая инкрементировала только stats/counters
+        await _fallbackIncrementViewsInFirestore(localKey);
       }
     } catch (e) {
       debugPrint('Error incrementing view count: $e');
+      if (!alreadyCountedLocally) {
+        await _fallbackIncrementViewsInFirestore(localKey);
+      }
     }
   }
 
@@ -233,6 +267,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
         _seller = seller;
         _currentUser = current;
       });
+      if (_isAdmin) {
+        _subscribeAdminStats();
+      }
     }
   }
 
@@ -403,16 +440,48 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
   @override
   void dispose() {
     _adSubscription?.cancel();
+    _statsSubscription?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     AnalyticsService.routeObserver.unsubscribe(this);
     _videoController?.dispose();
     super.dispose();
   }
 
-  void _shareAd() {
+  Future<void> _shareAd() async {
     final ad = _updatedAd ?? widget.ad;
     final String text = DeepLinkService.formatShareMessage(ad: ad, lang: widget.lang);
-    SharePlus.instance.share(ShareParams(text: text));
+
+    // Прикрепляем первое фото товара, чтобы в WhatsApp / Telegram отправлялась
+    // реальная фотография с подробной текстовой подписью
+    if (ad.images.isNotEmpty) {
+      try {
+        final firstUrl = ad.images.first;
+        File? imageFile;
+        if (firstUrl.startsWith('http')) {
+          imageFile = await DefaultCacheManager()
+              .getSingleFile(firstUrl)
+              .timeout(const Duration(seconds: 5));
+        } else if (File(firstUrl).existsSync()) {
+          imageFile = File(firstUrl);
+        }
+
+        if (imageFile != null && await imageFile.exists()) {
+          await SharePlus.instance.share(
+            ShareParams(
+              text: text,
+              files: [XFile(imageFile.path)],
+              title: ad.title,
+            ),
+          );
+          return;
+        }
+      } catch (e) {
+        debugPrint('[ProductDetailsScreen] Error preparing first photo for share: $e');
+      }
+    }
+
+    // Резервный вариант, если фото отсутствует или не удалось загрузить
+    await SharePlus.instance.share(ShareParams(text: text, title: ad.title));
   }
 
 
@@ -510,7 +579,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
                   if (isArchived) _buildArchivedBanner(ad: ad, isMyAd: isMyAd),
                   ProductMainInfoSection(
                     ad: ad,
-                    updatedAd: _updatedAd,
+                    updatedAd: _isAdmin && _statsViewsCount > ad.views
+                        ? ad.copyWith(views: math.max(ad.views, _statsViewsCount))
+                        : _updatedAd,
                     isFree: isFree,
                     isMyAd: isMyAd,
                     isArchived: isArchived,

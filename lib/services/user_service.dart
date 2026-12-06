@@ -194,7 +194,7 @@ class UserService {
       });
       
       if (publicData.isNotEmpty) {
-        await users.doc(uid).update(publicData);
+        await users.doc(uid).set(publicData, SetOptions(merge: true));
         if (publicData.containsKey('name') || publicData.containsKey('photoUrl')) {
           _syncProfileToChats(uid, name: publicData['name'], photoUrl: publicData['photoUrl']);
         }

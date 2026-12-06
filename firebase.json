@@ -28,16 +28,17 @@
       "firebase.json",
       "**/.*",
       "**/node_modules/**",
-      "!.well-known/**"
+      "!.well-known/**",
+      "ad/**"
     ],
     "rewrites": [
       {
         "source": "/ad",
-        "destination": "/ad/index.html"
+        "function": "adPreview"
       },
       {
         "source": "/ad/**",
-        "destination": "/ad/index.html"
+        "function": "adPreview"
       }
     ]
   },

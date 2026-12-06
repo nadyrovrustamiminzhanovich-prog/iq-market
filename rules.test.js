@@ -420,10 +420,11 @@ describe("users", () => {
       );
     });
 
-    test("документ с уже существующим phone нельзя обновить даже не трогая phone", async () => {
-      // request.resource.data для update — это ВЕСЬ итоговый документ, поэтому
-      // hasAny(['phone']) срабатывает на unchanged-поле. Если phone когда-то
-      // просочился в основной документ, профиль становится нередактируемым.
+    test("документ с уже существующим phone МОЖНО обновить, не трогая phone", async () => {
+      // Раньше стоявшая проверка !keys().hasAny(['phone']) делала профиль
+      // нередактируемым навсегда, если туда когда-то просочился phone/email.
+      // Теперь проверяется diff: существующие исторические поля не блокируют
+      // обновление имени/города/аватара.
       await adminSet(`users/${userId}`, {
         displayName: "Test User",
         accountType: "user",
@@ -432,7 +433,7 @@ describe("users", () => {
         status: "active",
         phone: "+77001234567",
       });
-      await assertFails(
+      await assertSucceeds(
         updateDoc(doc(userDb(userId), "users", userId), {
           displayName: "New Name",
         })
@@ -1940,6 +1941,28 @@ describe("ads stats and viewLogs", () => {
     await assertFails(
       setDoc(doc(userDb(userId), "viewLogs", `${userId}_${adId}`), {
         lastViewedAt: new Date()
+      })
+    );
+  });
+
+  test("авторизованный пользователь МОЖЕТ увеличить views ровно на +1 (фоллбэк-инкремент)", async () => {
+    await assertSucceeds(
+      updateDoc(doc(userDb(userId), "ads", adId), {
+        views: 1,
+      })
+    );
+  });
+
+  test("пользователь НЕ может накрутить views сразу на +10 или менять другие поля вместе с views", async () => {
+    await assertFails(
+      updateDoc(doc(userDb(userId), "ads", adId), {
+        views: 10,
+      })
+    );
+    await assertFails(
+      updateDoc(doc(userDb(userId), "ads", adId), {
+        views: 1,
+        price: 1,
       })
     );
   });

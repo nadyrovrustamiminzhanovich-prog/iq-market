@@ -20,7 +20,7 @@
       allow delete: if isOwner(userId);
       // Пользователь может обновить свой профиль (в т.ч. driverOnboardingStep в диапазоне 0..3), но не может изменить роль/рейтинг/верификацию/контакты
       allow update: if isAdmin() || (isOwner(userId)
-        && !request.resource.data.keys().hasAny(['phone', 'email', 'telegram_chat_id', 'telegramChatId'])
+        && (!request.resource.data.keys().hasAny(['phone', 'email', 'telegram_chat_id', 'telegramChatId']) || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['phone', 'email', 'telegram_chat_id', 'telegramChatId']))
         && (!request.resource.data.keys().hasAny(['driverOnboardingStep']) || (request.resource.data.driverOnboardingStep is int && request.resource.data.driverOnboardingStep >= 0 && request.resource.data.driverOnboardingStep <= 3))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['rating', 'reviewsCount', 'status', 'duplicateStrikeCount', 'postingRestricted', 'postingRestrictedAt']))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['accountType']) || (request.resource.data.accountType in ['user', 'business', 'driver', 'Личный', 'Бизнес'] && resource.data.get('accountType', 'user') != 'admin'))

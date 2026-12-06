@@ -18,6 +18,7 @@ class PostAdInput extends StatelessWidget {
   final Widget? prefixIcon;
   final Widget? suffixIcon;
   final String? suffixText;
+  final Widget? headerTrailing;
 
   const PostAdInput({
     super.key,
@@ -36,6 +37,7 @@ class PostAdInput extends StatelessWidget {
     this.prefixIcon,
     this.suffixIcon,
     this.suffixText,
+    this.headerTrailing,
   });
 
   @override
@@ -51,10 +53,17 @@ class PostAdInput extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label, style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 15, color: const Color(0xFF0F172A))),
-            if (isRequired)
-              const Text(' *', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 15)),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label, style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 15, color: const Color(0xFF0F172A))),
+                if (isRequired)
+                  const Text(' *', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 15)),
+              ],
+            ),
+            if (headerTrailing != null) headerTrailing!,
           ],
         ),
         const SizedBox(height: 8),

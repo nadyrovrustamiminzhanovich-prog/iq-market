@@ -67,6 +67,10 @@ const offersModule = require('./offers');
 
 exports.respondToOffer = offersModule.respondToOffer;
 
+// Динамические Open Graph / web-превью объявлений
+const adPreviewModule = require('./ad_preview');
+exports.adPreview = adPreviewModule.adPreview;
+
 
 // ─── FIRESTORE TRIGGER: new chat message → FCM push ──────────────────────────
 exports.onNewMessage = onDocumentCreated('chats/{chatId}/messages/{msgId}', async (event) => {
@@ -1438,15 +1442,7 @@ exports.onVoiceMessageUpload = functions.storage.object().onFinalize(async (obje
 
 // ─── HTTPS CALLABLE: incrementViewCount ────────────────────────────────────────
 exports.incrementViewCount = functions.https.onCall(async (data, context) => {
-  // Требование авторизации
-  if (!context.auth) {
-    throw new functions.https.HttpsError(
-      'unauthenticated',
-      'Пользователь должен быть авторизован'
-    );
-  }
-
-  const listingId = data.listingId;
+  const listingId = typeof data?.listingId === 'string' ? data.listingId.trim() : '';
   if (!listingId) {
     throw new functions.https.HttpsError(
       'invalid-argument',
@@ -1454,13 +1450,32 @@ exports.incrementViewCount = functions.https.onCall(async (data, context) => {
     );
   }
 
-  const userId = context.auth.uid;
+  // Поддерживаем как авторизованных пользователей (auth.uid), так и гостей
+  // (viewerId = анонимный install UUID устройства), чтобы просмотры гостей
+  // не терялись с ошибкой unauthenticated.
+  const rawViewerId = typeof data?.viewerId === 'string' ? data.viewerId.trim() : '';
+  const hasValidViewerId = /^[a-zA-Z0-9_-]{8,64}$/.test(rawViewerId);
+
+  let userId = null;
+  let logDocId = null;
+  if (context.auth && context.auth.uid) {
+    userId = context.auth.uid;
+    logDocId = `${userId}_${listingId}`;
+  } else if (hasValidViewerId) {
+    logDocId = `guest_${rawViewerId}_${listingId}`;
+  } else {
+    throw new functions.https.HttpsError(
+      'unauthenticated',
+      'Пользователь должен быть авторизован или передать viewerId'
+    );
+  }
+
   const adRef = db.collection('ads').doc(listingId);
-  const logRef = db.collection('viewLogs').doc(`${userId}_${listingId}`);
+  const logRef = db.collection('viewLogs').doc(logDocId);
   const statsRef = db.collection('ads').doc(listingId).collection('stats').doc('counters');
 
   return db.runTransaction(async (transaction) => {
-    // 1. Чтение объявления
+    // 1. Все чтения в транзакции до любых записей
     const adSnap = await transaction.get(adRef);
     if (!adSnap.exists) {
       throw new functions.https.HttpsError(
@@ -1469,34 +1484,45 @@ exports.incrementViewCount = functions.https.onCall(async (data, context) => {
       );
     }
 
-    const adData = adSnap.data();
-
-    // 2. Чтение лога уникального просмотра
+    const adData = adSnap.data() || {};
     const logSnap = await transaction.get(logRef);
+    const statsSnap = await transaction.get(statsRef);
+
+    const adViews = typeof adData.views === 'number' ? adData.views : 0;
+    const statsViews = statsSnap.exists && typeof statsSnap.data()?.viewsCount === 'number'
+      ? statsSnap.data().viewsCount
+      : 0;
+    const baseViews = Math.max(adViews, statsViews);
 
     if (logSnap.exists) {
-      // Пользователь уже просматривал это объявление ранее
-      return { success: true, reason: 'duplicate', views: adData.views || 0 };
+      // Если исторически счётчик писался только в stats/counters или только в ads.views,
+      // дотягиваем оба поля до актуального максимума вместо возврата устаревшего нуля.
+      if (adViews < baseViews) {
+        transaction.set(adRef, { views: baseViews }, { merge: true });
+      }
+      if (statsViews < baseViews) {
+        transaction.set(statsRef, { viewsCount: baseViews }, { merge: true });
+      }
+      return { success: true, reason: 'duplicate', views: baseViews };
     }
 
-    // 3. Запись лога уникального просмотра
+    // 2. Запись лога уникального просмотра
     transaction.set(logRef, {
       firstViewedAt: admin.firestore.FieldValue.serverTimestamp(),
       userId: userId,
+      viewerId: hasValidViewerId ? rawViewerId : null,
       listingId: listingId
     });
 
-    const currentViews = (adData.views || 0);
-    const newViews = currentViews + 1;
+    const newViews = baseViews + 1;
 
-    // 4. Атомарный инкремент счетчика просмотров прямо в документе объявления ads/{listingId}
+    // 3. Синхронное обновление счетчика и в ads/{listingId}.views, и в stats/counters.viewsCount
     transaction.set(adRef, {
-      views: admin.firestore.FieldValue.increment(1)
+      views: newViews
     }, { merge: true });
 
-    // 5. Инкремент счетчика в ads/{listingId}/stats/counters (для аналитики)
     transaction.set(statsRef, {
-      viewsCount: admin.firestore.FieldValue.increment(1)
+      viewsCount: newViews
     }, { merge: true });
 
     return { success: true, views: newViews };

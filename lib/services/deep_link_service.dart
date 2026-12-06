@@ -23,7 +23,7 @@ class DeepLinkService {
     return '$baseWebUrl/ad?id=$adId';
   }
 
-  /// Сформировать красивый текст для отправки в мессенджеры с прямой кликабельной ссылкой
+  /// Сформировать подробный и красивый текст для отправки в мессенджеры с прямой кликабельной ссылкой
   static String formatShareMessage({required AdModel ad, required String lang}) {
     final String shareUrl = createAdShareUrl(ad.id);
     final String priceFormatted = ad.price > 0
@@ -31,21 +31,91 @@ class DeepLinkService {
         : (ad.category == 'Отдам даром' ? 'Бесплатно' : 'Договорная');
     final String location = (ad.location.isEmpty || ad.location == 'Шонжы') ? 'Чунджа' : ad.location;
 
+    // Подготавливаем краткое описание (до 160 символов)
+    String shortDesc = '';
+    final cleanDesc = ad.description.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (cleanDesc.isNotEmpty) {
+      shortDesc = cleanDesc.length > 160 ? '${cleanDesc.substring(0, 160).trim()}...' : cleanDesc;
+    }
+
     if (lang == 'Уйғурчә') {
-      return '🔥 IQ-Market: ${ad.title}\n'
-          '💰 Баһаси: $priceFormatted\n'
-          '📍 Шәһәр: $location\n\n'
-          '👉 Еланни көрүш үчүн сылтамани бесиң:\n$shareUrl';
+      final buffer = StringBuffer();
+      buffer.writeln('🛍️ IQ-Market | ${ad.title}');
+      buffer.writeln('💰 Баһаси: $priceFormatted');
+      if (ad.category.isNotEmpty && ad.category != 'Все' && ad.category != 'Другое') {
+        buffer.writeln('📁 Категорийә: ${ad.category}');
+      }
+      if (ad.condition != null && ad.condition!.isNotEmpty && ad.condition != 'Все') {
+        buffer.writeln('✨ Ҳалити: ${ad.condition}');
+      }
+      buffer.writeln('📍 Шәһәр: $location');
+
+      final extras = <String>[];
+      if (ad.isBargainAllowed) extras.add('🤝 Келишкән баһа бар');
+      if (ad.canExchange) extras.add('🔄 Алма техниси бар');
+      if (ad.hasDelivery) extras.add('🚚 Йәткүзүш бар');
+      if (extras.isNotEmpty) {
+        buffer.writeln('Шәртлири: ${extras.join(' • ')}');
+      }
+
+      if (shortDesc.isNotEmpty) {
+        buffer.writeln('\n📝 $shortDesc');
+      }
+
+      buffer.writeln('\n👉 Сүрәтләрни вә толуқ мәлуматни IQ-Market-тин көрүш:\n$shareUrl');
+      return buffer.toString().trim();
     } else if (lang == 'Қазақша') {
-      return '🔥 IQ-Market: ${ad.title}\n'
-          '💰 Бағасы: $priceFormatted\n'
-          '📍 Қала: $location\n\n'
-          '👉 Хабарландыруды көру үшін сілтемені басыңыз:\n$shareUrl';
+      final buffer = StringBuffer();
+      buffer.writeln('🛍️ IQ-Market | ${ad.title}');
+      buffer.writeln('💰 Бағасы: $priceFormatted');
+      if (ad.category.isNotEmpty && ad.category != 'Все' && ad.category != 'Другое') {
+        buffer.writeln('📁 Санат: ${ad.category}');
+      }
+      if (ad.condition != null && ad.condition!.isNotEmpty && ad.condition != 'Все') {
+        buffer.writeln('✨ Жағдайы: ${ad.condition}');
+      }
+      buffer.writeln('📍 Қала: $location');
+
+      final extras = <String>[];
+      if (ad.isBargainAllowed) extras.add('🤝 Саудаласу бар');
+      if (ad.canExchange) extras.add('🔄 Айырбас бар');
+      if (ad.hasDelivery) extras.add('🚚 Жеткізу бар');
+      if (extras.isNotEmpty) {
+        buffer.writeln('Шарттары: ${extras.join(' • ')}');
+      }
+
+      if (shortDesc.isNotEmpty) {
+        buffer.writeln('\n📝 $shortDesc');
+      }
+
+      buffer.writeln('\n👉 Фото мен толық ақпаратты IQ-Market-тен көру:\n$shareUrl');
+      return buffer.toString().trim();
     } else {
-      return '🔥 IQ-Market: ${ad.title}\n'
-          '💰 Цена: $priceFormatted\n'
-          '📍 Город: $location\n\n'
-          '👉 Смотреть объявление в IQ-Market:\n$shareUrl';
+      final buffer = StringBuffer();
+      buffer.writeln('🛍️ IQ-Market | ${ad.title}');
+      buffer.writeln('💰 Цена: $priceFormatted');
+      if (ad.category.isNotEmpty && ad.category != 'Все' && ad.category != 'Другое') {
+        buffer.writeln('📁 Категория: ${ad.category}');
+      }
+      if (ad.condition != null && ad.condition!.isNotEmpty && ad.condition != 'Все') {
+        buffer.writeln('✨ Состояние: ${ad.condition}');
+      }
+      buffer.writeln('📍 Город: $location');
+
+      final extras = <String>[];
+      if (ad.isBargainAllowed) extras.add('🤝 Торг есть');
+      if (ad.canExchange) extras.add('🔄 Обмен есть');
+      if (ad.hasDelivery) extras.add('🚚 Есть доставка');
+      if (extras.isNotEmpty) {
+        buffer.writeln('Условия: ${extras.join(' • ')}');
+      }
+
+      if (shortDesc.isNotEmpty) {
+        buffer.writeln('\n📝 $shortDesc');
+      }
+
+      buffer.writeln('\n👉 Смотреть фото и подробности в IQ-Market:\n$shareUrl');
+      return buffer.toString().trim();
     }
   }
 

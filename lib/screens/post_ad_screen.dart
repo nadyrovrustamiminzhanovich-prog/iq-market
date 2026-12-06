@@ -64,6 +64,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
   bool _isAutoDetectedCategory = false;
   String _selectedLocation = 'Чунджа';
   String? _condition;
+  bool _isNegotiablePrice = false;
   bool _bargainAvailable = false;
   bool _canExchange = false;
   bool _hasDelivery = false;
@@ -99,6 +100,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
   // AdService тихо стирал video_url в Firestore, считая, что видео нет.
   String? _existingVideoUrl;
   final ImagePicker _picker = ImagePicker();
+  bool _isPickingMedia = false;
 
   // Car specifics
   String? _carBrand, _carModel, _carYear, _carBody, _carTransmission, _carDrive, _carFuel, _carColor;
@@ -110,7 +112,14 @@ class _PostAdScreenState extends State<PostAdScreen> {
   @override
   void initState() {
     super.initState();
-    _loadUserAndDraft();
+    // Мгновенная инициализация черновика за 0 мс (без ожидания сети),
+    // чтобы исключить race-condition при быстром нажатии «Добавить фото»
+    if (widget.initialAd != null) {
+      _fillFromAd(widget.initialAd!);
+    } else {
+      _loadDraft();
+    }
+    _loadUser();
   }
 
   @override
@@ -128,7 +137,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
     super.dispose();
   }
 
-  void _loadUserAndDraft() async {
+  void _loadUser() async {
     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
     _currentUser = await UserService.getUserById(uid);
     
@@ -156,22 +165,18 @@ class _PostAdScreenState extends State<PostAdScreen> {
         debugPrint('[PostAd] Error loading verified phone: $e');
       }
     }
-
-    if (mounted) {
-      setState(() {
-        if (widget.initialAd != null) {
-          _fillFromAd(widget.initialAd!);
-        } else {
-          _loadDraft();
-        }
-      });
-    }
   }
 
   void _fillFromAd(AdModel ad) {
     _titleController.text = ad.title;
     _descriptionController.text = ad.description;
-    _priceController.text = ad.price.toInt().toString();
+    if (ad.price <= 0) {
+      _isNegotiablePrice = true;
+      _priceController.clear();
+    } else {
+      _isNegotiablePrice = false;
+      _priceController.text = ad.price.toInt().toString();
+    }
     _selectedCategory = ad.category;
     _selectedLocation = ad.location;
     _condition = ad.condition;
@@ -280,8 +285,8 @@ class _PostAdScreenState extends State<PostAdScreen> {
                     existingImageUrls: _existingImageUrls,
                     videoFile: _videoFile,
                     existingVideoUrl: _existingVideoUrl,
-                    onPickImages: _isLoading ? () {} : () => _pickMedia(false),
-                    onPickVideo: _isLoading ? () {} : () => _pickMedia(true),
+                    onPickImages: (_isLoading || _isPickingMedia) ? () {} : () => _pickMedia(false),
+                    onPickVideo: (_isLoading || _isPickingMedia) ? () {} : () => _pickMedia(true),
                     onRemoveImage: (i) => setState(() { _imageFiles.removeAt(i); _saveDraft(); }),
                     onRemoveExistingImage: (i) => setState(() { _existingImageUrls.removeAt(i); }),
                     onRemoveVideo: () => setState(() { _videoFile = null; _saveDraft(); }),
@@ -346,17 +351,38 @@ class _PostAdScreenState extends State<PostAdScreen> {
     ),
     const SizedBox(height: 20),
     if (_selectedCategory != 'Отдам даром') ...[
-      PostAdInput(
-        label: TranslationService.t('price_label', widget.lang),
-        controller: _priceController,
-        hint: TranslationService.t('price_hint', widget.lang),
-        keyboardType: TextInputType.number,
-        isRequired: true,
-        inputFormatters: [PriceInputFormatter()],
-        onChanged: (_) => _saveDraft(),
-        prefixIcon: const Icon(Icons.local_offer_outlined, color: Color(0xFF64748B), size: 20),
-        suffixText: '₸',
-      ),
+      if (!_isNegotiablePrice)
+        PostAdInput(
+          label: TranslationService.t('price_label', widget.lang),
+          headerTrailing: _buildNegotiableChip(),
+          controller: _priceController,
+          hint: TranslationService.t('price_hint', widget.lang),
+          keyboardType: TextInputType.number,
+          isRequired: true,
+          inputFormatters: [PriceInputFormatter()],
+          onChanged: (_) => _saveDraft(),
+          prefixIcon: const Icon(Icons.local_offer_outlined, color: Color(0xFF64748B), size: 20),
+          suffixText: '₸',
+        )
+      else ...[
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  TranslationService.t('price_label', widget.lang),
+                  style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 15, color: const Color(0xFF0F172A)),
+                ),
+              ],
+            ),
+            _buildNegotiableChip(),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _buildNegotiableCard(),
+      ],
       const SizedBox(height: 20),
     ],
     PostAdInput(
@@ -495,6 +521,108 @@ class _PostAdScreenState extends State<PostAdScreen> {
     );
   }
 
+  Widget _buildNegotiableChip() {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _isNegotiablePrice = !_isNegotiablePrice;
+            if (_isNegotiablePrice) {
+              _priceController.clear();
+            }
+            _saveDraft();
+          });
+        },
+        borderRadius: BorderRadius.circular(10),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: _isNegotiablePrice ? const Color(0xFF1A73E8) : const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: _isNegotiablePrice ? const Color(0xFF1A73E8) : const Color(0xFFCBD5E1),
+              width: 1.2,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                _isNegotiablePrice ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+                size: 15,
+                color: _isNegotiablePrice ? Colors.white : const Color(0xFF64748B),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                TranslationService.t('by_agreement', widget.lang),
+                style: GoogleFonts.inter(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: _isNegotiablePrice ? Colors.white : const Color(0xFF334155),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNegotiableCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0F5FF),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFD6E4FF), width: 1.2),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: const BoxDecoration(
+              color: Color(0xFFD2E3FC),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.handshake_rounded, color: Color(0xFF1A73E8), size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  TranslationService.t('by_agreement', widget.lang),
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                    color: const Color(0xFF1A73E8),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  widget.lang == 'Қазақша'
+                      ? 'Баға көрсетілмейді, нақты құны сатып алушымен келісіледі'
+                      : (widget.lang == 'Уйғурчә'
+                          ? 'Баһа көрситилмәйду, ениқ баһаси харидар билән келишилиду'
+                          : 'Сумма не указывается, цена обсуждается с покупателем напрямую'),
+                  style: GoogleFonts.inter(
+                    fontSize: 11,
+                    color: const Color(0xFF64748B),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildOptions() => Column(children: [
     PostAdOptionSwitch(
       label: TranslationService.t('bargain_switch', widget.lang), 
@@ -612,7 +740,9 @@ class _PostAdScreenState extends State<PostAdScreen> {
   // --- Logic Methods ---
 
   Future<void> _pickMedia(bool isVideo) async {
-    if (_isLoading || _isSubmitting) return;
+    // 🔒 Атомарная защита от двойного клика и одновременного открытия галереи
+    if (_isPickingMedia || _isLoading || _isSubmitting) return;
+    _isPickingMedia = true;
 
     // Проверяем лимит фото ДО открытия галереи: если слотов уже нет, даже не
     // открываем пикер — раньше здесь пускали в галерею без ограничения, юзер
@@ -622,6 +752,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
     if (!isVideo) {
       remainingSlots = _maxPhotos - (_existingImageUrls.length + _imageFiles.length);
       if (remainingSlots <= 0) {
+        _isPickingMedia = false;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(TranslationService.t('err_max_photos', widget.lang).replaceAll('{max}', '$_maxPhotos'))),
         );
@@ -676,13 +807,42 @@ class _PostAdScreenState extends State<PostAdScreen> {
           );
         }
         if (picked.isNotEmpty && mounted) {
-          // Доп. страховка на случай платформы, которая limit не поддержала.
-          final toAdd = picked.take(remainingSlots).toList();
-          setState(() {
-            _imageFiles.addAll(toAdd.map((f) => File(f.path)));
-            _saveDraft();
-          });
-          if (toAdd.length < picked.length) {
+          // 🛡️ Полная дедупликация: исключаем дубликаты, которые иногда возвращает
+          // Android Photo Picker (Xiaomi HyperOS / Samsung) при множественном выборе
+          final List<File> uniqueNewFiles = [];
+          for (final xfile in picked) {
+            final file = File(xfile.path);
+            if (!file.existsSync()) continue;
+
+            // 1. Проверка по совпадению абсолютного пути
+            final bool alreadyHasPath = _imageFiles.any((f) => f.path == file.path) ||
+                uniqueNewFiles.any((f) => f.path == file.path);
+            if (alreadyHasPath) continue;
+
+            // 2. Проверка по точному размеру файла в байтах (отсекает дубликаты,
+            // полученные в разные временные файлы кэша)
+            final int fileLength = file.lengthSync();
+            final bool duplicateByLength = [..._imageFiles, ...uniqueNewFiles].any((existing) {
+              if (!existing.existsSync()) return false;
+              return fileLength > 0 && existing.lengthSync() == fileLength;
+            });
+
+            if (duplicateByLength) {
+              continue;
+            }
+
+            uniqueNewFiles.add(file);
+            if (uniqueNewFiles.length >= remainingSlots) break;
+          }
+
+          if (uniqueNewFiles.isNotEmpty) {
+            setState(() {
+              _imageFiles.addAll(uniqueNewFiles);
+              _saveDraft();
+            });
+          }
+
+          if (uniqueNewFiles.length < picked.length && picked.length > remainingSlots) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(TranslationService.t('err_max_photos', widget.lang).replaceAll('{max}', '$_maxPhotos'))),
             );
@@ -700,6 +860,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
         );
       }
     } finally {
+      _isPickingMedia = false;
       if (mounted) setState(() => _isLoading = false);
     }
   }
@@ -768,7 +929,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
 
     final priceClean = _priceController.text.replaceAll(RegExp(r'[^0-9]'), '');
     final priceVal = double.tryParse(priceClean) ?? 0;
-    if (_selectedCategory != 'Отдам даром' && priceVal <= 0) {
+    if (_selectedCategory != 'Отдам даром' && !_isNegotiablePrice && priceVal <= 0) {
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -943,6 +1104,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
       'title': _titleController.text,
       'desc': _descriptionController.text,
       'price': _priceController.text,
+      'negotiable': _isNegotiablePrice,
       'phone': _phoneController.text,
       'cat': _selectedCategory,
       'loc': _selectedLocation,
@@ -962,7 +1124,8 @@ class _PostAdScreenState extends State<PostAdScreen> {
       setState(() {
         _titleController.text = draft['title'] ?? '';
         _descriptionController.text = draft['desc'] ?? '';
-        _priceController.text = draft['price'] ?? '';
+        _isNegotiablePrice = draft['negotiable'] == true;
+        _priceController.text = _isNegotiablePrice ? '' : (draft['price'] ?? '');
         _selectedCategory = draft['cat'] ?? 'all';
         _selectedLocation = draft['loc'] ?? 'Чунджа';
         _condition = draft['cond'];
@@ -974,8 +1137,12 @@ class _PostAdScreenState extends State<PostAdScreen> {
         if (draft['images'] != null) {
           final List<dynamic> paths = draft['images'];
           for (var path in paths) {
-            if (File(path).existsSync()) {
-              _imageFiles.add(File(path));
+            final filePath = path.toString();
+            final file = File(filePath);
+            if (file.existsSync()) {
+              if (!_imageFiles.any((f) => f.path == file.path)) {
+                _imageFiles.add(file);
+              }
             }
           }
         }

@@ -527,6 +527,10 @@ class AdService {
         await createAd(adModel, customId: savedAdId);
       }
 
+      if (finalActive) {
+        FeedCacheService.prependOrUpdateAdInCache(adModel);
+      }
+
       // 📣 X10 NOTIFICATION: Отправляем уведомление админу в Телеграм для всех новых и обновленных объявлений
       if (savedAdId.isNotEmpty) {
         try {
@@ -685,6 +689,7 @@ class AdService {
     double? maxPrice,
     String? condition,
     String? sortBy,
+    bool forceServer = false,
   }) async {
     try {
       // Базовые фильтры статуса — выполняются на стороне Firestore.
@@ -722,9 +727,27 @@ class AdService {
       final int fetchLimit = hasClientFilters ? limit * 2 : limit;
 
       final isOffline = await NetworkService.isOffline();
-      final snapshot = await query.limit(fetchLimit).get(
-        GetOptions(source: isOffline ? Source.cache : Source.serverAndCache),
-      );
+      QuerySnapshot snapshot;
+      if (isOffline) {
+        snapshot = await query.limit(fetchLimit).get(
+          const GetOptions(source: Source.cache),
+        );
+      } else if (forceServer) {
+        try {
+          snapshot = await query.limit(fetchLimit).get(
+            const GetOptions(source: Source.server),
+          ).timeout(const Duration(seconds: 4));
+        } catch (e) {
+          debugPrint('[AdService] Force server fetch timed out or failed ($e), falling back to serverAndCache');
+          snapshot = await query.limit(fetchLimit).get(
+            const GetOptions(source: Source.serverAndCache),
+          );
+        }
+      } else {
+        snapshot = await query.limit(fetchLimit).get(
+          const GetOptions(source: Source.serverAndCache),
+        );
+      }
       
       List<AdModel> ads = snapshot.docs
           .map((doc) => AdModel.fromMap(doc.data() as Map<String, dynamic>, doc.id))
@@ -1019,10 +1042,24 @@ class AdService {
       await _adsCollection.doc(adId).update({
         'status': 'active',
         'active': true,
+        // Обновляем timestamp публикации на текущий момент, чтобы одобренное
+        // объявление встало в самое начало ленты (orderBy timestamp DESC),
+        // а не терялось внизу, если модерация заняла время.
+        'timestamp': FieldValue.serverTimestamp(),
         // Чистим причину прошлого отклонения — иначе после повторной
         // модерации на карточке объявления всплывал бы устаревший текст.
         'rejectionReason': FieldValue.delete(),
       });
+
+      // Мгновенно обновляем кэш ленты (поднимаем одобренное объявление наверх)
+      FeedCacheService.prependOrUpdateAdInCache(
+        ad.copyWith(
+          status: 'active',
+          active: true,
+          timestamp: DateTime.now(),
+          rejectionReason: null,
+        ),
+      );
 
       // Отправляем уведомление владельцу
       NotificationService.saveNotificationToFirestore(

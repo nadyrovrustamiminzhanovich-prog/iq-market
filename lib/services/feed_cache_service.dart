@@ -92,6 +92,25 @@ class FeedCacheService {
     }
   }
 
+  /// Добавление или поднятие нового одобренного объявления в начало кэша ленты
+  static void prependOrUpdateAdInCache(AdModel ad) {
+    if (!ad.active || ad.status != 'active') {
+      removeAdFromCache(ad.id);
+      return;
+    }
+
+    _memoryCache ??= getCachedFeed() ?? [];
+    final index = _memoryCache!.indexWhere((a) => a.id == ad.id);
+    if (index != -1) {
+      _memoryCache!.removeAt(index);
+    }
+    _memoryCache!.insert(0, ad);
+    if (_memoryCache!.length > _maxCachedItems) {
+      _memoryCache = _memoryCache!.take(_maxCachedItems).toList();
+    }
+    _persistMemoryCacheAsync();
+  }
+
   /// Удаление объявления из кэша (при удалении пользователем или админом)
   static void removeAdFromCache(String adId) {
     if (_memoryCache == null) return;
