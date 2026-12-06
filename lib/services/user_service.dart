@@ -241,7 +241,7 @@ class UserService {
       final list = snapshot.docs
           .map((doc) => UserModel.fromMap(doc.data() as Map<String, dynamic>, doc.id))
           .toList();
-      list.sort((a, b) => b.registrationDate.compareTo(a.registrationDate));
+      list.sort((a, b) => b.effectiveRegistrationDate.compareTo(a.effectiveRegistrationDate));
       return list;
     });
   }

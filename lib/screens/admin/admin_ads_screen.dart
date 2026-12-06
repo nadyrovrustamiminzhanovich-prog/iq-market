@@ -12,7 +12,13 @@ import 'package:iqmarket/screens/product_details_screen.dart';
 import 'package:iqmarket/screens/post_ad_screen.dart';
 
 class AdminAdsScreen extends StatefulWidget {
-  const AdminAdsScreen({super.key});
+  final int initialTabIndex;
+  final String? initialSearchQuery;
+  const AdminAdsScreen({
+    super.key,
+    this.initialTabIndex = 0,
+    this.initialSearchQuery,
+  });
 
   @override
   State<AdminAdsScreen> createState() => _AdminAdsScreenState();
@@ -30,7 +36,16 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(
+      length: 4,
+      vsync: this,
+      initialIndex: widget.initialTabIndex.clamp(0, 3),
+    );
+    final initialQuery = widget.initialSearchQuery?.trim();
+    if (initialQuery != null && initialQuery.isNotEmpty) {
+      _searchQuery = initialQuery;
+      _searchController.text = initialQuery;
+    }
   }
 
   @override
