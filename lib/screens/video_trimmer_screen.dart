@@ -32,6 +32,7 @@ class _VideoTrimmerScreenState extends State<VideoTrimmerScreen> {
   double _endFraction = 1.0;    // 0.0 - 1.0
   
   static const int _maxDurationSec = 20;
+  static const int _maxVideoSizeBytes = 15 * 1024 * 1024;
   // Минимальная длина фрагмента задана в абсолютном времени, а не долей от
   // ролика. Раньше нижняя граница была «_endFraction - 0.05», т.е. 5% длины:
   // для 10-минутного видео это 30 сек — больше самого лимита в 20 сек, из-за
@@ -215,7 +216,7 @@ class _VideoTrimmerScreenState extends State<VideoTrimmerScreen> {
       final int durationArg =
           Platform.isAndroid ? _androidTrimEndSec(startSec, clipSec) : clipSec;
 
-      final info = await VideoCompress.compressVideo(
+      var info = await VideoCompress.compressVideo(
         widget.videoFile.path,
         quality: VideoQuality.Res640x480Quality,
         startTime: needsTrim ? startSec : null,
@@ -224,11 +225,31 @@ class _VideoTrimmerScreenState extends State<VideoTrimmerScreen> {
       );
 
       if (info?.file != null) {
+        var activeInfo = info!;
+        int outSize = await activeInfo.file!.length();
+        if (outSize > _maxVideoSizeBytes) {
+          final lowInfo = await VideoCompress.compressVideo(
+            widget.videoFile.path,
+            quality: VideoQuality.LowQuality,
+            startTime: needsTrim ? startSec : null,
+            duration: needsTrim ? durationArg : null,
+            deleteOrigin: false,
+          );
+          if (lowInfo?.file != null) {
+            activeInfo = lowInfo!;
+            outSize = await activeInfo.file!.length();
+          }
+        }
+        if (outSize > _maxVideoSizeBytes) {
+          _showTooLargeError();
+          return;
+        }
         debugPrint('Video trim: total=${_totalDuration.inMilliseconds}ms '
             'start=${startSec}s clip=${clipSec}s arg=$durationArg '
-            'result=${info!.duration?.toStringAsFixed(0)}ms');
+            'size=${(outSize / (1024 * 1024)).toStringAsFixed(2)}MB '
+            'result=${activeInfo.duration?.toStringAsFixed(0)}ms');
         if (mounted) {
-          widget.onSave(info.file!.path);
+          widget.onSave(activeInfo.file!.path);
           Navigator.pop(context);
         }
         return;
@@ -257,10 +278,23 @@ class _VideoTrimmerScreenState extends State<VideoTrimmerScreen> {
     return trimEnd < 0 ? 0 : trimEnd;
   }
 
+  void _showTooLargeError() {
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(TranslationService.t(
+          'errVideoTooLarge',
+          Provider.of<AppConfigProvider>(context, listen: false).language,
+        )),
+        backgroundColor: Colors.redAccent,
+      ),
+    );
+  }
+
   /// Обрезка не удалась. Оригинал можно взять, только если он и так укладывается
-  /// в лимит: этот экран — единственное место, где лимит вообще проверяется
-  /// (ни в AdService, ни на сервере длительности нет), поэтому «на всякий
-  /// случай отдадим исходник» здесь означало бы дыру в лимите.
+  /// в лимит по длительности И по размеру: этот экран — первая линия защиты
+  /// от 40-50 МБ сырых файлов с камеры.
   void _useOriginalOrFail() {
     if (!mounted) return;
     if (_totalDuration.inMilliseconds > _maxDurationSec * 1000) {
@@ -272,6 +306,10 @@ class _VideoTrimmerScreenState extends State<VideoTrimmerScreen> {
           backgroundColor: Colors.redAccent,
         ),
       );
+      return;
+    }
+    if (widget.videoFile.lengthSync() > _maxVideoSizeBytes) {
+      _showTooLargeError();
       return;
     }
     widget.onSave(widget.videoFile.path);

@@ -268,6 +268,12 @@ class AdService {
           debugPrint('[AdService] Failed to read video duration: $e');
         }
 
+        const int maxVideoSizeBytes = 15 * 1024 * 1024;
+        final int videoBytes = await video.length();
+        if (videoBytes > maxVideoSizeBytes) {
+          throw Exception(TranslationService.t('errVideoTooLarge', lang));
+        }
+
         if (onStatusUpdate != null) onStatusUpdate('Загрузка видео...');
         videoUrl = await FileService.uploadFile(video, 'ads/$_userId/videos');
         if (videoUrl != null) {

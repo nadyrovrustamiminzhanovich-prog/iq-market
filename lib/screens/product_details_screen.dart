@@ -71,6 +71,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
   VideoPlayerController? _videoController;
   bool _isVideoInitialized = false;
   bool _isVideoPlaying = false;
+  bool _isVideoLoading = false;
+  Future<VideoPlayerController?>? _videoInitFuture;
   UserModel? _seller;
   UserModel? _currentUser;
   AdModel? _updatedAd;
@@ -94,27 +96,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (widget.ad.videoUrl != null && widget.ad.videoUrl!.isNotEmpty) {
-      Future.delayed(const Duration(milliseconds: 300), () {
-        if (!mounted) return;
-        try {
-          // Опубликованные объявления хранят videoUrl как http-ссылку на Storage;
-          // локальный путь встречается только в режиме предпросмотра (ещё не залито).
-          final String videoPath = widget.ad.videoUrl!;
-          _videoController = videoPath.startsWith('http')
-              ? VideoPlayerController.networkUrl(Uri.parse(videoPath))
-              : VideoPlayerController.file(File(videoPath));
-          _videoController!
-            ..initialize().then((_) {
-              if (!mounted) return;
-              setState(() { _isVideoInitialized = true; });
-              _videoController!.setLooping(true);
-            });
-        } catch (e) {
-          debugPrint('Video init error: $e');
-        }
-      });
-    }
+    // Видео НЕ инициализируется при открытии объявления (Lazy Load):
+    // байты из Storage начинают качаться только по нажатию Play, чтобы не
+    // сжигать лимит скачивания на просмотрах, где до видео даже не дошли.
 
     if (!widget.isPreview) {
       _fetchSeller();
@@ -288,18 +272,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
           _videoController = null;
           _isVideoInitialized = false;
           _isVideoPlaying = false;
-        }
-        if (freshAd.videoUrl != null && freshAd.videoUrl!.startsWith('http')) {
-          try {
-            _videoController = VideoPlayerController.networkUrl(Uri.parse(freshAd.videoUrl!))
-              ..initialize().then((_) {
-                if (!mounted) return;
-                setState(() { _isVideoInitialized = true; });
-                _videoController!.setLooping(true);
-              });
-          } catch (e) {
-            debugPrint('Video init error: $e');
-          }
+          _isVideoLoading = false;
+          _videoInitFuture = null;
         }
       }
       setState(() {
@@ -371,17 +345,93 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
     }
   }
 
+  Future<VideoPlayerController?> _ensureVideoInitialized({bool autoplay = false}) async {
+    if (_videoController != null && _isVideoInitialized) {
+      if (autoplay && !_videoController!.value.isPlaying) {
+        await _videoController!.play();
+        if (mounted) setState(() => _isVideoPlaying = true);
+      }
+      return _videoController;
+    }
+    if (_videoInitFuture != null) {
+      final ctrl = await _videoInitFuture!;
+      if (autoplay && ctrl != null && ctrl.value.isInitialized && !ctrl.value.isPlaying && mounted) {
+        await ctrl.play();
+        setState(() => _isVideoPlaying = true);
+      }
+      return ctrl;
+    }
+
+    final String videoPath = (_updatedAd ?? widget.ad).videoUrl ?? '';
+    if (videoPath.isEmpty) return null;
+
+    final future = () async {
+      if (mounted) setState(() => _isVideoLoading = true);
+      VideoPlayerController? controller;
+      try {
+        // Опубликованные объявления хранят videoUrl как http-ссылку на Storage;
+        // локальный путь встречается только в режиме предпросмотра (ещё не залито).
+        controller = videoPath.startsWith('http')
+            ? VideoPlayerController.networkUrl(Uri.parse(videoPath))
+            : VideoPlayerController.file(File(videoPath));
+        await controller.initialize();
+        if (!mounted) {
+          await controller.dispose();
+          return null;
+        }
+        await controller.setLooping(true);
+        _videoController = controller;
+        _isVideoInitialized = true;
+        if (autoplay) {
+          await controller.play();
+          _isVideoPlaying = true;
+        }
+        if (mounted) setState(() => _isVideoLoading = false);
+        return controller;
+      } catch (e) {
+        debugPrint('Video init error: $e');
+        await controller?.dispose();
+        if (mounted) {
+          setState(() {
+            _videoController = null;
+            _isVideoInitialized = false;
+            _isVideoPlaying = false;
+            _isVideoLoading = false;
+          });
+        }
+        return null;
+      } finally {
+        _videoInitFuture = null;
+      }
+    }();
+
+    _videoInitFuture = future;
+    return future;
+  }
+
+  Future<void> _handleToggleVideo() async {
+    if (_isVideoLoading) return;
+    if (!_isVideoInitialized || _videoController == null) {
+      await _ensureVideoInitialized(autoplay: true);
+      return;
+    }
+    if (_videoController!.value.isPlaying) {
+      await _videoController!.pause();
+      if (mounted) setState(() => _isVideoPlaying = false);
+    } else {
+      await _videoController!.play();
+      if (mounted) setState(() => _isVideoPlaying = true);
+    }
+  }
+
   /// Единая точка входа в полноэкранный просмотр — и для тапа по фото, и для
-  /// кнопки-разворота на видео-слайде. Раньше это были два независимых
-  /// метода/экрана без свайпа друг в друга; теперь оба ведут в один
-  /// FullscreenMediaGallery, отличается только initialIndex и то, нужно ли
-  /// сразу запускать видео (тап по видео) или нет (тап по фото).
+  /// кнопки-разворота на видео-слайде.
   void _openFullscreenMedia(int initialIndex, {bool autoplayVideo = false}) {
     final ad = _updatedAd ?? widget.ad;
     final images = ad.images;
-    final hasVideo = _videoController != null;
+    final hasVideo = ad.videoUrl != null && ad.videoUrl!.isNotEmpty;
 
-    if (autoplayVideo && hasVideo && _isVideoInitialized) {
+    if (autoplayVideo && hasVideo && _isVideoInitialized && _videoController != null) {
       _videoController!.play();
       setState(() { _isVideoPlaying = true; });
     }
@@ -395,8 +445,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
       MaterialPageRoute(
         builder: (context) => FullscreenMediaGallery(
           images: images,
-          videoController: hasVideo ? _videoController : null,
+          videoUrl: ad.videoUrl,
+          videoController: _videoController,
           isVideoInitialized: _isVideoInitialized,
+          autoplayVideo: autoplayVideo,
+          onLoadVideo: hasVideo ? () => _ensureVideoInitialized(autoplay: true) : null,
           initialIndex: initialIndex,
           imageBuilder: (url) => _buildImage(url, fit: BoxFit.contain),
         ),
@@ -554,14 +607,10 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
                 videoController: _videoController,
                 isVideoInitialized: _isVideoInitialized,
                 isVideoPlaying: _isVideoPlaying,
-                onToggleVideo: () {
-                  if (_isVideoInitialized && _videoController != null) {
-                    setState(() {
-                      _isVideoPlaying = !_isVideoPlaying;
-                      _isVideoPlaying ? _videoController!.play() : _videoController!.pause();
-                    });
-                  }
-                },
+                isVideoLoading: _isVideoLoading,
+                videoDurationSeconds: ad.videoDurationSeconds,
+                onToggleVideo: _handleToggleVideo,
+                onVideoSlideLeft: _pauseVideoIfPlaying,
                 onOpenFullscreenMedia: (index, {bool autoplayVideo = false}) =>
                     _openFullscreenMedia(index, autoplayVideo: autoplayVideo),
                 heroTag: '${widget.heroPrefix ?? ''}ad-image-${widget.ad.id}',

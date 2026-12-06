@@ -10,7 +10,10 @@ class ProductMediaCarousel extends StatefulWidget {
   final VideoPlayerController? videoController;
   final bool isVideoInitialized;
   final bool isVideoPlaying;
+  final bool isVideoLoading;
+  final int? videoDurationSeconds;
   final VoidCallback onToggleVideo;
+  final VoidCallback? onVideoSlideLeft;
   final void Function(int index, {bool autoplayVideo}) onOpenFullscreenMedia;
   final String? heroTag;
   final String lang;
@@ -23,7 +26,10 @@ class ProductMediaCarousel extends StatefulWidget {
     this.videoController,
     required this.isVideoInitialized,
     required this.isVideoPlaying,
+    this.isVideoLoading = false,
+    this.videoDurationSeconds,
     required this.onToggleVideo,
+    this.onVideoSlideLeft,
     required this.onOpenFullscreenMedia,
     this.heroTag,
     required this.lang,
@@ -125,7 +131,12 @@ class _ProductMediaCarouselState extends State<ProductMediaCarousel> {
                           },
                     child: PageView.builder(
                       controller: _pageController,
-                      onPageChanged: (i) => setState(() => _currentPage = i),
+                      onPageChanged: (i) {
+                        if (hasVideo && _currentPage == images.length && i != images.length) {
+                          widget.onVideoSlideLeft?.call();
+                        }
+                        setState(() => _currentPage = i);
+                      },
                       itemCount: itemCount,
                       itemBuilder: (context, index) {
                         if (hasVideo && index == images.length) {
@@ -149,70 +160,110 @@ class _ProductMediaCarouselState extends State<ProductMediaCarousel> {
                                           ),
                                         ),
                                       )
-                                    else
-                                      Container(
-                                        color: Colors.black,
-                                        child: const Center(
-                                          child: CircularProgressIndicator(
-                                            color: Color(0xFF4A80F0),
-                                          ),
+                                    else ...[
+                                      if (images.isNotEmpty)
+                                        _buildImage(
+                                          images.first,
+                                          fit: BoxFit.cover,
+                                          backgroundColor: const Color(0xFF0F172A),
+                                        )
+                                      else
+                                        Container(color: const Color(0xFF0F172A)),
+                                      Container(color: Colors.black.withValues(alpha: 0.45)),
+                                    ],
+                                    if (widget.isVideoLoading)
+                                      const Center(
+                                        child: CircularProgressIndicator(
+                                          color: Color(0xFF4A80F0),
                                         ),
-                                      ),
-                                    if (!widget.isVideoPlaying)
+                                      )
+                                    else if (!widget.isVideoPlaying)
                                       Center(
                                         child: Container(
                                           width: 70,
                                           height: 70,
                                           decoration: BoxDecoration(
-                                            color: Colors.black.withValues(alpha: 0.5),
+                                            color: Colors.black.withValues(alpha: 0.55),
                                             shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: Colors.white.withValues(alpha: 0.35),
+                                              width: 1.5,
+                                            ),
                                           ),
                                           child: const Icon(
                                             Icons.play_arrow_rounded,
                                             color: Colors.white,
-                                            size: 40,
+                                            size: 42,
+                                          ),
+                                        ),
+                                      ),
+                                    if (!widget.isVideoInitialized &&
+                                        widget.videoDurationSeconds != null &&
+                                        widget.videoDurationSeconds! > 0)
+                                      Positioned(
+                                        bottom: 16,
+                                        left: 16,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                          decoration: BoxDecoration(
+                                            color: Colors.black.withValues(alpha: 0.65),
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(Icons.videocam_rounded, color: Colors.white, size: 14),
+                                              const SizedBox(width: 5),
+                                              Text(
+                                                '${(widget.videoDurationSeconds! ~/ 60).toString().padLeft(1, '0')}:${(widget.videoDurationSeconds! % 60).toString().padLeft(2, '0')}',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
                                       ),
                                   ],
                                 ),
                               ),
-                              if (widget.isVideoInitialized)
-                                Positioned(
-                                  bottom: 16,
-                                  right: 16,
-                                  child: GestureDetector(
-                                    onTap: widget.isPreview
-                                        ? null
-                                        : () => widget.onOpenFullscreenMedia(
-                                              images.length,
-                                              autoplayVideo: true,
-                                            ),
-                                    child: Container(
-                                      padding: const EdgeInsets.all(8),
-                                      decoration: BoxDecoration(
-                                        color: Colors.black.withValues(alpha: 0.6),
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: Colors.white.withValues(alpha: 0.3),
-                                          width: 1.2,
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(alpha: 0.2),
-                                            blurRadius: 8,
-                                            offset: const Offset(0, 3),
+                              Positioned(
+                                bottom: 16,
+                                right: 16,
+                                child: GestureDetector(
+                                  onTap: widget.isPreview
+                                      ? null
+                                      : () => widget.onOpenFullscreenMedia(
+                                            images.length,
+                                            autoplayVideo: true,
                                           ),
-                                        ],
+                                  child: Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(alpha: 0.6),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white.withValues(alpha: 0.3),
+                                        width: 1.2,
                                       ),
-                                      child: const Icon(
-                                        Icons.fullscreen_rounded,
-                                        color: Colors.white,
-                                        size: 24,
-                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.2),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 3),
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Icon(
+                                      Icons.fullscreen_rounded,
+                                      color: Colors.white,
+                                      size: 24,
                                     ),
                                   ),
                                 ),
+                              ),
                             ],
                           );
                         }

@@ -25,16 +25,22 @@ import 'package:video_player/video_player.dart';
 /// свайп между фото/видео гарантированно работает, ценой ручного масштабирования.
 class FullscreenMediaGallery extends StatefulWidget {
   final List<String> images;
+  final String? videoUrl;
   final VideoPlayerController? videoController;
   final bool isVideoInitialized;
+  final bool autoplayVideo;
+  final Future<VideoPlayerController?> Function()? onLoadVideo;
   final int initialIndex;
   final Widget Function(String url) imageBuilder;
 
   const FullscreenMediaGallery({
     super.key,
     required this.images,
+    this.videoUrl,
     required this.videoController,
     required this.isVideoInitialized,
+    this.autoplayVideo = false,
+    this.onLoadVideo,
     required this.initialIndex,
     required this.imageBuilder,
   });
@@ -46,11 +52,15 @@ class FullscreenMediaGallery extends StatefulWidget {
 class _FullscreenMediaGalleryState extends State<FullscreenMediaGallery> {
   late final PageController _pageController;
   late int _currentIndex;
+  VideoPlayerController? _controller;
+  bool _isInitialized = false;
+  bool _isLoading = false;
   bool _isVideoPlaying = false;
   bool _showVideoControls = true;
   Timer? _controlsTimer;
 
-  bool get _hasVideo => widget.videoController != null;
+  bool get _hasVideo =>
+      _controller != null || (widget.videoUrl != null && widget.videoUrl!.isNotEmpty);
   int get _videoIndex => widget.images.length;
   int get _itemCount => widget.images.length + (_hasVideo ? 1 : 0);
 
@@ -59,16 +69,22 @@ class _FullscreenMediaGalleryState extends State<FullscreenMediaGallery> {
     super.initState();
     _currentIndex = widget.initialIndex;
     _pageController = PageController(initialPage: widget.initialIndex);
-    if (_hasVideo) {
-      _isVideoPlaying = widget.videoController!.value.isPlaying;
-      widget.videoController!.addListener(_videoListener);
+    _controller = widget.videoController;
+    _isInitialized = widget.isVideoInitialized && _controller != null;
+    if (_controller != null) {
+      _isVideoPlaying = _controller!.value.isPlaying;
+      _controller!.addListener(_videoListener);
       _startControlsTimer();
+    } else if (_hasVideo && widget.autoplayVideo && widget.initialIndex == _videoIndex) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _toggleVideoPlayback();
+      });
     }
   }
 
   void _videoListener() {
-    if (!mounted) return;
-    final playing = widget.videoController!.value.isPlaying;
+    if (!mounted || _controller == null) return;
+    final playing = _controller!.value.isPlaying;
     if (playing != _isVideoPlaying) {
       setState(() => _isVideoPlaying = playing);
       if (playing) {
@@ -96,20 +112,38 @@ class _FullscreenMediaGalleryState extends State<FullscreenMediaGallery> {
     }
   }
 
-  void _toggleVideoPlayback() {
-    final controller = widget.videoController;
-    if (controller == null || !widget.isVideoInitialized) return;
-    if (controller.value.isPlaying) {
-      controller.pause();
+  Future<void> _toggleVideoPlayback() async {
+    if (_isLoading) return;
+    if (_controller == null || !_isInitialized) {
+      if (widget.onLoadVideo == null) return;
+      setState(() => _isLoading = true);
+      final ctrl = await widget.onLoadVideo!();
+      if (!mounted) return;
+      if (ctrl != null && ctrl.value.isInitialized) {
+        ctrl.addListener(_videoListener);
+        setState(() {
+          _controller = ctrl;
+          _isInitialized = true;
+          _isLoading = false;
+          _isVideoPlaying = ctrl.value.isPlaying;
+        });
+        if (_isVideoPlaying) _startControlsTimer();
+      } else {
+        setState(() => _isLoading = false);
+      }
+      return;
+    }
+    if (_controller!.value.isPlaying) {
+      await _controller!.pause();
     } else {
-      controller.play();
+      await _controller!.play();
     }
   }
 
   @override
   void dispose() {
     _controlsTimer?.cancel();
-    widget.videoController?.removeListener(_videoListener);
+    _controller?.removeListener(_videoListener);
     _pageController.dispose();
     super.dispose();
   }
@@ -127,8 +161,8 @@ class _FullscreenMediaGalleryState extends State<FullscreenMediaGallery> {
               setState(() => _currentIndex = index);
               // Свайпнули с видео на фото — не даём звуку играть фоном,
               // пока смотрят фотографии.
-              if (_hasVideo && index != _videoIndex && widget.videoController!.value.isPlaying) {
-                widget.videoController!.pause();
+              if (_hasVideo && index != _videoIndex && _controller != null && _controller!.value.isPlaying) {
+                _controller!.pause();
               }
             },
             itemBuilder: (context, index) {
@@ -166,7 +200,7 @@ class _FullscreenMediaGalleryState extends State<FullscreenMediaGallery> {
   }
 
   Widget _buildVideoPage() {
-    final controller = widget.videoController!;
+    final controller = _controller;
     return GestureDetector(
       onTap: _toggleVideoControls,
       behavior: HitTestBehavior.opaque,
@@ -174,40 +208,43 @@ class _FullscreenMediaGalleryState extends State<FullscreenMediaGallery> {
         fit: StackFit.expand,
         children: [
           Center(
-            child: widget.isVideoInitialized
+            child: _isInitialized && controller != null
                 ? AspectRatio(
                     aspectRatio: controller.value.aspectRatio,
                     child: VideoPlayer(controller),
                   )
-                : const CircularProgressIndicator(color: Color(0xFF4A80F0)),
+                : (_isLoading
+                    ? const CircularProgressIndicator(color: Color(0xFF4A80F0))
+                    : const SizedBox.shrink()),
           ),
-          IgnorePointer(
-            ignoring: !_showVideoControls,
-            child: AnimatedOpacity(
-              opacity: _showVideoControls ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 250),
-              child: Center(
-                child: GestureDetector(
-                  onTap: _toggleVideoPlayback,
-                  child: Container(
-                    width: 75,
-                    height: 75,
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.5),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white24, width: 1.5),
-                    ),
-                    child: Icon(
-                      _isVideoPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                      color: Colors.white,
-                      size: 45,
+          if (!_isLoading)
+            IgnorePointer(
+              ignoring: !_showVideoControls && _isInitialized,
+              child: AnimatedOpacity(
+                opacity: (_showVideoControls || !_isInitialized) ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 250),
+                child: Center(
+                  child: GestureDetector(
+                    onTap: _toggleVideoPlayback,
+                    child: Container(
+                      width: 75,
+                      height: 75,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.5),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white24, width: 1.5),
+                      ),
+                      child: Icon(
+                        _isVideoPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                        color: Colors.white,
+                        size: 45,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-          if (widget.isVideoInitialized)
+          if (_isInitialized && controller != null)
             Positioned(
               bottom: MediaQuery.of(context).padding.bottom + 20,
               left: 20,
