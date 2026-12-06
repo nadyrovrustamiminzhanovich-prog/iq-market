@@ -719,11 +719,12 @@ class AdService {
       }
 
       // Буфер limit*2 нужен только для клиентских фильтров
-      // (searchQuery, minPrice, maxPrice), которые пока нельзя
+      // (searchQuery, minPrice, maxPrice, condition), которые пока нельзя
       // выразить составным индексом вместе с другими where.
       final bool hasClientFilters = (searchQuery != null && searchQuery.isNotEmpty) ||
           minPrice != null ||
-          maxPrice != null;
+          maxPrice != null ||
+          (condition != null && condition != 'Все');
       final int fetchLimit = hasClientFilters ? limit * 2 : limit;
 
       final isOffline = await NetworkService.isOffline();
@@ -748,36 +749,44 @@ class AdService {
           const GetOptions(source: Source.serverAndCache),
         );
       }
-      
-      List<AdModel> ads = snapshot.docs
-          .map((doc) => AdModel.fromMap(doc.data() as Map<String, dynamic>, doc.id))
-          .toList(); // active/status уже отфильтрованы Firestore
+
+      // Храним пары (DocumentSnapshot, AdModel), чтобы при клиентской фильтрации
+      // и обрезке до limit вернуть точный курсор lastDocument и не пропускать объявления.
+      List<MapEntry<QueryDocumentSnapshot, AdModel>> entries = snapshot.docs
+          .map((doc) => MapEntry(doc, AdModel.fromMap(doc.data() as Map<String, dynamic>, doc.id)))
+          .toList();
 
       // Клиентские фильтры, которые пока не поддерживаются составным индексом
       if (searchQuery != null && searchQuery.isNotEmpty) {
-        ads = ads.where((ad) => 
-          FuzzyMatcher.isMatch(searchQuery, '${ad.title} ${ad.description}')
+        entries = entries.where((e) =>
+          FuzzyMatcher.isMatch(searchQuery, '${e.value.title} ${e.value.description}')
         ).toList();
       }
 
       if (minPrice != null) {
-        ads = ads.where((ad) => ad.price >= minPrice).toList();
+        entries = entries.where((e) => e.value.price >= minPrice).toList();
       }
 
       if (maxPrice != null) {
-        ads = ads.where((ad) => ad.price <= maxPrice).toList();
+        entries = entries.where((e) => e.value.price <= maxPrice).toList();
       }
 
       // ✅ condition filter: client-side to avoid missing Firestore composite index
       if (condition != null && condition != 'Все') {
-        ads = ads.where((ad) => ad.condition == condition).toList();
+        entries = entries.where((e) => e.value.condition == condition).toList();
       }
 
-      
-      // Ограничиваем возвращаемый список размером limit
-      if (ads.length > limit) {
-        ads = ads.sublist(0, limit);
+      bool wasTruncated = false;
+      if (entries.length > limit) {
+        entries = entries.sublist(0, limit);
+        wasTruncated = true;
       }
+
+      final List<AdModel> ads = entries.map((e) => e.value).toList();
+      final DocumentSnapshot? lastDoc = wasTruncated
+          ? entries.last.key
+          : (snapshot.docs.isNotEmpty ? snapshot.docs.last : null);
+      final bool hasMore = wasTruncated || snapshot.docs.length >= fetchLimit;
 
       // Сохраняем свежие объявления первой страницы ленты по умолчанию в кэш
       final bool isDefaultHomeFeed = startAfter == null &&
@@ -795,7 +804,9 @@ class AdService {
       
       return {
         'ads': ads,
-        'lastDocument': snapshot.docs.isNotEmpty ? snapshot.docs.last : null,
+        'lastDocument': lastDoc,
+        'hasMore': hasMore,
+        'fromCacheFallback': false,
       };
     } catch (e) {
       debugPrint('Error fetching paginated ads: $e');
@@ -806,6 +817,8 @@ class AdService {
           return {
             'ads': cached,
             'lastDocument': null,
+            'hasMore': false,
+            'fromCacheFallback': true,
           };
         }
       }

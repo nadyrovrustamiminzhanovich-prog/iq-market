@@ -72,9 +72,11 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
   StreamSubscription<QuerySnapshot>? _realtimeAdsSub;
   bool _isFetchingPage = false;
   int _fetchGeneration = 0;
+  bool _showingCachedPlaceholder = false;
   bool _wasAuthenticated = false;
 
-  static const _pageSize = 20;
+  static const _firstPageSize = 50;
+  static const _nextPageSize = 30;
   Set<String>? _lastBlockedUserIds;
 
   // NotificationService.getUnreadNotificationsCountStream() и
@@ -115,7 +117,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
   
   // В версии 5.1.1 параметры передаются иначе, либо оставляем пустым, если используем refresh()
   final PagingController<DocumentSnapshot?, AdModel> _pagingController = 
-      PagingController(firstPageKey: null);
+      PagingController(firstPageKey: null, invisibleItemsThreshold: 10);
 
   @override
   void initState() {
@@ -136,6 +138,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
       }).toList();
       if (filteredCached.isNotEmpty) {
         _pagingController.itemList = filteredCached;
+        _showingCachedPlaceholder = true;
       }
     }
 
@@ -145,17 +148,11 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
 
     // ⚡ Stale-While-Revalidate: если данные были показаны из кэша, PagingController
     // не запрашивает первую страницу автоматически, так как itemList не null.
-    // Принудительно вызываем фоновую ревалидацию, чтобы новые одобренные объявления
-    // появились сразу после старта без необходимости тянуть экран вниз (pull-to-refresh)!
+    // Принудительно вызываем фоновую ревалидацию сразу после первого кадра,
+    // чтобы получить свежие 50 объявлений и рабочий nextPageKey без паузы.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        // Даём 400мс на инициализацию сетевого сокета Firebase и AppCheck,
-        // затем гарантированно запрашиваем свежие данные с сервера
-        Future.delayed(const Duration(milliseconds: 400), () {
-          if (mounted) {
-            _revalidateFeed(forceServer: true);
-          }
-        });
+        _revalidateFeed(forceServer: true);
       }
     });
 
@@ -292,9 +289,14 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
     }
   }
 
-  Future<void> _fetchPage(DocumentSnapshot? pageKey, {bool forceServer = false}) async {
+  Future<void> _fetchPage(
+    DocumentSnapshot? pageKey, {
+    bool forceServer = false,
+    bool mergeWithExisting = false,
+  }) async {
     if (pageKey != null && _isFetchingPage) return;
     final int fetchGen = pageKey == null ? ++_fetchGeneration : _fetchGeneration;
+    final int pageSize = pageKey == null ? _firstPageSize : _nextPageSize;
     _isFetchingPage = true;
     try {
       final config = Provider.of<AppConfigProvider>(context, listen: false);
@@ -323,6 +325,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
             if (_selectedCondition != 'Все' && ad.condition != _selectedCondition) return false;
             return true;
           }).toList();
+          _showingCachedPlaceholder = false;
           _pagingController.appendLastPage(filtered);
           return;
         } catch (e, stack) {
@@ -333,7 +336,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
 
       final result = await AdService.getActiveAdsPaginated(
         startAfter: pageKey,
-        limit: _pageSize,
+        limit: pageSize,
         category: _selectedCategory,
         city: cityFilter,
         searchQuery: _searchQuery,
@@ -344,25 +347,55 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
         forceServer: forceServer,
       );
       if (!mounted || fetchGen != _fetchGeneration) return;
-      
+
       final List<AdModel> newItems = List<AdModel>.from(result['ads']).where((ad) {
         return !config.blockedUserIds.contains(ad.userId);
       }).toList();
-      final isLastPage = newItems.length < _pageSize;
-      final nextPageKey = isLastPage ? null : (result['lastDocument'] as DocumentSnapshot?);
-      
+      final DocumentSnapshot? lastDoc = result['lastDocument'] as DocumentSnapshot?;
+      final bool hasMore = (result['hasMore'] as bool?) ?? (newItems.length >= pageSize);
+      final bool fromCacheFallback = result['fromCacheFallback'] == true;
+      final bool canAdvance = hasMore && lastDoc != null && lastDoc.id != pageKey?.id;
+      final DocumentSnapshot? nextPageKey = canAdvance ? lastDoc : null;
+
       if (pageKey == null) {
-        // Первая страница: обновляем PagingState плавно, без сброса или дерганий интерфейса
-        _pagingController.value = PagingState<DocumentSnapshot?, AdModel>(
-          itemList: newItems,
-          nextPageKey: nextPageKey,
-          error: null,
-        );
-      } else {
-        if (isLastPage) {
-          _pagingController.appendLastPage(newItems);
+        if (!fromCacheFallback) {
+          _showingCachedPlaceholder = false;
+        }
+        final existingItems = _pagingController.itemList;
+        if (mergeWithExisting &&
+            !_showingCachedPlaceholder &&
+            existingItems != null &&
+            existingItems.length > _firstPageSize &&
+            _pagingController.nextPageKey != null) {
+          final freshIds = newItems.map((a) => a.id).toSet();
+          final existingTail = existingItems
+              .where((a) => !freshIds.contains(a.id))
+              .toList();
+          final merged = [...newItems, ...existingTail];
+          _pagingController.value = PagingState<DocumentSnapshot?, AdModel>(
+            itemList: merged,
+            nextPageKey: _pagingController.nextPageKey,
+            error: null,
+          );
         } else {
-          _pagingController.appendPage(newItems, nextPageKey);
+          // Первая страница: обновляем PagingState с актуальным nextPageKey
+          _pagingController.value = PagingState<DocumentSnapshot?, AdModel>(
+            itemList: newItems,
+            nextPageKey: nextPageKey,
+            error: null,
+          );
+        }
+      } else {
+        final existingIds = (_pagingController.itemList ?? const <AdModel>[])
+            .map((a) => a.id)
+            .toSet();
+        final uniqueNewItems = newItems
+            .where((ad) => !existingIds.contains(ad.id))
+            .toList();
+        if (!canAdvance) {
+          _pagingController.appendLastPage(uniqueNewItems);
+        } else {
+          _pagingController.appendPage(uniqueNewItems, nextPageKey);
         }
       }
     } catch (error, stack) {
@@ -380,26 +413,37 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
   }
 
   void _revalidateFeed({bool forceServer = true}) {
-    final bool isDefaultFeed = (_searchQuery.trim().isEmpty) &&
-        (_selectedCategory == 'Все') &&
+    final bool canRevalidate = (_searchQuery.trim().isEmpty) &&
         (_minPrice == null) &&
         (_maxPrice == null) &&
         (_selectedCondition == 'Все') &&
         (_sortBy == 'newest');
 
-    if (isDefaultFeed && mounted) {
-      _fetchPage(null, forceServer: forceServer);
+    if (canRevalidate && mounted) {
+      _fetchPage(
+        null,
+        forceServer: forceServer,
+        mergeWithExisting: !_showingCachedPlaceholder,
+      );
     }
   }
 
   void _initRealtimeAdsListener() {
     _realtimeAdsSub?.cancel();
-    _realtimeAdsSub = FirebaseFirestore.instance
+    final config = Provider.of<AppConfigProvider>(context, listen: false);
+    final String? cityFilter = config.city == 'Все' ? null : config.city;
+
+    Query query = FirebaseFirestore.instance
         .collection('ads')
         .where('active', isEqualTo: true)
-        .where('status', isEqualTo: 'active')
+        .where('status', isEqualTo: 'active');
+    if (cityFilter != null) {
+      query = query.where('location', isEqualTo: cityFilter);
+    }
+
+    _realtimeAdsSub = query
         .orderBy('timestamp', descending: true)
-        .limit(10)
+        .limit(20)
         .snapshots()
         .listen((snapshot) {
       _handleRealtimeAdsUpdate(snapshot);
@@ -411,38 +455,41 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
   void _handleRealtimeAdsUpdate(QuerySnapshot snapshot) {
     if (!mounted) return;
 
-    final bool isDefaultFeed = (_searchQuery.trim().isEmpty) &&
-        (_selectedCategory == 'Все') &&
+    final bool canLiveMerge = (_searchQuery.trim().isEmpty) &&
         (_minPrice == null) &&
         (_maxPrice == null) &&
         (_selectedCondition == 'Все') &&
         (_sortBy == 'newest');
 
-    if (!isDefaultFeed) return;
+    if (!canLiveMerge) return;
 
     final config = Provider.of<AppConfigProvider>(context, listen: false);
     final String? cityFilter = config.city == 'Все' ? null : config.city;
 
     final currentItems = _pagingController.itemList;
     if (currentItems == null || currentItems.isEmpty) {
+      // На холодном старте не подменяем первую страницу урезанным 20-элементным
+      // окном realtime-слушателя — дожидаемся полной 50-элементной загрузки _fetchPage(null).
+      if (_isFetchingPage) return;
       final List<AdModel> initialAds = [];
       for (var doc in snapshot.docs) {
         try {
           final ad = AdModel.fromMap(doc.data() as Map<String, dynamic>, doc.id);
-          if (!config.blockedUserIds.contains(ad.userId)) {
-            if (cityFilter == null || ad.location == cityFilter) {
-              initialAds.add(ad);
-            }
-          }
+          if (config.blockedUserIds.contains(ad.userId)) continue;
+          if (cityFilter != null && ad.location != cityFilter) continue;
+          if (_selectedCategory != 'Все' && ad.category != _selectedCategory) continue;
+          initialAds.add(ad);
         } catch (_) {}
       }
       if (initialAds.isNotEmpty) {
         _pagingController.value = PagingState<DocumentSnapshot?, AdModel>(
           itemList: initialAds,
-          nextPageKey: snapshot.docs.isNotEmpty ? snapshot.docs.last : null,
+          nextPageKey: snapshot.docs.length >= 20 ? snapshot.docs.last : null,
           error: null,
         );
-        FeedCacheService.saveFeed(initialAds);
+        if (_selectedCategory == 'Все' && cityFilter == null) {
+          FeedCacheService.saveFeed(initialAds);
+        }
       }
       return;
     }
@@ -450,7 +497,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
     List<AdModel> updatedList = List<AdModel>.from(currentItems);
     bool hasChanges = false;
 
-    // Находим новые одобренные объявления, которых ещё нет в списке ленты
+    // Находим новые (или повторно одобренные со свежим timestamp) объявления
     final List<AdModel> newAds = [];
     for (var doc in snapshot.docs) {
       try {
@@ -458,18 +505,24 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
         final ad = AdModel.fromMap(data, doc.id);
         if (config.blockedUserIds.contains(ad.userId)) continue;
         if (cityFilter != null && ad.location != cityFilter) continue;
+        if (_selectedCategory != 'Все' && ad.category != _selectedCategory) continue;
 
         final existingIdx = updatedList.indexWhere((a) => a.id == ad.id);
         if (existingIdx == -1) {
           newAds.add(ad);
         } else {
           final existing = updatedList[existingIdx];
-          if (existing.price != ad.price ||
+          if (ad.timestamp.isAfter(existing.timestamp)) {
+            updatedList.removeAt(existingIdx);
+            newAds.add(ad);
+            hasChanges = true;
+          } else if (existing.price != ad.price ||
               existing.title != ad.title ||
               existing.images.length != ad.images.length ||
               existing.active != ad.active ||
               existing.status != ad.status ||
-              existing.views != ad.views) {
+              existing.views != ad.views ||
+              existing.location != ad.location) {
             updatedList[existingIdx] = ad;
             hasChanges = true;
           }
@@ -494,7 +547,9 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
           error: _pagingController.error,
         );
       });
-      FeedCacheService.saveFeed(updatedList);
+      if (_selectedCategory == 'Все' && cityFilter == null) {
+        FeedCacheService.saveFeed(updatedList);
+      }
     }
   }
 
@@ -609,7 +664,8 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
           _searchController.clear();
         });
         config.setCity('Все');
-        await _fetchPage(null, forceServer: true);
+        _initRealtimeAdsListener();
+        await _fetchPage(null, forceServer: true, mergeWithExisting: false);
       },
       child: CustomScrollView(
         controller: _scrollController,
@@ -762,6 +818,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
                         _searchController.clear();
                       });
                       Provider.of<AppConfigProvider>(context, listen: false).setCity('Все');
+                      _initRealtimeAdsListener();
                       _pagingController.refresh();
                     },
                     icon: const Icon(Icons.refresh_rounded, size: 18),
@@ -813,6 +870,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
             _sortBy = sort; _minPrice = min; _maxPrice = max; _selectedCondition = cond; 
           });
           config.setCity(city ?? 'Все');
+          _initRealtimeAdsListener();
           _pagingController.refresh();
           Navigator.pop(context);
         },
@@ -843,6 +901,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
       itemLabelBuilder: (item) => item == 'Все' ? TranslationService.t('all_cities', config.language) : item,
       onLocationSelected: (city) {
         config.setCity(city);
+        _initRealtimeAdsListener();
         _pagingController.refresh();
       },
     );

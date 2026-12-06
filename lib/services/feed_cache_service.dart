@@ -8,7 +8,7 @@ import 'package:iqmarket/services/storage_service.dart';
 /// полностью устраняя мерцание и долгое кручение шиммеров/спиннеров при открытии приложения.
 class FeedCacheService {
   static const String _storageKey = 'cached_home_feed_v1';
-  static const int _maxCachedItems = 30;
+  static const int _maxCachedItems = 50;
 
   static List<AdModel>? _memoryCache;
   static bool _isLoaded = false;
