@@ -9,6 +9,21 @@ String generateDeterministicChatId(String uid, String sellerId) {
   return ids.join('_');
 }
 
+// Воспроизводим логику извлечения собеседника из chatId (как в ChatScreen._otherUserId)
+String extractOtherUserId(String explicitChatId, String uid, String fallbackAdUserId) {
+  if (explicitChatId.isNotEmpty) {
+    final prefix = '${uid}_';
+    if (explicitChatId.startsWith(prefix) && explicitChatId.length > prefix.length) {
+      return explicitChatId.substring(prefix.length);
+    }
+    final suffix = '_$uid';
+    if (explicitChatId.endsWith(suffix) && explicitChatId.length > suffix.length) {
+      return explicitChatId.substring(0, explicitChatId.length - suffix.length);
+    }
+  }
+  return fallbackAdUserId;
+}
+
 void main() {
   group('Chat Security and Fallback ID Generation Tests', () {
     const currentUser = 'alpha';
@@ -54,6 +69,27 @@ void main() {
       expect(generateDeterministicChatId('', sellerUser), equals('invalid_chat'));
       expect(generateDeterministicChatId(currentUser, ''), equals('invalid_chat'));
       expect(generateDeterministicChatId('', ''), equals('invalid_chat'));
+    });
+
+    test('Извлечение собеседника по префиксу/суффиксу работает с обычными и telegram_ UID', () {
+      const regularA = 'abc123';
+      const regularB = 'xyz789';
+      const tgA = 'telegram_111111';
+      const tgB = 'telegram_222222';
+
+      final regularChatId = generateDeterministicChatId(regularA, regularB);
+      expect(extractOtherUserId(regularChatId, regularA, 'fallback'), equals(regularB));
+      expect(extractOtherUserId(regularChatId, regularB, 'fallback'), equals(regularA));
+
+      final mixedChatId = generateDeterministicChatId(regularA, tgA);
+      expect(extractOtherUserId(mixedChatId, regularA, 'fallback'), equals(tgA));
+      expect(extractOtherUserId(mixedChatId, tgA, 'fallback'), equals(regularA));
+
+      final tgChatId = generateDeterministicChatId(tgA, tgB);
+      expect(extractOtherUserId(tgChatId, tgA, 'fallback'), equals(tgB));
+      expect(extractOtherUserId(tgChatId, tgB, 'fallback'), equals(tgA));
+
+      expect(extractOtherUserId('unrelated_chat_id', regularA, 'fallback'), equals('fallback'));
     });
   });
 }

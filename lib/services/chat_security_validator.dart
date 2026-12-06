@@ -70,10 +70,6 @@ class ChatSecurityValidator {
           'is_from_push': isFromPush ? 'true' : 'false',
         });
 
-        if (UserService.currentUid != null) {
-          ChatService.markAsRead(otherUserId);
-        }
-
         return ChatValidationResult.success(fallbackChatId, stream);
       }
 
@@ -115,7 +111,7 @@ class ChatSecurityValidator {
           operation: 'read',
           type: 'chat_doc',
         );
-        wrongAccount = true;
+        wrongAccount = isFromPush;
       }
       FirebaseCrashlytics.instance.recordError(
         e,

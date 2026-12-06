@@ -56,7 +56,8 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
     final lang = Provider.of<AppConfigProvider>(context, listen: false).language;
     final images = ad.images;
     final hasMultiple = images.length > 1;
-    final isFree = ad.price == 0.0 || ad.category == 'Отдам даром';
+    final isLostFound = ad.category == 'Бюро находок';
+    final isFree = !isLostFound && (ad.price == 0.0 || ad.category == 'Отдам даром');
     final isArchived = ad.status != 'active' || !ad.active;
     final hasVideo = ad.videoUrl != null && ad.videoUrl!.isNotEmpty;
 
@@ -297,14 +298,22 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              isFree ? 'Бесплатно' : _formatPrice(ad.price),
+                              isLostFound && ad.price == 0.0
+                                  ? (lang == 'Қазақша'
+                                      ? 'Табылған заттар'
+                                      : lang == 'Уйғурчә'
+                                          ? 'Тапилған нәрсиләр'
+                                          : 'Бюро находок')
+                                  : (isFree ? 'Бесплатно' : _formatPrice(ad.price)),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.inter(
-                                fontSize: 17,
+                                fontSize: isLostFound && ad.price == 0.0 ? 15 : 17,
                                 fontWeight: FontWeight.w900,
                                 height: 1.2,
-                                color: isFree ? const Color(0xFF10B981) : const Color(0xFF4A80F0),
+                                color: isLostFound && ad.price == 0.0
+                                    ? const Color(0xFFF59E0B)
+                                    : (isFree ? const Color(0xFF10B981) : const Color(0xFF4A80F0)),
                               ),
                             ),
                             const SizedBox(height: 3),

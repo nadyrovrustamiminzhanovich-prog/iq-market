@@ -24,16 +24,10 @@ class CategorySelector extends StatelessWidget {
     this.isAutoDetected = false,
   });
 
-  String _getCatName(CategoryModel cat, String lang) {
-    if (lang == 'Уйғурчә') return cat.ug.isNotEmpty ? cat.ug : cat.ru;
-    if (lang == 'Қазақша') return cat.kz.isNotEmpty ? cat.kz : cat.ru;
-    return cat.ru;
-  }
-
-  String _getSubCatName(SubCategoryModel sub, String lang) {
-    if (lang == 'Уйғурчә') return sub.ug.isNotEmpty ? sub.ug : sub.ru;
-    if (lang == 'Қазақша') return sub.kz.isNotEmpty ? sub.kz : sub.ru;
-    return sub.ru;
+  String _autoBadgeLabel(String lang) {
+    if (lang == 'Қазақша') return 'Автотаңдау';
+    if (lang == 'Уйғурчә') return 'Автоталлаш';
+    return 'Автовыбор';
   }
 
   @override
@@ -44,20 +38,20 @@ class CategorySelector extends StatelessWidget {
     final selectedCat = categories.firstWhere(
       (c) => c.id == selectedCategoryId,
       orElse: () => CategoryModel(
-        id: '', 
-        ru: '', 
-        kz: '', 
-        ug: '', 
-        icon: Icons.error, 
+        id: '',
+        ru: '',
+        kz: '',
+        ug: '',
+        icon: Icons.error,
         color: Colors.transparent,
       ),
     );
 
-    final bool hasSubcategories = selectedCategoryId != 'all' && 
-                                  selectedCategoryId.isNotEmpty && 
-                                  selectedCat.id.isNotEmpty && 
-                                  selectedCat.subCategories != null && 
-                                  selectedCat.subCategories!.isNotEmpty;
+    final bool hasSubcategories = selectedCategoryId != 'all' &&
+        selectedCategoryId.isNotEmpty &&
+        selectedCat.id.isNotEmpty &&
+        selectedCat.subCategories != null &&
+        selectedCat.subCategories!.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,7 +59,14 @@ class CategorySelector extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(TranslationService.t('category_label', lang), style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 15, color: const Color(0xFF0F172A))),
+            Text(
+              TranslationService.t('category_label', lang),
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.w800,
+                fontSize: 15,
+                color: const Color(0xFF0F172A),
+              ),
+            ),
             if (isAutoDetected && selectedCategoryId != 'all' && selectedCategoryId.isNotEmpty)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -79,8 +80,12 @@ class CategorySelector extends StatelessWidget {
                     const Icon(Icons.auto_awesome, color: Color(0xFF10B981), size: 13),
                     const SizedBox(width: 4),
                     Text(
-                      'Автовыбор',
-                      style: GoogleFonts.inter(color: const Color(0xFF047857), fontWeight: FontWeight.w800, fontSize: 11),
+                      _autoBadgeLabel(lang),
+                      style: GoogleFonts.inter(
+                        color: const Color(0xFF047857),
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11,
+                      ),
                     ),
                   ],
                 ),
@@ -147,7 +152,7 @@ class CategorySelector extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          _getCatName(cat, lang),
+                          CategoryData.getCategoryName(cat, lang),
                           style: GoogleFonts.inter(
                             color: isSelected ? const Color(0xFF1A73E8) : const Color(0xFF334155),
                             fontWeight: FontWeight.w600,
@@ -163,50 +168,60 @@ class CategorySelector extends StatelessWidget {
           ),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 300),
+          duration: const Duration(milliseconds: 250),
           curve: Curves.easeInOut,
           child: hasSubcategories
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     Text(
                       TranslationService.t('subcategory_label', lang),
-                      style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13, color: Colors.grey[700]),
+                      style: GoogleFonts.inter(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: Colors.grey[700],
+                      ),
                     ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: selectedCat.subCategories!.map((sub) {
-                        final isSelected = selectedSubCategoryId == sub.id;
-                        return GestureDetector(
-                          onTap: () {
-                            if (isSelected) {
-                              onSubCategorySelected(null);
-                            } else {
-                              onSubCategorySelected(sub.id);
-                            }
-                          },
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: isSelected ? const Color(0xFF4A80F0).withValues(alpha: 0.1) : Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: isSelected ? const Color(0xFF4A80F0) : Colors.grey[300]!),
-                            ),
-                            child: Text(
-                              _getSubCatName(sub, lang),
-                              style: GoogleFonts.inter(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: isSelected ? const Color(0xFF4A80F0) : Colors.grey[700],
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 38,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: selectedCat.subCategories!.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemBuilder: (context, index) {
+                          final sub = selectedCat.subCategories![index];
+                          final isSelected = selectedSubCategoryId == sub.id;
+                          return GestureDetector(
+                            onTap: () => onSubCategorySelected(isSelected ? null : sub.id),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? const Color(0xFF4A80F0).withValues(alpha: 0.12)
+                                    : Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isSelected ? const Color(0xFF4A80F0) : Colors.grey[300]!,
+                                ),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  CategoryData.getSubCategoryName(sub, lang),
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: isSelected ? const Color(0xFF4A80F0) : Colors.grey[700],
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      }).toList(),
+                          );
+                        },
+                      ),
                     ),
                   ],
                 )
@@ -216,82 +231,356 @@ class CategorySelector extends StatelessWidget {
     );
   }
 
-  void _showAllCategoriesBottomSheet(BuildContext context, List<CategoryModel> categories, String selectedId, String lang) {
+  void _showAllCategoriesBottomSheet(
+    BuildContext context,
+    List<CategoryModel> categories,
+    String selectedId,
+    String lang,
+  ) {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) {
-        return Container(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                TranslationService.t('category_label', lang),
-                style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => _AllCategoriesSheet(
+        categories: categories,
+        selectedCategoryId: selectedId,
+        selectedSubCategoryId: selectedSubCategoryId,
+        lang: lang,
+        onCategorySelected: onCategorySelected,
+        onSubCategorySelected: onSubCategorySelected,
+      ),
+    );
+  }
+}
+
+class _AllCategoriesSheet extends StatefulWidget {
+  final List<CategoryModel> categories;
+  final String selectedCategoryId;
+  final String? selectedSubCategoryId;
+  final String lang;
+  final Function(String categoryId) onCategorySelected;
+  final Function(String? subCategoryId) onSubCategorySelected;
+
+  const _AllCategoriesSheet({
+    required this.categories,
+    required this.selectedCategoryId,
+    required this.selectedSubCategoryId,
+    required this.lang,
+    required this.onCategorySelected,
+    required this.onSubCategorySelected,
+  });
+
+  @override
+  State<_AllCategoriesSheet> createState() => _AllCategoriesSheetState();
+}
+
+class _AllCategoriesSheetState extends State<_AllCategoriesSheet> {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+  CategoryModel? _drillCategory;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  String _searchHint() {
+    if (widget.lang == 'Қазақша') return 'Санат іздеу...';
+    if (widget.lang == 'Уйғурчә') return 'Санат издәш...';
+    return 'Поиск категории...';
+  }
+
+  String _allInSectionLabel(String catName) {
+    if (widget.lang == 'Қазақша') return 'Барлығы: «$catName»';
+    if (widget.lang == 'Уйғурчә') return 'Һәммәси: «$catName»';
+    return 'Все в разделе «$catName»';
+  }
+
+  String _nothingFoundLabel() {
+    return TranslationService.t('nothing_found', widget.lang);
+  }
+
+  bool _matchesCategory(CategoryModel cat, String q) {
+    return cat.ru.toLowerCase().contains(q) ||
+        cat.kz.toLowerCase().contains(q) ||
+        cat.ug.toLowerCase().contains(q);
+  }
+
+  bool _matchesSub(SubCategoryModel sub, String q) {
+    return sub.ru.toLowerCase().contains(q) ||
+        sub.kz.toLowerCase().contains(q) ||
+        sub.ug.toLowerCase().contains(q);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final sheetHeight = MediaQuery.of(context).size.height * 0.75;
+    final q = _query.trim().toLowerCase();
+
+    return Container(
+      height: sheetHeight,
+      padding: EdgeInsets.fromLTRB(20, 14, 20, bottomInset > 0 ? 12 : 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(10),
               ),
-              const SizedBox(height: 16),
-              Flexible(
-                child: GridView.builder(
-                  shrinkWrap: true,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    childAspectRatio: 0.95,
-                  ),
-                  itemCount: categories.length,
-                  itemBuilder: (context, index) {
-                    final cat = categories[index];
-                    final isSelected = selectedId == cat.id;
-                    return GestureDetector(
-                      onTap: () {
-                        onCategorySelected(cat.id);
-                        Navigator.pop(ctx);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: isSelected ? const Color(0xFFEBF3FF) : const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: isSelected ? const Color(0xFF1A73E8) : const Color(0xFFE2E8F0),
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              cat.icon,
-                              color: isSelected ? const Color(0xFF1A73E8) : const Color(0xFF475569),
-                              size: 24,
-                            ),
-                            const SizedBox(height: 5),
-                            Flexible(
-                              child: Text(
-                                _getCatName(cat, lang),
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.inter(
-                                  fontSize: 10.5,
-                                  height: 1.15,
-                                  fontWeight: FontWeight.w600,
-                                  color: isSelected ? const Color(0xFF1A73E8) : const Color(0xFF475569),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              if (_drillCategory != null && q.isEmpty)
+                IconButton(
+                  onPressed: () => setState(() => _drillCategory = null),
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: Color(0xFF0F172A)),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                 ),
+              Expanded(
+                child: Text(
+                  _drillCategory != null && q.isEmpty
+                      ? CategoryData.getCategoryName(_drillCategory!, widget.lang)
+                      : TranslationService.t('category_label', widget.lang),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF0F172A),
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close_rounded, color: Color(0xFF64748B)),
               ),
             ],
           ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _searchController,
+            onChanged: (v) => setState(() => _query = v),
+            decoration: InputDecoration(
+              hintText: _searchHint(),
+              hintStyle: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF94A3B8)),
+              prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Color(0xFF64748B)),
+              suffixIcon: q.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear_rounded, size: 18, color: Color(0xFF94A3B8)),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _query = '');
+                      },
+                    )
+                  : null,
+              filled: true,
+              fillColor: const Color(0xFFF8FAFC),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: Color(0xFF1A73E8)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Expanded(
+            child: q.isNotEmpty
+                ? _buildSearchResults(q)
+                : (_drillCategory != null ? _buildSubCategoryList(_drillCategory!) : _buildCategoryGrid()),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearchResults(String q) {
+    final List<({CategoryModel cat, SubCategoryModel? sub})> matches = [];
+    for (final cat in widget.categories) {
+      if (_matchesCategory(cat, q)) {
+        matches.add((cat: cat, sub: null));
+      }
+      final subs = cat.subCategories;
+      if (subs != null) {
+        for (final sub in subs) {
+          if (_matchesSub(sub, q)) {
+            matches.add((cat: cat, sub: sub));
+          }
+        }
+      }
+    }
+
+    if (matches.isEmpty) {
+      return Center(
+        child: Text(
+          _nothingFoundLabel(),
+          style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF94A3B8), fontWeight: FontWeight.w600),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      itemCount: matches.length,
+      separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+      itemBuilder: (context, index) {
+        final item = matches[index];
+        final catName = CategoryData.getCategoryName(item.cat, widget.lang);
+        final subName = item.sub != null ? CategoryData.getSubCategoryName(item.sub!, widget.lang) : null;
+        return ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          leading: CircleAvatar(
+            radius: 18,
+            backgroundColor: const Color(0xFFEBF3FF),
+            child: Icon(item.cat.icon, size: 18, color: const Color(0xFF1A73E8)),
+          ),
+          title: Text(
+            subName != null ? '$catName → $subName' : catName,
+            style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFF0F172A)),
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+          onTap: () {
+            widget.onCategorySelected(item.cat.id);
+            if (item.sub != null) {
+              widget.onSubCategorySelected(item.sub!.id);
+            }
+            Navigator.pop(context);
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildCategoryGrid() {
+    return GridView.builder(
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+        childAspectRatio: 0.95,
+      ),
+      itemCount: widget.categories.length,
+      itemBuilder: (context, index) {
+        final cat = widget.categories[index];
+        final isSelected = widget.selectedCategoryId == cat.id;
+        final hasSubs = cat.subCategories != null && cat.subCategories!.isNotEmpty;
+        return GestureDetector(
+          onTap: () {
+            if (hasSubs) {
+              setState(() => _drillCategory = cat);
+            } else {
+              widget.onCategorySelected(cat.id);
+              Navigator.pop(context);
+            }
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            decoration: BoxDecoration(
+              color: isSelected ? const Color(0xFFEBF3FF) : const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isSelected ? const Color(0xFF1A73E8) : const Color(0xFFE2E8F0),
+                width: 1.5,
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  cat.icon,
+                  color: isSelected ? const Color(0xFF1A73E8) : const Color(0xFF475569),
+                  size: 24,
+                ),
+                const SizedBox(height: 5),
+                Flexible(
+                  child: Text(
+                    CategoryData.getCategoryName(cat, widget.lang),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      fontSize: 10.5,
+                      height: 1.15,
+                      fontWeight: FontWeight.w600,
+                      color: isSelected ? const Color(0xFF1A73E8) : const Color(0xFF475569),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSubCategoryList(CategoryModel cat) {
+    final subs = cat.subCategories ?? const <SubCategoryModel>[];
+    final catName = CategoryData.getCategoryName(cat, widget.lang);
+    return ListView.separated(
+      itemCount: subs.length + 1,
+      separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          final isAllSelected = widget.selectedCategoryId == cat.id && widget.selectedSubCategoryId == null;
+          return ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+            title: Text(
+              _allInSectionLabel(catName),
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF1A73E8),
+              ),
+            ),
+            trailing: isAllSelected
+                ? const Icon(Icons.check_circle_rounded, color: Color(0xFF1A73E8), size: 20)
+                : const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+            onTap: () {
+              widget.onCategorySelected(cat.id);
+              Navigator.pop(context);
+            },
+          );
+        }
+        final sub = subs[index - 1];
+        final isSubSelected = widget.selectedCategoryId == cat.id && widget.selectedSubCategoryId == sub.id;
+        return ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+          title: Text(
+            CategoryData.getSubCategoryName(sub, widget.lang),
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              fontWeight: isSubSelected ? FontWeight.w700 : FontWeight.w500,
+              color: isSubSelected ? const Color(0xFF1A73E8) : const Color(0xFF0F172A),
+            ),
+          ),
+          trailing: isSubSelected
+              ? const Icon(Icons.check_circle_rounded, color: Color(0xFF1A73E8), size: 20)
+              : const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+          onTap: () {
+            widget.onCategorySelected(cat.id);
+            widget.onSubCategorySelected(sub.id);
+            Navigator.pop(context);
+          },
         );
       },
     );

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:iqmarket/screens/profile_settings_screen.dart';
-import 'package:iqmarket/services/storage_service.dart';
 import 'package:iqmarket/services/translation_service.dart';
 
 class ChatAccessDeniedView extends StatelessWidget {
@@ -60,24 +58,9 @@ class ChatAccessDeniedView extends StatelessWidget {
               if (isWrongAccount) ...[
                 const SizedBox(height: 24),
                 ElevatedButton.icon(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ProfileSettingsScreen(
-                        currentName: StorageService.getString('user_name') ?? '',
-                        profileImagePath: StorageService.getString('user_image'),
-                        isBioEnabled: StorageService.getBool('is_bio_enabled'),
-                        accType: StorageService.getString('account_type') ?? 'user',
-                        lang: lang,
-                        currentTheme: 'light',
-                        themes: const {},
-                        onThemeChanged: (_) {},
-                        onSave: (_, __, ___, ____, _____) {},
-                      ),
-                    ),
-                  ),
-                  icon: const Icon(Icons.link_rounded, size: 18),
-                  label: Text(TranslationService.t('chatUnavailableLinkAccountsBtn', lang)),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                  label: Text(TranslationService.t('chatUnavailableBackBtn', lang)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF4A80F0),
                     foregroundColor: Colors.white,

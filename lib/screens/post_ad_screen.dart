@@ -350,7 +350,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
       onChanged: (_) => _onTitleOrDescriptionInput(),
     ),
     const SizedBox(height: 20),
-    if (_selectedCategory != 'Отдам даром') ...[
+    if (_selectedCategory != 'Отдам даром' && _selectedCategory != 'Бюро находок') ...[
       if (!_isNegotiablePrice)
         PostAdInput(
           label: TranslationService.t('price_label', widget.lang),
@@ -402,7 +402,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
       onLocationSelected: (loc) => setState(() { _selectedLocation = loc; _saveDraft(); })
     ),
     const SizedBox(height: 20),
-    if (_selectedCategory != 'Малбазар' && _selectedCategory != 'Недвижимость') _buildConditionSelector(),
+    if (_selectedCategory != 'Малбазар' && _selectedCategory != 'Недвижимость' && _selectedCategory != 'Бюро находок') _buildConditionSelector(),
   ]);
 
   Widget _buildCategorySpecs() {
@@ -929,7 +929,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
 
     final priceClean = _priceController.text.replaceAll(RegExp(r'[^0-9]'), '');
     final priceVal = double.tryParse(priceClean) ?? 0;
-    if (_selectedCategory != 'Отдам даром' && !_isNegotiablePrice && priceVal <= 0) {
+    if (_selectedCategory != 'Отдам даром' && _selectedCategory != 'Бюро находок' && !_isNegotiablePrice && priceVal <= 0) {
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -990,7 +990,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
       final id = await AdService.uploadAndPublishAd(
         title: _titleController.text,
         description: _descriptionController.text,
-        price: _selectedCategory == 'Отдам даром' ? '0' : priceClean,
+        price: (_selectedCategory == 'Отдам даром' || _selectedCategory == 'Бюро находок') ? '0' : priceClean,
         category: _selectedCategory,
         location: _selectedLocation,
         images: _imageFiles,

@@ -82,10 +82,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (uid == null) return widget.ad.userId;
     
     final explicitChatId = widget.chatId;
-    if (explicitChatId != null && explicitChatId.isNotEmpty && explicitChatId.contains('_')) {
-      final parts = explicitChatId.split('_');
-      if (parts.length == 2) {
-        return parts[0] == uid ? parts[1] : parts[0];
+    if (explicitChatId != null && explicitChatId.isNotEmpty) {
+      // Срез по префиксу/суффиксу вместо split('_'): telegram_<id> содержит '_'.
+      final prefix = '${uid}_';
+      if (explicitChatId.startsWith(prefix) && explicitChatId.length > prefix.length) {
+        return explicitChatId.substring(prefix.length);
+      }
+      final suffix = '_$uid';
+      if (explicitChatId.endsWith(suffix) && explicitChatId.length > suffix.length) {
+        return explicitChatId.substring(0, explicitChatId.length - suffix.length);
       }
     }
     return widget.ad.userId;
@@ -287,6 +292,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final text = _msgController.text.trim();
     if (text.isEmpty) return;
 
+    // Тихая синхронизация номера (если указан в профиле) для метаданных пушей,
+    // но не блокируем отправку сообщения в чат при отсутствии номера у покупателя.
     String userPhone = StorageService.getString('user_phone') ?? '';
     if (userPhone.trim().isEmpty) {
       final currentUserUid = UserService.currentUid;
@@ -295,14 +302,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         userPhone = currentUserModel!.phone;
         StorageService.setString('user_phone', userPhone);
       }
-    }
-
-    if (userPhone.trim().isEmpty) {
-      final saved = await PhoneRequiredBottomSheet.showInput(
-        context,
-        subtitle: 'Укажите ваш номер телефона, чтобы собеседник и администраторы могли связаться с вами при необходимости.',
-      );
-      if (!saved) return;
     }
 
     final backupText = _msgController.text;

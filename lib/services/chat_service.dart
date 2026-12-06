@@ -434,11 +434,12 @@ class ChatService {
     final chatId = targetChatId ?? ChatService.activeChatId ?? getChatId(sellerId);
 
     try {
-      // Update unread count in main doc
-      await _db.collection('chats').doc(chatId).set({
+      // Update unread count in main doc (only if chat doc already exists;
+      // never create a partial chat doc without `users`)
+      await _db.collection('chats').doc(chatId).update({
         'unreadCount_$uid': 0,
         'isRead': true,
-      }, SetOptions(merge: true));
+      });
 
       // Update individual messages sent by counterpart
       final unreadMessages = await _db
@@ -892,12 +893,18 @@ class ChatService {
   /// Typing status
   static Future<void> updateTypingStatus(String sellerId, bool isTyping) async {
     final uid = UserService.currentUid;
-    if (uid == null) return;
+    if (uid == null || sellerId.isEmpty || uid == sellerId) return;
     final chatId = getChatId(sellerId);
-    await _db.collection('chats').doc(chatId).set({
-      'typing_$uid': isTyping,
-      'typing_last_update_$uid': isTyping ? FieldValue.serverTimestamp() : null,
-    }, SetOptions(merge: true));
+    try {
+      await _db.collection('chats').doc(chatId).update({
+        'typing_$uid': isTyping,
+        'typing_last_update_$uid': isTyping ? FieldValue.serverTimestamp() : null,
+      });
+    } catch (e) {
+      // Новый чат без сообщений ещё не имеет документа chats/{chatId}, либо
+      // dispose() может вызваться после выхода — статус печати best-effort.
+      debugPrint('[CHAT_SERVICE] updateTypingStatus skipped for $chatId: $e');
+    }
   }
 
   static Stream<bool> getTypingStatusStream(String sellerId) {
@@ -935,10 +942,17 @@ class ChatService {
 
     controller = StreamController<bool>(
       onListen: () {
-        sub = _db.collection('chats').doc(chatId).snapshots().listen((snap) {
-          lastData = snap.data();
-          checkStatus();
-        });
+        sub = _db.collection('chats').doc(chatId).snapshots().listen(
+          (snap) {
+            lastData = snap.exists ? snap.data() : null;
+            checkStatus();
+          },
+          onError: (e) {
+            debugPrint('[CHAT_SERVICE] getTypingStatusStream error for $chatId: $e');
+            lastData = null;
+            checkStatus();
+          },
+        );
         timer = Timer.periodic(const Duration(seconds: 2), (t) {
           checkStatus();
         });

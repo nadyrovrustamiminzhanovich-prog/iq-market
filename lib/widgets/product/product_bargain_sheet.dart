@@ -7,11 +7,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:iqmarket/models/ad_model.dart';
 import 'package:iqmarket/screens/chat_screen.dart';
 import 'package:iqmarket/services/chat_service.dart';
-import 'package:iqmarket/services/storage_service.dart';
 import 'package:iqmarket/services/translation_service.dart';
-import 'package:iqmarket/services/user_service.dart';
 import 'package:iqmarket/widgets/auth_gate_bottom_sheet.dart';
-import 'package:iqmarket/widgets/phone_required_bottom_sheet.dart';
 
 class ProductBargainSheet {
   static String _formatPrice(double price, String lang) {
@@ -31,23 +28,6 @@ class ProductBargainSheet {
         message: TranslationService.t('auth_bargain_prompt', lang),
       );
       return;
-    }
-
-    // Проверяем наличие номера телефона у покупателя перед предлогом цены
-    final currentUid = FirebaseAuth.instance.currentUser!.uid;
-    final currentUserModel = await UserService.getUserById(currentUid);
-    final userPhone = (currentUserModel?.phone.isNotEmpty == true)
-        ? currentUserModel!.phone
-        : (StorageService.getString('user_phone') ?? '');
-
-    if (userPhone.trim().isEmpty) {
-      if (!context.mounted) return;
-      final saved = await PhoneRequiredBottomSheet.showInput(
-        context,
-        subtitle:
-            'Чтобы продавец мог связаться с вами по поводу вашего предложения, пожалуйста, укажите ваш номер телефона.',
-      );
-      if (!saved) return;
     }
     if (!context.mounted) return;
 

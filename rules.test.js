@@ -2443,4 +2443,134 @@ describe("reviews", () => {
   });
 });
 
+// ──────────────────────────────────────────
+// ТЕСТЫ: chats — новый пустой чат (resource == null)
+// До первого сообщения документа chats/{chatId} не существует.
+// Участник по chatId обязан получить ответ exists=false (не permission-denied),
+// иначе клиент принимает это за "Другой аккаунт".
+// ──────────────────────────────────────────
+describe("chats — новый пустой чат (resource == null)", () => {
+  const uidA = "user_alpha";
+  const uidB = "user_beta";
+  const tgUid1 = "telegram_12345";
+  const tgUid2 = "telegram_67890";
+  const regularUid = "abc123";
+  const outsiderId = "user_outsider";
+  const adminId = "chat_admin_001";
+
+  const regularChatId = [uidA, uidB].sort().join("_"); // user_alpha_user_beta
+  const mixedChatId = [regularUid, tgUid1].sort().join("_"); // abc123_telegram_12345
+  const tgChatId = [tgUid1, tgUid2].sort().join("_"); // telegram_12345_telegram_67890
+
+  beforeEach(async () => {
+    await adminSet(`users/${adminId}`, { accountType: "admin" });
+  });
+
+  test("участник с обычным UID может прочитать несуществующий слот чата (exists=false)", async () => {
+    const snap = await assertSucceeds(
+      getDoc(doc(userDb(uidA), "chats", regularChatId))
+    );
+    expect(snap.exists()).toBe(false);
+
+    const snapB = await assertSucceeds(
+      getDoc(doc(userDb(uidB), "chats", regularChatId))
+    );
+    expect(snapB.exists()).toBe(false);
+  });
+
+  test("участник с telegram_ UID (содержит '_') может прочитать несуществующий слот чата", async () => {
+    const snapMixedTg = await assertSucceeds(
+      getDoc(doc(userDb(tgUid1), "chats", mixedChatId))
+    );
+    expect(snapMixedTg.exists()).toBe(false);
+
+    const snapMixedReg = await assertSucceeds(
+      getDoc(doc(userDb(regularUid), "chats", mixedChatId))
+    );
+    expect(snapMixedReg.exists()).toBe(false);
+
+    const snapTg1 = await assertSucceeds(
+      getDoc(doc(userDb(tgUid1), "chats", tgChatId))
+    );
+    expect(snapTg1.exists()).toBe(false);
+
+    const snapTg2 = await assertSucceeds(
+      getDoc(doc(userDb(tgUid2), "chats", tgChatId))
+    );
+    expect(snapTg2.exists()).toBe(false);
+  });
+
+  test("посторонний НЕ может прочитать несуществующий слот чата", async () => {
+    const plainChatId = "alpha123_beta456";
+    await assertFails(getDoc(doc(userDb(outsiderId), "chats", regularChatId)));
+    await assertFails(getDoc(doc(userDb(outsiderId), "chats", mixedChatId)));
+    await assertFails(getDoc(doc(userDb(outsiderId), "chats", plainChatId)));
+    // Похожий префикс/суффикс без совпадения границы UID не должен проходить
+    await assertFails(getDoc(doc(userDb("alpha"), "chats", plainChatId)));
+    await assertFails(getDoc(doc(userDb("456"), "chats", plainChatId)));
+    await assertFails(getDoc(doc(userDb("abc"), "chats", mixedChatId)));
+    await assertFails(getDoc(doc(userDb("telegram"), "chats", mixedChatId)));
+    await assertFails(getDoc(doc(userDb("telegram_1234"), "chats", mixedChatId)));
+    await assertFails(getDoc(doc(userDb("2345"), "chats", mixedChatId)));
+  });
+
+  test("посторонний НЕ может прочитать существующий чат", async () => {
+    await adminSet(`chats/${regularChatId}`, { users: [uidA, uidB] });
+    await assertFails(getDoc(doc(userDb(outsiderId), "chats", regularChatId)));
+  });
+
+  test("участник может читать пустую подколлекцию messages несуществующего чата", async () => {
+    const snapReg = await assertSucceeds(
+      getDocs(collection(userDb(uidA), `chats/${regularChatId}/messages`))
+    );
+    expect(snapReg.empty).toBe(true);
+
+    const snapTg = await assertSucceeds(
+      getDocs(collection(userDb(tgUid1), `chats/${mixedChatId}/messages`))
+    );
+    expect(snapTg.empty).toBe(true);
+
+    const snapTgBoth = await assertSucceeds(
+      getDocs(collection(userDb(tgUid2), `chats/${tgChatId}/messages`))
+    );
+    expect(snapTgBoth.empty).toBe(true);
+  });
+
+  test("посторонний НЕ может читать messages несуществующего чата", async () => {
+    await assertFails(
+      getDocs(collection(userDb(outsiderId), `chats/${regularChatId}/messages`))
+    );
+    await assertFails(
+      getDocs(collection(userDb(outsiderId), `chats/${tgChatId}/messages`))
+    );
+  });
+
+  test("list-запрос чатов работает только по своему users array-contains, чужие и без фильтра отклоняются", async () => {
+    await adminSet(`chats/${regularChatId}`, { users: [uidA, uidB] });
+
+    const ownSnap = await assertSucceeds(
+      getDocs(query(collection(userDb(uidA), "chats"), where("users", "array-contains", uidA)))
+    );
+    expect(ownSnap.size).toBe(1);
+
+    await assertFails(
+      getDocs(query(collection(userDb(uidA), "chats"), where("users", "array-contains", uidB)))
+    );
+    await assertFails(getDocs(collection(userDb(uidA), "chats")));
+  });
+
+  test("админ может читать несуществующий чат и его messages", async () => {
+    const chatSnap = await assertSucceeds(
+      getDoc(doc(userDb(adminId), "chats", regularChatId))
+    );
+    expect(chatSnap.exists()).toBe(false);
+
+    const msgSnap = await assertSucceeds(
+      getDocs(collection(userDb(adminId), `chats/${regularChatId}/messages`))
+    );
+    expect(msgSnap.empty).toBe(true);
+  });
+});
+
+
 

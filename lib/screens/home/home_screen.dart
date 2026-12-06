@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:iqmarket/data/category_data.dart';
 import 'package:iqmarket/models/ad_model.dart';
 import 'package:iqmarket/models/user_model.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
@@ -56,6 +58,9 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
 
   // Filters State
   String _selectedCategory = 'Все';
+  String? _selectedSubCategory;
+  Map<String, int> _subCategoryCounts = {};
+  int _categoryTotalCount = 0;
   String _searchQuery = '';
   String _sortBy = 'newest';
   double? _minPrice, _maxPrice;
@@ -318,13 +323,19 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
             limit: 100,
           );
           if (!mounted || fetchGen != _fetchGeneration) return;
-          final filtered = searchResults.where((ad) {
+          final baseFiltered = searchResults.where((ad) {
             if (config.blockedUserIds.contains(ad.userId)) return false;
             if (_minPrice != null && ad.price < _minPrice!) return false;
             if (_maxPrice != null && ad.price > _maxPrice!) return false;
             if (_selectedCondition != 'Все' && ad.condition != _selectedCondition) return false;
             return true;
           }).toList();
+          _updateSubCategoryCounts(baseFiltered, reset: true);
+          final filtered = _selectedSubCategory == null
+              ? baseFiltered
+              : baseFiltered
+                  .where((ad) => ad.extraFields?['subCategory']?.toString() == _selectedSubCategory)
+                  .toList();
           _showingCachedPlaceholder = false;
           _pagingController.appendLastPage(filtered);
           return;
@@ -348,11 +359,17 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
       );
       if (!mounted || fetchGen != _fetchGeneration) return;
 
-      final List<AdModel> newItems = List<AdModel>.from(result['ads']).where((ad) {
+      final List<AdModel> unfilteredNewItems = List<AdModel>.from(result['ads']).where((ad) {
         return !config.blockedUserIds.contains(ad.userId);
       }).toList();
+      _updateSubCategoryCounts(unfilteredNewItems, reset: pageKey == null);
+      final List<AdModel> newItems = _selectedSubCategory == null
+          ? unfilteredNewItems
+          : unfilteredNewItems
+              .where((ad) => ad.extraFields?['subCategory']?.toString() == _selectedSubCategory)
+              .toList();
       final DocumentSnapshot? lastDoc = result['lastDocument'] as DocumentSnapshot?;
-      final bool hasMore = (result['hasMore'] as bool?) ?? (newItems.length >= pageSize);
+      final bool hasMore = (result['hasMore'] as bool?) ?? (unfilteredNewItems.length >= pageSize);
       final bool fromCacheFallback = result['fromCacheFallback'] == true;
       final bool canAdvance = hasMore && lastDoc != null && lastDoc.id != pageKey?.id;
       final DocumentSnapshot? nextPageKey = canAdvance ? lastDoc : null;
@@ -478,6 +495,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
           if (config.blockedUserIds.contains(ad.userId)) continue;
           if (cityFilter != null && ad.location != cityFilter) continue;
           if (_selectedCategory != 'Все' && ad.category != _selectedCategory) continue;
+          if (_selectedSubCategory != null && ad.extraFields?['subCategory']?.toString() != _selectedSubCategory) continue;
           initialAds.add(ad);
         } catch (_) {}
       }
@@ -506,6 +524,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
         if (config.blockedUserIds.contains(ad.userId)) continue;
         if (cityFilter != null && ad.location != cityFilter) continue;
         if (_selectedCategory != 'Все' && ad.category != _selectedCategory) continue;
+        if (_selectedSubCategory != null && ad.extraFields?['subCategory']?.toString() != _selectedSubCategory) continue;
 
         final existingIdx = updatedList.indexWhere((a) => a.id == ad.id);
         if (existingIdx == -1) {
@@ -660,6 +679,9 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
       onRefresh: () async {
         setState(() {
           _selectedCategory = 'Все';
+          _selectedSubCategory = null;
+          _subCategoryCounts = {};
+          _categoryTotalCount = 0;
           _searchQuery = '';
           _searchController.clear();
         });
@@ -680,10 +702,14 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
             selectedCategoryId: _selectedCategory,
             onCategorySelected: (cat) => setState(() {
               _selectedCategory = cat;
+              _selectedSubCategory = null;
+              _subCategoryCounts = {};
+              _categoryTotalCount = 0;
               _pagingController.refresh();
             }),
             onTaxiTap: () => _navToTaxi(config),
           )),
+          SliverToBoxAdapter(child: _buildSubCategoryStrip(config)),
           SliverToBoxAdapter(child: _sectionHeader(TranslationService.t('new_ads', config.language))),
           _buildAdsGrid(config),
           const SliverPadding(padding: EdgeInsets.only(bottom: 100)),
@@ -814,6 +840,9 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
                     onPressed: () {
                       setState(() {
                         _selectedCategory = 'Все';
+                        _selectedSubCategory = null;
+                        _subCategoryCounts = {};
+                        _categoryTotalCount = 0;
                         _searchQuery = '';
                         _searchController.clear();
                       });
@@ -838,6 +867,104 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
           firstPageErrorIndicatorBuilder: (context) => _errorWidget(config),
           newPageErrorIndicatorBuilder: (context) => _errorWidget(config),
         ),
+      ),
+    );
+  }
+
+  void _updateSubCategoryCounts(List<AdModel> ads, {required bool reset}) {
+    if (_selectedCategory == 'Все') {
+      if (_subCategoryCounts.isNotEmpty || _categoryTotalCount != 0) {
+        if (mounted) {
+          setState(() {
+            _subCategoryCounts = {};
+            _categoryTotalCount = 0;
+          });
+        }
+      }
+      return;
+    }
+
+    final Map<String, int> nextCounts = reset ? {} : Map<String, int>.from(_subCategoryCounts);
+    final int nextTotal = reset ? ads.length : (_categoryTotalCount + ads.length);
+    for (final ad in ads) {
+      final sub = ad.extraFields?['subCategory']?.toString();
+      if (sub != null && sub.isNotEmpty) {
+        nextCounts[sub] = (nextCounts[sub] ?? 0) + 1;
+      }
+    }
+
+    if (mounted &&
+        (nextTotal != _categoryTotalCount || !mapEquals(nextCounts, _subCategoryCounts))) {
+      setState(() {
+        _subCategoryCounts = nextCounts;
+        _categoryTotalCount = nextTotal;
+      });
+    }
+  }
+
+  Widget _buildSubCategoryStrip(AppConfigProvider config) {
+    if (_selectedCategory == 'Все') return const SizedBox.shrink();
+    final cat = CategoryData.findCategory(_selectedCategory);
+    final subs = cat?.subCategories;
+    if (subs == null || subs.isEmpty) return const SizedBox.shrink();
+
+    // Показываем только подкатегории, в которых реально есть объявления —
+    // без "пустых полок" на старте.
+    final activeSubs = subs.where((s) => (_subCategoryCounts[s.id] ?? 0) > 0).toList();
+    if (activeSubs.isEmpty) return const SizedBox.shrink();
+
+    final lang = config.language;
+    return Container(
+      height: 44,
+      margin: const EdgeInsets.only(top: 12),
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        itemCount: activeSubs.length + 1,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final bool isAllChip = index == 0;
+          final SubCategoryModel? sub = isAllChip ? null : activeSubs[index - 1];
+          final bool isSelected = isAllChip
+              ? _selectedSubCategory == null
+              : _selectedSubCategory == sub!.id;
+          final String label = isAllChip
+              ? '${TranslationService.t('all', lang)} ($_categoryTotalCount)'
+              : '${CategoryData.getSubCategoryName(sub!, lang)} (${_subCategoryCounts[sub.id]})';
+
+          return GestureDetector(
+            onTap: () {
+              final nextSub = isAllChip ? null : (isSelected ? null : sub!.id);
+              if (nextSub == _selectedSubCategory) return;
+              setState(() {
+                _selectedSubCategory = nextSub;
+                _pagingController.refresh();
+              });
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
+                ),
+              ),
+              child: Center(
+                child: Text(
+                  label,
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                    color: isSelected ? Colors.white : const Color(0xFF334155),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
