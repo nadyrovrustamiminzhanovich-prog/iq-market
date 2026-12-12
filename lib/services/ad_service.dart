@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:video_compress/video_compress.dart';
 import 'package:iqmarket/models/ad_model.dart';
+import 'package:iqmarket/models/ad_photo_entry.dart';
 import 'package:iqmarket/services/analytics_service.dart';
 import 'package:iqmarket/services/file_service.dart';
 import 'package:iqmarket/services/notification_service.dart';
@@ -50,6 +51,7 @@ class AdService {
     required String location,
     required List<File> images,
     List<String>? existingImages,
+    List<String>? orderedImageSlots,
     File? video,
     String? existingVideoUrl,
     String? condition,
@@ -290,8 +292,8 @@ class AdService {
           throw Exception(TranslationService.t('ad_err_video_upload', lang));
         }
 
-        // Если нет фотографий, сгенерируем обложку из видео
-        if (imageUrls.isEmpty) {
+        // Если нет ни новых, ни старых фотографий — сгенерируем обложку из видео
+        if (imageUrls.isEmpty && (existingImages == null || existingImages.isEmpty)) {
           try {
             if (onStatusUpdate != null) onStatusUpdate('Создание обложки из видео...');
             final thumbnailFile = await VideoCompress.getFileThumbnail(
@@ -329,18 +331,24 @@ class AdService {
       String finalStatus = finalActive ? 'active' : 'pending';
       bool multiAccountSuspected = false;
 
+      // Итоговый порядок фото с учётом перестановки пользователем
+      final List<String> finalOrderedImages = AdPhotoOrderHelper.mergeOrderedImages(
+        orderedSlots: orderedImageSlots,
+        existingImages: existingImages,
+        uploadedNewUrls: imageUrls,
+      );
+
       // Если ИИ одобрил объявление (и пользователь не админ), проверяем на дубликаты
       if (finalActive && !isAdmin) {
         if (onStatusUpdate != null) onStatusUpdate('Проверка на дубликаты...');
         try {
           final callable = FirebaseFunctions.instance.httpsCallable('checkAdFingerprint');
-          final allImages = [...(existingImages ?? []), ...imageUrls];
           final installId = await DeviceIdentityService.getInstallId();
 
           final response = await callable.call({
             'title': title,
             'description': description,
-            'imagePaths': allImages,
+            'imagePaths': finalOrderedImages,
             'adId': savedAdId,
             'installId': installId,
           });
@@ -483,7 +491,7 @@ class AdService {
         description: description,
         price: double.tryParse(price.replaceAll(RegExp(r'[^0-9.]'), '')) ?? 0.0,
         category: category,
-        images: [...(existingImages ?? []), ...imageUrls],
+        images: finalOrderedImages,
         videoUrl: videoUrl,
         videoDurationSeconds: videoDurationSeconds,
         userId: finalUserId,
@@ -611,6 +619,7 @@ class AdService {
     required String description,
     required String category,
     required String location,
+    Map<String, dynamic>? extraFields,
   }) {
     final Set<String> tokens = {};
 
@@ -640,6 +649,12 @@ class AdService {
     extractTokens(title);
     extractTokens(category);
     extractTokens(location);
+    if (extraFields != null) {
+      for (final entry in extraFields.entries) {
+        final v = entry.value?.toString().trim() ?? '';
+        if (v.isNotEmpty) extractTokens(v);
+      }
+    }
     if (description.isNotEmpty) {
       extractTokens(description.length > 250 ? description.substring(0, 250) : description);
     }
@@ -664,6 +679,7 @@ class AdService {
         description: ad.description,
         category: ad.category,
         location: ad.location,
+        extraFields: ad.extraFields,
       );
       await docRef.set(mapData);
       return docRef.id;
@@ -941,11 +957,16 @@ class AdService {
       final String category = updates['category'] ?? oldAd.category;
       final String location = updates['location'] ?? oldAd.location;
 
+      final Map<String, dynamic>? extraFields = updates['extraFields'] is Map
+          ? Map<String, dynamic>.from(updates['extraFields'] as Map)
+          : oldAd.extraFields;
+
       updates['searchKeywords'] = generateSearchKeywords(
         title: title,
         description: description,
         category: category,
         location: location,
+        extraFields: extraFields,
       );
 
       // 4. Выполняем обновление
@@ -1326,15 +1347,26 @@ class AdService {
   }
 
   /// Get multiple ads by their IDs
-  static Future<List<AdModel>> getAdsByIds(List<String> ids) async {
-    if (ids.isEmpty) return [];
+  static Future<List<AdModel>> getAdsByIds(
+    List<String> ids, {
+    bool throwOnError = false,
+  }) async {
+    final uniqueIds = <String>[];
+    final seen = <String>{};
+    for (final rawId in ids) {
+      final cleanId = rawId.trim();
+      if (cleanId.isNotEmpty && seen.add(cleanId)) {
+        uniqueIds.add(cleanId);
+      }
+    }
+    if (uniqueIds.isEmpty) return [];
     try {
       List<AdModel> allAds = [];
       final isOffline = await NetworkService.isOffline();
-      
-      for (var i = 0; i < ids.length; i += 10) {
-        final end = (i + 10 < ids.length) ? i + 10 : ids.length;
-        final chunk = ids.sublist(i, end);
+
+      for (var i = 0; i < uniqueIds.length; i += 10) {
+        final end = (i + 10 < uniqueIds.length) ? i + 10 : uniqueIds.length;
+        final chunk = uniqueIds.sublist(i, end);
         final snapshot = await _adsCollection.where(FieldPath.documentId, whereIn: chunk).get(
           GetOptions(source: isOffline ? Source.cache : Source.serverAndCache),
         );
@@ -1343,6 +1375,7 @@ class AdService {
       return allAds;
     } catch (e) {
       debugPrint('Error fetching ads by IDs: $e');
+      if (throwOnError) rethrow;
       return [];
     }
   }

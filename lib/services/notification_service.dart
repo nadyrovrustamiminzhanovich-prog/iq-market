@@ -19,6 +19,7 @@ import 'package:iqmarket/screens/chat_screen.dart';
 import 'package:iqmarket/screens/taxi/taxi_service_screen.dart';
 import 'package:iqmarket/screens/product_details_screen.dart';
 import 'package:iqmarket/screens/notifications_screen.dart';
+import 'package:iqmarket/screens/admin/admin_users_screen.dart';
 import 'package:iqmarket/widgets/taxi/taxi_coming_soon_dialog.dart';
 
 class NotificationService {
@@ -286,6 +287,16 @@ class NotificationService {
       navigatorKey.currentState?.push(
         MaterialPageRoute(builder: (_) => const TaxiServiceScreen(lang: 'ru')),
       );
+      return;
+    }
+
+    if (type == 'new_user') {
+      final isAdmin = StorageService.getString('account_type') == 'admin';
+      if (isAdmin && navigatorKey.currentState != null) {
+        navigatorKey.currentState?.push(
+          MaterialPageRoute(builder: (_) => const AdminUsersScreen()),
+        );
+      }
       return;
     }
 

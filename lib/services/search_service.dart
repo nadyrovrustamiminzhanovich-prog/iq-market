@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:iqmarket/data/category_data.dart';
 import 'package:iqmarket/models/ad_model.dart';
 import 'package:iqmarket/services/analytics_service.dart';
 import 'package:iqmarket/services/network_service.dart';
 import 'package:iqmarket/utils/fuzzy_matcher.dart';
 import 'package:iqmarket/utils/search_normalizer.dart';
 
-/// Кросс-языковой поиск объявлений (RU/KZ/UG/EN + транслитерация + опечатки).
+/// Кросс-языковой поиск объявлений (RU/KZ/UG/EN + транслитерация + опечатки + характеристики).
 ///
 /// Отдельный от [AdService.getActiveAdsPaginated] путь — тот остаётся
 /// нетронутым как постоянная страховочная сетка на случай ошибки здесь
@@ -25,18 +26,64 @@ class SearchService {
   static final RegExp _wordSplitRegExp =
       RegExp(r'[^a-z0-9а-яёәғқңөұүһіҗ]+');
 
+  static const List<String> _searchableExtraKeys = [
+    'carBrand',
+    'carModel',
+    'carYear',
+    'carBody',
+    'carTransmission',
+    'carDrive',
+    'carFuel',
+    'carColor',
+    'reRooms',
+    'reFloor',
+    'reArea',
+    'malBreed',
+    'malWeight',
+  ];
+
+  /// Собирает переводы категории/подкатегории и характеристики товара (Авто, Недвижимость и т.д.)
+  /// в единую строку для поиска и скоринга.
+  static String buildExtraSearchText(AdModel ad) {
+    final parts = <String>[];
+
+    for (final cat in CategoryData.categories) {
+      if (cat.id == ad.category) {
+        parts.add('${cat.ru} ${cat.kz} ${cat.ug}');
+        final subId = ad.extraFields?['subCategory']?.toString();
+        if (subId != null && subId.isNotEmpty && cat.subCategories != null) {
+          for (final sub in cat.subCategories!) {
+            if (sub.id == subId) {
+              parts.add('${sub.ru} ${sub.kz} ${sub.ug}');
+              break;
+            }
+          }
+        }
+        break;
+      }
+    }
+
+    final extra = ad.extraFields;
+    if (extra != null) {
+      for (final key in _searchableExtraKeys) {
+        final val = extra[key]?.toString().trim() ?? '';
+        if (val.isNotEmpty) parts.add(val);
+      }
+    }
+
+    return parts.join(' ');
+  }
+
   static Future<List<AdModel>> search({
     required String query,
     String? category,
     String? city,
+    String sortBy = 'newest',
     int limit = 100,
   }) async {
     final cleanQuery = query.trim();
     if (cleanQuery.isEmpty) return [];
 
-    // Аналитика — уже существующий, ранее ни разу не вызывавшийся метод,
-    // ошибку здесь намеренно проглатываем, чтобы телеметрия никогда не
-    // могла сломать сам поиск.
     unawaited(AnalyticsService.logSearch(cleanQuery));
 
     await SearchNormalizer.ensureLoaded();
@@ -70,9 +117,8 @@ class SearchService {
       }
     }
 
-    // Фолбэк: мало совпадений по индексу (старое объявление без
-    // расширенных ключевых слов, либо индекс ещё строится) — добираем из
-    // последних активных объявлений и полагаемся на FuzzyMatcher ниже.
+    // Фолбэк: мало совпадений по индексу — добираем из последних активных объявлений
+    // и фильтруем через обновлённый FuzzyMatcher.
     if (candidatesMap.length < 20) {
       try {
         Query recentQuery = _adsCollection
@@ -98,15 +144,55 @@ class SearchService {
       }
     }
 
+    return filterAndRankCandidates(
+      candidatesMap.values,
+      cleanQuery,
+      sortBy: sortBy,
+      limit: limit,
+    );
+  }
+
+  /// Чистая фильтрация и ранжирование кандидатов (также используется напрямую в unit-тестах).
+  static List<AdModel> filterAndRankCandidates(
+    Iterable<AdModel> candidates,
+    String query, {
+    String sortBy = 'newest',
+    int limit = 100,
+  }) {
+    final cleanQuery = query.trim();
+    if (cleanQuery.isEmpty) return const [];
+
     final List<AdModel> results = [];
-    for (final ad in candidatesMap.values) {
-      final haystack = '${ad.title} ${ad.description} ${ad.category} ${ad.location}';
+    final Map<String, int> scores = {};
+
+    for (final ad in candidates) {
+      final extraText = buildExtraSearchText(ad);
+      final haystack = '${ad.title} ${ad.description} ${ad.category} ${ad.location} $extraText';
       if (FuzzyMatcher.isMatch(cleanQuery, haystack)) {
         results.add(ad);
+        if (sortBy != 'oldest') {
+          scores[ad.id] = FuzzyMatcher.scoreMatch(
+            query: cleanQuery,
+            title: ad.title,
+            description: ad.description,
+            category: ad.category,
+            location: ad.location,
+            extraText: extraText,
+          );
+        }
       }
     }
 
-    _rankByRelevance(results, cleanQuery);
+    if (sortBy == 'oldest') {
+      results.sort((a, b) => a.timestamp.compareTo(b.timestamp));
+    } else {
+      results.sort((a, b) {
+        final scoreCmp = (scores[b.id] ?? 0).compareTo(scores[a.id] ?? 0);
+        if (scoreCmp != 0) return scoreCmp;
+        return b.timestamp.compareTo(a.timestamp);
+      });
+    }
+
     return results.take(limit).toList();
   }
 
@@ -146,28 +232,5 @@ class SearchService {
       round++;
     }
     return result;
-  }
-
-  /// Точное совпадение заголовка > префикс > просто содержит > свежее.
-  static void _rankByRelevance(List<AdModel> results, String query) {
-    final qLower = query.toLowerCase();
-    results.sort((a, b) {
-      final aTitle = a.title.toLowerCase();
-      final bTitle = b.title.toLowerCase();
-
-      final aExact = aTitle == qLower;
-      final bExact = bTitle == qLower;
-      if (aExact != bExact) return aExact ? -1 : 1;
-
-      final aPrefix = aTitle.startsWith(qLower);
-      final bPrefix = bTitle.startsWith(qLower);
-      if (aPrefix != bPrefix) return aPrefix ? -1 : 1;
-
-      final aContains = aTitle.contains(qLower);
-      final bContains = bTitle.contains(qLower);
-      if (aContains != bContains) return aContains ? -1 : 1;
-
-      return b.timestamp.compareTo(a.timestamp);
-    });
   }
 }

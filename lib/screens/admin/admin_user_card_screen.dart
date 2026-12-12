@@ -7,6 +7,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:intl/intl.dart';
 import 'package:iqmarket/models/ad_model.dart';
+import 'package:iqmarket/models/user_model.dart';
 import 'package:iqmarket/screens/product_details_screen.dart';
 import 'package:iqmarket/screens/chat_screen.dart';
 import 'package:iqmarket/services/ad_service.dart';
@@ -152,6 +153,10 @@ class _AdminUserCardScreenState extends State<AdminUserCardScreen> {
         }).toList();
       } catch (_) {}
 
+      final regDt = UserModel.parseRegistrationDate(profileData);
+      final lastDt = UserModel.parseFirestoreDate(profileData['lastLoginAt']) ??
+          UserModel.parseFirestoreDate(profileData['lastActive']);
+
       final Map<String, dynamic> authMap = {
         'uid': uid,
         'email': profileData['email'] ?? contactData['email'] ?? 'Не указан',
@@ -159,11 +164,11 @@ class _AdminUserCardScreenState extends State<AdminUserCardScreen> {
         'displayName': profileData['name'] ?? profileData['displayName'] ?? 'Пользователь',
         'photoURL': profileData['photoUrl'] ?? '',
         'disabled': profileData['isBanned'] == true || profileData['disabled'] == true,
-        'creationTime': profileData['createdAt']?.toString(),
-        'lastSignInTime': profileData['lastLoginAt']?.toString(),
+        'creationTime': regDt?.toIso8601String(),
+        'lastSignInTime': lastDt?.toIso8601String(),
         'metadata': {
-          'creationTime': profileData['createdAt']?.toString(),
-          'lastSignInTime': profileData['lastLoginAt']?.toString(),
+          'creationTime': regDt?.toIso8601String(),
+          'lastSignInTime': lastDt?.toIso8601String(),
         },
       };
 
@@ -202,23 +207,12 @@ class _AdminUserCardScreenState extends State<AdminUserCardScreen> {
 
   String _formatDate(dynamic val) {
     if (val == null) return 'N/A';
-    try {
-      DateTime dt;
-      if (val is Timestamp) {
-        dt = val.toDate();
-      } else if (val is DateTime) {
-        dt = val;
-      } else if (val is int) {
-        dt = DateTime.fromMillisecondsSinceEpoch(val);
-      } else {
-        final str = val.toString();
-        if (str.isEmpty) return 'N/A';
-        dt = DateTime.parse(str);
-      }
-      return DateFormat('dd.MM.yyyy, HH:mm').format(dt);
-    } catch (_) {
-      return val.toString();
+    if (val is String && val.trim().isEmpty) return 'N/A';
+    final dt = UserModel.parseFirestoreDate(val);
+    if (dt != null) {
+      return DateFormat('dd.MM.yyyy, HH:mm').format(dt.toLocal());
     }
+    return val.toString();
   }
 
   @override
@@ -681,7 +675,14 @@ class _AdminUserCardScreenState extends State<AdminUserCardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildDetailRow('Регистрация', _formatDate(auth['creationTime'] ?? (auth['metadata'] is Map ? auth['metadata']['creationTime'] : null))),
+          _buildDetailRow(
+            'Регистрация',
+            _formatDate(
+              auth['creationTime'] ??
+                  (auth['metadata'] is Map ? auth['metadata']['creationTime'] : null) ??
+                  UserModel.parseRegistrationDate(_safeMap(_data?['profile'])),
+            ),
+          ),
           _buildDetailRow('Последний вход', _formatDate(auth['lastSignInTime'] ?? (auth['metadata'] is Map ? auth['metadata']['lastSignInTime'] : null))),
           _buildDetailRow('Последнее обновление', _formatDate(auth['lastRefreshTime'] ?? (auth['metadata'] is Map ? auth['metadata']['lastRefreshTime'] : null))),
           _buildDetailRow('Email подтвержден', auth['emailVerified'] == true ? 'Да' : 'Нет'),

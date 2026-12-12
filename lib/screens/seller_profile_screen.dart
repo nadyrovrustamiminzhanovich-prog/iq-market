@@ -13,6 +13,8 @@ import 'package:iqmarket/services/ad_service.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:intl/intl.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:iqmarket/models/user_model.dart';
 import 'package:iqmarket/widgets/report_user_sheet.dart';
 import 'package:iqmarket/widgets/secure_image_viewer.dart';
 import 'package:iqmarket/widgets/phone_required_bottom_sheet.dart';
@@ -21,12 +23,14 @@ class SellerProfileScreen extends StatefulWidget {
   final AdModel seller;
   final String lang;
   final List<AdModel> sellerAds;
+  final UserModel? initialSeller;
 
   const SellerProfileScreen({
     super.key,
     required this.seller,
     required this.lang,
     required this.sellerAds,
+    this.initialSeller,
   });
 
   @override
@@ -55,7 +59,6 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
       'reviews': { 'Русский': 'Отзывы покупателей', 'Қазақша': 'Сатып алушылар пікірлері', 'Уйғурчә': 'Сетивалғучилар пикирлири' },
       'sales': { 'Русский': 'Продаж', 'Қазақша': 'Сатылым', 'Уйғурчә': 'Сетиш' },
       'rating': { 'Русский': 'Рейтинг', 'Қазақша': 'Рейтинг', 'Уйғурчә': 'Рейтинг' },
-      'member_since': { 'Русский': 'На IQ-Market с 2023', 'Қазақша': '2023 жылдан бастап IQ-Market-те', 'Уйғурчә': '2023-жилдин башлап IQ-Market-тә' },
       'call': { 'Русский': 'Позвонить', 'Қазақша': 'Қоңырау шалу', 'Уйғурчә': 'Телефон қилиш' },
       'message': { 'Русский': 'Написать', 'Қазақша': 'Жазу', 'Уйғурчә': 'Йезиш' },
       'leave_review': { 'Русский': 'Оставить отзыв', 'Қазақша': 'Пікір қалдыру', 'Уйғурчә': 'Пикир қалдуруш' },
@@ -63,42 +66,47 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     return translations[key]?[widget.lang] ?? translations[key]?['Русский'] ?? key;
   }
 
-  String _getMemberSinceText(DateTime date) {
-    final dateStr = "${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}";
-    if (widget.lang == 'Қазақша') {
-      return '$dateStr жылдан бастап IQ-Market-те';
-    } else if (widget.lang == 'Уйғурчә') {
-      return '$dateStr-жилдин башлап IQ-Market-тә';
-    } else {
-      return 'На IQ-Market с $dateStr года';
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final config = Provider.of<AppConfigProvider>(context);
     final isBlocked = config.isUserBlocked(widget.seller.userId);
+    final sellerId = widget.seller.userId.trim();
 
     return StreamBuilder<DocumentSnapshot>(
-      stream: FirebaseFirestore.instance.collection('users').doc(widget.seller.userId).snapshots(),
+      stream: sellerId.isNotEmpty
+          ? FirebaseFirestore.instance.collection('users').doc(sellerId).snapshots()
+          : const Stream<DocumentSnapshot>.empty(),
       builder: (context, snapshot) {
-        String photoUrl = '';
-        DateTime regDate = DateTime(2023); // fallback
-        String name = widget.seller.userName;
-        bool isVerified = false;
+        final initial = widget.initialSeller;
+        String photoUrl = initial?.photoUrl ?? '';
+        DateTime? regDate = (initial != null && initial.hasRegistrationDate) ? initial.registrationDate : null;
+        String name = (initial != null && initial.name.isNotEmpty) ? initial.name : widget.seller.userName;
+        bool isVerified = initial?.isVerified ?? false;
 
         if (snapshot.hasData && snapshot.data!.exists) {
           final data = snapshot.data!.data() as Map<String, dynamic>?;
           if (data != null) {
-            photoUrl = data['photoUrl'] ?? '';
-            if (data['registrationDate'] != null) {
-              final ts = data['registrationDate'];
-              if (ts is Timestamp) {
-                regDate = ts.toDate();
-              }
+            final rawPhoto = (data['photoUrl'] ?? data['photoURL'] ?? '').toString();
+            if (rawPhoto.isNotEmpty) photoUrl = rawPhoto;
+
+            final parsedReg = UserModel.parseRegistrationDate(data);
+            if (parsedReg != null) {
+              regDate = parsedReg;
             }
-            name = data['name'] ?? widget.seller.userName;
-            isVerified = data['isVerified'] ?? false;
+
+            final rawName = (data['name'] ?? data['displayName'] ?? '').toString();
+            if (rawName.isNotEmpty) name = rawName;
+            isVerified = data['isVerified'] == true;
+          }
+        }
+
+        if (regDate == null && sellerId.isNotEmpty) {
+          final currentUser = FirebaseAuth.instance.currentUser;
+          if (currentUser != null && currentUser.uid == sellerId) {
+            final authCreation = currentUser.metadata.creationTime;
+            if (authCreation != null && authCreation.toLocal().year >= 2020) {
+              regDate = authCreation;
+            }
           }
         }
 
@@ -148,7 +156,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     );
   }
 
-  Widget _buildSliverAppBar(String photoUrl, DateTime regDate, String name, bool isVerified, bool isBlocked) => SliverAppBar(
+  Widget _buildSliverAppBar(String photoUrl, DateTime? regDate, String name, bool isVerified, bool isBlocked) => SliverAppBar(
     expandedHeight: 240,
     pinned: true,
     backgroundColor: const Color(0xFF4A80F0),
@@ -252,7 +260,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              _getMemberSinceText(regDate),
+              UserModel.formatMemberSince(regDate, widget.lang),
               style: GoogleFonts.inter(color: Colors.white.withValues(alpha: 0.7), fontSize: 13, fontWeight: FontWeight.w500),
             ),
           ],

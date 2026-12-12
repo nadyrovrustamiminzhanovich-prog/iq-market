@@ -26,6 +26,8 @@ class StorageService {
     return _prefs.getStringList(key);
   }
 
+  static Future<void> remove(String key) async => await _prefs.remove(key);
+
   // Специальные методы для профиля
   static Future<void> saveProfile(String name, String? imagePath, bool isBioEnabled, String accType, {bool isVerified = false}) async {
     await _prefs.setString('user_name', name);

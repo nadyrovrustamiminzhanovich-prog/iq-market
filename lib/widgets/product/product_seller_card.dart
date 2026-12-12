@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:iqmarket/models/ad_model.dart';
 import 'package:iqmarket/models/user_model.dart';
-import 'package:iqmarket/services/translation_service.dart';
 
 class ProductSellerCard extends StatelessWidget {
   final AdModel ad;
@@ -21,6 +20,9 @@ class ProductSellerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final DateTime? sellerRegDate =
+        (seller != null && seller!.hasRegistrationDate) ? seller!.registrationDate : null;
+
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -49,20 +51,7 @@ class ProductSellerCard extends StatelessWidget {
                     style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800),
                   ),
                   Text(
-                    seller != null
-                        ? (() {
-                            final date = seller!.registrationDate;
-                            final dateStr =
-                                "${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}";
-                            if (lang == 'Қазақша') {
-                              return '$dateStr жылдан бастап IQ-Market-те';
-                            } else if (lang == 'Уйғурчә') {
-                              return '$dateStr-жилдин башлап IQ-Market-тә';
-                            } else {
-                              return 'На IQ-Market с $dateStr года';
-                            }
-                          })()
-                        : TranslationService.t('iq_seller', lang),
+                    UserModel.formatMemberSince(sellerRegDate, lang),
                     style: GoogleFonts.inter(fontSize: 13, color: Colors.grey),
                   ),
                 ],

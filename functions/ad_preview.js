@@ -1,11 +1,19 @@
 const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 
-// db might already be initialized in index.js, but ensure it's accessible
-const db = admin.firestore();
+let _jimp = null;
+function getJimp() {
+  if (!_jimp) _jimp = require('jimp');
+  return _jimp;
+}
+
+const HOSTING_BASE_URL = 'https://iq-market-3dc07.web.app';
+const FALLBACK_LOGO_URL = `${HOSTING_BASE_URL}/assets/logo.png`;
+const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.iqmarket.app';
+const VALID_AD_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
 
 function escapeHtml(str) {
-  if (!str) return '';
+  if (str === null || str === undefined) return '';
   return String(str)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -14,92 +22,131 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
-/**
- * Cloud Function to dynamically generate rich Open Graph and Twitter Card previews
- * for shared IQ-Market ads when crawled by WhatsApp, Telegram, Facebook, VK, etc.
- */
-exports.adPreview = functions.https.onRequest(async (req, res) => {
-  let adId = req.query.id;
+function isValidAdId(adId) {
+  return typeof adId === 'string' && VALID_AD_ID_REGEX.test(adId.trim());
+}
 
-  if (!adId) {
-    const parts = (req.path || '').split('/').filter(Boolean);
+function isImageProxyRequest(req) {
+  if (!req) return false;
+  if (req.query && req.query.og_image === '1') return true;
+  return /\/(og-image\.jpg|image)\/?$/i.test(req.path || '');
+}
+
+function extractAdId(req) {
+  if (!req) return null;
+  let candidate = req.query && typeof req.query.id === 'string' ? req.query.id : null;
+
+  if (!candidate) {
+    const parts = (req.path || '')
+      .split('/')
+      .filter((part) => Boolean(part) && part !== 'og-image.jpg' && part !== 'image');
     const adIdx = parts.indexOf('ad');
     if (adIdx !== -1 && adIdx + 1 < parts.length) {
-      adId = parts[adIdx + 1];
+      candidate = parts[adIdx + 1];
     } else if (parts.length === 1 && parts[0] !== 'ad') {
-      adId = parts[0];
+      candidate = parts[0];
     }
   }
 
-  if (!adId || typeof adId !== 'string') {
-    return res.redirect('/');
+  if (typeof candidate !== 'string') return null;
+  const trimmed = candidate.trim();
+  return isValidAdId(trimmed) ? trimmed : null;
+}
+
+function formatPriceForPreview(data) {
+  const safeData = data || {};
+  if (safeData.category === 'Бюро находок') return 'Бюро находок';
+  if (safeData.category === 'Отдам даром') return 'Бесплатно';
+  const priceNum = Number(safeData.price || 0);
+  if (Number.isFinite(priceNum) && priceNum > 0) {
+    return `${priceNum.toLocaleString('ru-RU')} ₸`;
   }
+  return 'Договорная';
+}
 
-  adId = adId.trim();
+function isJpegBuffer(buf) {
+  return Buffer.isBuffer(buf) && buf.length >= 3 && buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF;
+}
 
-  try {
-    const snap = await db.collection('ads').doc(adId).get();
-    if (!snap.exists) {
-      return res.status(404).send(`
-        <!DOCTYPE html>
-        <html lang="ru">
-        <head><meta charset="utf-8"><title>Объявление не найдено — IQ-Market</title></head>
-        <body style="font-family:sans-serif; text-align:center; padding:40px;">
-          <h2>Объявление не найдено</h2>
-          <p>Возможно, оно было снято с публикации или удалено.</p>
-          <a href="/" style="color:#4A80F0; text-decoration:none; font-weight:700;">Перейти в IQ-Market</a>
-        </body>
-        </html>
-      `);
+function isPngBuffer(buf) {
+  return Buffer.isBuffer(buf) && buf.length >= 4 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47;
+}
+
+function buildAndroidIntentUrl(adId, playStoreUrl = PLAY_STORE_URL) {
+  return `intent://ad?id=${encodeURIComponent(adId)}#Intent;scheme=iqmarket;package=com.iqmarket.app;S.browser_fallback_url=${encodeURIComponent(playStoreUrl)};end`;
+}
+
+function getFirstHttpImage(data) {
+  const images = Array.isArray(data && data.images) ? data.images : [];
+  for (const item of images) {
+    if (typeof item === 'string') {
+      const trimmed = item.trim();
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
     }
+  }
+  return null;
+}
 
-    const data = snap.data() || {};
-    const title = data.title || 'Товар на IQ-Market';
-    const priceNum = data.price || 0;
-    const priceFormatted = priceNum > 0 ? `${Number(priceNum).toLocaleString('ru-RU')} ₸` : 'Договорная';
-    const location = (data.location === 'Шонжы') ? 'Чунджа' : (data.location || 'Казахстан');
-    const description = (data.description || '').replace(/\s+/g, ' ').trim();
-    const shortDesc = description.length > 180 ? `${description.slice(0, 180)}...` : description;
+function buildAdPreviewHtml({ adId, data }) {
+  const safeData = data || {};
+  const title = safeData.title || 'Товар на IQ-Market';
+  const priceFormatted = formatPriceForPreview(safeData);
+  const location = safeData.location === 'Шонжы' ? 'Чунджа' : (safeData.location || 'Казахстан');
+  const description = (safeData.description || '').replace(/\s+/g, ' ').trim();
+  const shortDesc = description.length > 180 ? `${description.slice(0, 180)}...` : description;
 
-    const images = Array.isArray(data.images) ? data.images : [];
-    const firstImage = images.length > 0 ? images[0] : 'https://iq-market-3dc07.web.app/assets/logo.png';
-    const userName = data.userName || 'Продавец';
-    const userInitial = (userName[0] || 'U').toUpperCase();
+  const firstHttpImage = getFirstHttpImage(safeData);
+  const firstImage = firstHttpImage || FALLBACK_LOGO_URL;
+  const ogImageUrl = firstHttpImage
+    ? `${HOSTING_BASE_URL}/ad/og-image.jpg?id=${encodeURIComponent(adId)}`
+    : FALLBACK_LOGO_URL;
+  const ogImageType = firstHttpImage ? 'image/jpeg' : 'image/png';
 
-    const fullTitle = `${title} — ${priceFormatted}`;
-    const fullDesc = `${location} • ${shortDesc || 'Смотрите фото и подробности объявления в приложении IQ-Market'}`;
-    const canonicalUrl = `https://iq-market-3dc07.web.app/ad?id=${encodeURIComponent(adId)}`;
-    const appSchemeUrl = `iqmarket://ad?id=${encodeURIComponent(adId)}`;
-    const playStoreUrl = 'https://play.google.com/store/apps/details?id=com.iqmarket.app';
+  const userName = safeData.userName || 'Продавец';
+  const userInitial = (userName[0] || 'U').toUpperCase();
 
-    const html = `<!DOCTYPE html>
+  const fullTitle = `${title} — ${priceFormatted}`;
+  const fullDesc = `${location} • ${shortDesc || 'Смотрите фото и подробности объявления в приложении IQ-Market'}`;
+  const canonicalUrl = `${HOSTING_BASE_URL}/ad?id=${encodeURIComponent(adId)}`;
+  const appSchemeUrl = `iqmarket://ad?id=${encodeURIComponent(adId)}`;
+  const androidIntentUrl = buildAndroidIntentUrl(adId, PLAY_STORE_URL);
+
+  return `<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(fullTitle)} — IQ-Market</title>
-  
+
   <!-- Open Graph / Social Sharing Meta Tags -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="IQ-Market">
+  <meta property="og:locale" content="ru_RU">
   <meta property="og:title" content="${escapeHtml(fullTitle)}">
   <meta property="og:description" content="${escapeHtml(fullDesc)}">
-  <meta property="og:image" content="${escapeHtml(firstImage)}">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
+  <meta property="og:image" content="${escapeHtml(ogImageUrl)}">
+  <meta property="og:image:secure_url" content="${escapeHtml(ogImageUrl)}">
+  <meta property="og:image:type" content="${escapeHtml(ogImageType)}">
+  <meta property="og:image:alt" content="${escapeHtml(title)}">
   <meta property="og:url" content="${escapeHtml(canonicalUrl)}">
   <meta name="theme-color" content="#4A80F0">
+
+  <!-- Schema.org / Link preview -->
+  <link rel="image_src" href="${escapeHtml(ogImageUrl)}">
+  <meta itemprop="name" content="${escapeHtml(fullTitle)}">
+  <meta itemprop="description" content="${escapeHtml(fullDesc)}">
+  <meta itemprop="image" content="${escapeHtml(ogImageUrl)}">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtml(fullTitle)}">
   <meta name="twitter:description" content="${escapeHtml(fullDesc)}">
-  <meta name="twitter:image" content="${escapeHtml(firstImage)}">
+  <meta name="twitter:image" content="${escapeHtml(ogImageUrl)}">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  
+
   <style>
     :root {
       --primary: #4A80F0;
@@ -111,7 +158,7 @@ exports.adPreview = functions.https.onRequest(async (req, res) => {
       --border: #E2E8F0;
       --radius: 20px;
     }
-    
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -332,7 +379,7 @@ exports.adPreview = functions.https.onRequest(async (req, res) => {
 
   <div class="card">
     <div class="image-container">
-      <img src="${escapeHtml(firstImage)}" alt="${escapeHtml(title)}">
+      <img src="${escapeHtml(firstImage)}" alt="${escapeHtml(title)}" onerror="this.onerror=null;this.src=${escapeHtml(JSON.stringify(FALLBACK_LOGO_URL))};">
       <span class="badge-city">${escapeHtml(location)}</span>
       <span class="badge-price">${escapeHtml(priceFormatted)}</span>
     </div>
@@ -352,10 +399,10 @@ exports.adPreview = functions.https.onRequest(async (req, res) => {
       </div>
 
       <div class="action-container">
-        <a href="${escapeHtml(appSchemeUrl)}" class="btn-open-app">
+        <a id="btn-open-app" href="${escapeHtml(PLAY_STORE_URL)}" class="btn-open-app">
           🚀 Открыть в приложении
         </a>
-        <a href="${escapeHtml(playStoreUrl)}" class="btn-play-store">
+        <a href="${escapeHtml(PLAY_STORE_URL)}" class="btn-play-store">
           📥 Установить IQ-Market на телефон
         </a>
       </div>
@@ -367,18 +414,129 @@ exports.adPreview = functions.https.onRequest(async (req, res) => {
   </div>
 
   <script>
-    // Попытка открыть приложение автоматически при переходе на мобильном устройстве
     (function() {
-      if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-        setTimeout(function() {
-          window.location.href = "${escapeHtml(appSchemeUrl)}";
-        }, 300);
+      var btn = document.getElementById('btn-open-app');
+      if (!btn) return;
+      var ua = navigator.userAgent || '';
+      var androidIntentUrl = ${JSON.stringify(androidIntentUrl)};
+      var appSchemeUrl = ${JSON.stringify(appSchemeUrl)};
+      if (/Android/i.test(ua)) {
+        btn.href = androidIntentUrl;
+      } else if (/iPhone|iPad|iPod/i.test(ua)) {
+        btn.href = appSchemeUrl;
       }
     })();
   </script>
 </body>
 </html>`;
+}
 
+function buildNotFoundHtml() {
+  return `<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Объявление не найдено — IQ-Market</title></head>
+<body style="font-family:sans-serif; text-align:center; padding:40px;">
+  <h2>Объявление не найдено</h2>
+  <p>Возможно, оно было снято с публикации или удалено.</p>
+  <a href="/" style="color:#4A80F0; text-decoration:none; font-weight:700;">Перейти в IQ-Market</a>
+</body>
+</html>`;
+}
+
+async function handleOgImageProxy(req, res, db) {
+  const adId = extractAdId(req);
+  if (!adId) {
+    return res.redirect(302, FALLBACK_LOGO_URL);
+  }
+
+  let firstImage = null;
+  try {
+    const snap = await db.collection('ads').doc(adId).get();
+    if (!snap.exists) {
+      return res.redirect(302, FALLBACK_LOGO_URL);
+    }
+    firstImage = getFirstHttpImage(snap.data() || {});
+  } catch (err) {
+    console.error('[adPreview:image] Firestore error:', err);
+    return res.redirect(302, FALLBACK_LOGO_URL);
+  }
+
+  if (!firstImage) {
+    return res.redirect(302, FALLBACK_LOGO_URL);
+  }
+
+  let buf = null;
+  try {
+    const resp = await fetch(firstImage, { signal: AbortSignal.timeout(6000) });
+    if (!resp.ok) {
+      return res.redirect(302, firstImage);
+    }
+    buf = Buffer.from(await resp.arrayBuffer());
+  } catch (err) {
+    console.warn('[adPreview:image] Fetch error, redirecting to original:', err.message);
+    return res.redirect(302, firstImage);
+  }
+
+  if (isJpegBuffer(buf) && buf.length <= 250 * 1024) {
+    res.set('Content-Type', 'image/jpeg');
+    res.set('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+    res.set('X-Content-Type-Options', 'nosniff');
+    return res.status(200).send(buf);
+  }
+
+  try {
+    const Jimp = getJimp();
+    const img = await Jimp.read(buf);
+    img.scaleToFit(800, 800);
+    img.quality(78);
+    let out = await img.getBufferAsync(Jimp.MIME_JPEG);
+
+    if (out.length > 280 * 1024) {
+      img.scaleToFit(600, 600);
+      img.quality(60);
+      out = await img.getBufferAsync(Jimp.MIME_JPEG);
+    }
+
+    res.set('Content-Type', 'image/jpeg');
+    res.set('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+    res.set('X-Content-Type-Options', 'nosniff');
+    return res.status(200).send(out);
+  } catch (err) {
+    console.warn('[adPreview:image] Jimp decode/resize failed:', err.message);
+    if (buf && buf.length <= 400 * 1024 && (isJpegBuffer(buf) || isPngBuffer(buf))) {
+      res.set('Content-Type', isPngBuffer(buf) ? 'image/png' : 'image/jpeg');
+      res.set('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+      res.set('X-Content-Type-Options', 'nosniff');
+      return res.status(200).send(buf);
+    }
+    return res.redirect(302, firstImage);
+  }
+}
+
+/**
+ * Cloud Function to dynamically generate rich Open Graph and Twitter Card previews
+ * (plus WhatsApp/Telegram-friendly OG JPEG proxy) for shared IQ-Market ads.
+ */
+exports.adPreview = functions.https.onRequest(async (req, res) => {
+  const db = admin.firestore();
+
+  if (isImageProxyRequest(req)) {
+    return handleOgImageProxy(req, res, db);
+  }
+
+  const adId = extractAdId(req);
+  if (!adId) {
+    return res.status(404).set('Content-Type', 'text/html; charset=utf-8').send(buildNotFoundHtml());
+  }
+
+  try {
+    const snap = await db.collection('ads').doc(adId).get();
+    if (!snap.exists) {
+      return res.status(404).set('Content-Type', 'text/html; charset=utf-8').send(buildNotFoundHtml());
+    }
+
+    const html = buildAdPreviewHtml({ adId, data: snap.data() || {} });
+    res.set('Content-Type', 'text/html; charset=utf-8');
     res.set('Cache-Control', 'public, max-age=300, s-maxage=600');
     return res.status(200).send(html);
   } catch (error) {
@@ -386,3 +544,12 @@ exports.adPreview = functions.https.onRequest(async (req, res) => {
     return res.status(500).send('Internal Server Error');
   }
 });
+
+exports.isValidAdId = isValidAdId;
+exports.isImageProxyRequest = isImageProxyRequest;
+exports.extractAdId = extractAdId;
+exports.formatPriceForPreview = formatPriceForPreview;
+exports.isJpegBuffer = isJpegBuffer;
+exports.buildAndroidIntentUrl = buildAndroidIntentUrl;
+exports.buildAdPreviewHtml = buildAdPreviewHtml;
+exports.escapeHtml = escapeHtml;

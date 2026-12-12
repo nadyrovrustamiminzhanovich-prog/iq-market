@@ -22,6 +22,7 @@ import 'package:iqmarket/screens/admin/admin_notifications_screen.dart';
 import 'package:iqmarket/screens/admin/admin_reports_screen.dart';
 import 'package:iqmarket/screens/admin/admin_dashboard_screen.dart';
 import 'package:iqmarket/screens/admin/admin_taxi_screen.dart';
+import 'package:iqmarket/screens/admin/admin_app_version_screen.dart';
 import 'package:iqmarket/services/ad_service.dart';
 
 class AdminPanelScreen extends StatefulWidget {
@@ -649,6 +650,14 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                         Colors.red,
                         () => Navigator.push(context, MaterialPageRoute(builder: (c) => const AdminReportsScreen())).then((_) => _refreshAdminData()),
                         badgeCount: _reportsCount,
+                      ),
+                      _buildToolCard(
+                        context,
+                        'Обновление',
+                        'Версия и шторка',
+                        PhosphorIcons.rocketLaunch(),
+                        Colors.deepPurple,
+                        () => Navigator.push(context, MaterialPageRoute(builder: (c) => const AdminAppVersionScreen())),
                       ),
                     ],
                   ),

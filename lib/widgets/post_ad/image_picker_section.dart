@@ -1,43 +1,55 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
+import 'package:iqmarket/models/ad_photo_entry.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/translation_service.dart';
 import 'package:iqmarket/widgets/post_ad/post_ad_image_item.dart';
 
 class ImagePickerSection extends StatelessWidget {
-  final List<File> imageFiles;
-  final List<String> existingImageUrls;
+  final List<AdPhotoEntry> photos;
   final File? videoFile;
   final String? existingVideoUrl;
   final VoidCallback onPickImages;
   final VoidCallback onPickVideo;
-  final Function(int index) onRemoveImage;
-  final Function(int index)? onRemoveExistingImage;
+  final void Function(int index) onRemovePhoto;
+  final void Function(int oldIndex, int newIndex) onReorderPhotos;
+  final void Function(int index) onMakeCover;
   final VoidCallback onRemoveVideo;
   final VoidCallback? onRemoveExistingVideo;
 
   const ImagePickerSection({
     super.key,
-    required this.imageFiles,
-    this.existingImageUrls = const [],
+    required this.photos,
     this.videoFile,
     this.existingVideoUrl,
     required this.onPickImages,
     required this.onPickVideo,
-    required this.onRemoveImage,
-    this.onRemoveExistingImage,
+    required this.onRemovePhoto,
+    required this.onReorderPhotos,
+    required this.onMakeCover,
     required this.onRemoveVideo,
     this.onRemoveExistingVideo,
   });
+
+  String _reorderHint(String lang) {
+    if (lang == 'Қазақша') {
+      return 'Суреттердің орнын ауыстыру үшін ұстап тұрып жылжытыңыз, басты ету үшін түртіңіз';
+    }
+    if (lang == 'Уйғурчә') {
+      return 'Рәсимләрни йөткәш үчүн бесип туруң, баш рәсим қилиш үчүн чекиң';
+    }
+    return 'Удерживайте фото, чтобы поменять порядок, или нажмите — сделать обложкой';
+  }
 
   @override
   Widget build(BuildContext context) {
     final config = Provider.of<AppConfigProvider>(context);
     final lang = config.language;
-    final bool hasMedia = imageFiles.isNotEmpty || existingImageUrls.isNotEmpty || videoFile != null || existingVideoUrl != null;
+    final bool hasVideo = videoFile != null || existingVideoUrl != null;
+    final bool hasMedia = photos.isNotEmpty || hasVideo;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,68 +65,77 @@ class ImagePickerSection extends StatelessWidget {
         if (hasMedia) ...[
           const SizedBox(height: 20),
           SizedBox(
-            height: 110,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
+            height: 112,
+            child: Row(
               children: [
                 if (videoFile != null)
                   _videoPreview(onRemoveVideo)
                 else if (existingVideoUrl != null)
                   _videoPreview(onRemoveExistingVideo ?? onRemoveVideo),
-                // Existing Network Images
-                ...existingImageUrls.asMap().entries.map<Widget>((entry) => Container(
-                  width: 100,
-                  margin: const EdgeInsets.only(right: 12),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    image: DecorationImage(image: CachedNetworkImageProvider(entry.value), fit: BoxFit.cover),
-                  ),
-                  child: Stack(
-                    children: [
-                      if (entry.key == 0)
-                        Positioned(
-                          bottom: 0, left: 0, right: 0,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.6),
-                              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
-                            ),
-                            child: Text(
-                              TranslationService.t('cover_label', lang),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold),
+                if (photos.isNotEmpty)
+                  Expanded(
+                    child: ReorderableListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      buildDefaultDragHandles: false,
+                      itemCount: photos.length,
+                      onReorder: (oldIndex, newIndex) {
+                        HapticFeedback.mediumImpact();
+                        onReorderPhotos(oldIndex, newIndex);
+                      },
+                      proxyDecorator: (child, index, animation) {
+                        return AnimatedBuilder(
+                          animation: animation,
+                          builder: (context, childWidget) => Transform.scale(
+                            scale: 1.05,
+                            child: Material(
+                              color: Colors.transparent,
+                              elevation: 6,
+                              borderRadius: BorderRadius.circular(16),
+                              child: childWidget,
                             ),
                           ),
-                        ),
-                      Positioned(
-                        top: 4, right: 4,
-                        child: GestureDetector(
-                          onTap: () {
-                            if (onRemoveExistingImage != null) {
-                              onRemoveExistingImage!(entry.key);
-                            }
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                            child: const Icon(Icons.close, size: 14, color: Colors.red),
+                          child: child,
+                        );
+                      },
+                      itemBuilder: (context, index) {
+                        final entry = photos[index];
+                        return ReorderableDelayedDragStartListener(
+                          key: ValueKey(entry.stableKey),
+                          index: index,
+                          child: PostAdImageItem(
+                            photo: entry,
+                            index: index,
+                            isFirst: index == 0,
+                            onRemove: () => onRemovePhoto(index),
+                            onMakeCover: () => onMakeCover(index),
                           ),
-                        ),
-                      ),
-                    ],
+                        );
+                      },
+                    ),
                   ),
-                )),
-                // New Local Image Files
-                ...imageFiles.asMap().entries.map<Widget>((entry) => PostAdImageItem(
-                  file: entry.value,
-                  isFirst: existingImageUrls.isEmpty && entry.key == 0,
-                  onRemove: () => onRemoveImage(entry.key),
-                )),
               ],
             ),
           ),
+          if (photos.length > 1) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Icon(Icons.swap_horiz_rounded, size: 15, color: Color(0xFF4A80F0)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    _reorderHint(lang),
+                    style: GoogleFonts.inter(
+                      fontSize: 11.5,
+                      color: const Color(0xFF64748B),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
         const SizedBox(height: 12),
         Container(
@@ -147,6 +168,7 @@ class ImagePickerSection extends StatelessWidget {
   Widget _videoPreview(VoidCallback onRemove) {
     return Container(
       width: 100,
+      height: 110,
       margin: const EdgeInsets.only(right: 12),
       decoration: BoxDecoration(
         color: const Color(0xFF6366F1).withValues(alpha: 0.1),
@@ -157,7 +179,8 @@ class ImagePickerSection extends StatelessWidget {
         children: [
           const Center(child: Icon(Icons.videocam_rounded, color: Color(0xFF6366F1))),
           Positioned(
-            top: 4, right: 4,
+            top: 4,
+            right: 4,
             child: GestureDetector(
               onTap: onRemove,
               child: Container(

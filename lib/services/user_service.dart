@@ -71,7 +71,25 @@ class UserService {
         if (isLanguageManuallyChanged && language != null) {
           updates['language'] = language;
         }
-        
+        // Если документ пользователя был создан раньше (например через fcmToken merge),
+        // восстанавливаем недостающие базовые поля — кроме rating/reviewsCount/status,
+        // которые запрещены для записи клиентом в 02_users.rules.
+        if (UserModel.parseRegistrationDate(existingData) == null) {
+          final authCreation = user.metadata.creationTime;
+          updates['registrationDate'] =
+              (authCreation != null && authCreation.toLocal().year >= 2020)
+                  ? Timestamp.fromDate(authCreation)
+                  : FieldValue.serverTimestamp();
+        }
+        if (existingData?['uid'] == null || existingData!['uid'].toString().isEmpty) {
+          updates['uid'] = user.uid;
+        }
+        if ((existingData?['name'] == null ||
+                existingData!['name'].toString().trim().isEmpty) &&
+            name.trim().isNotEmpty) {
+          updates['name'] = name;
+        }
+
         if (updates.isNotEmpty) {
           await docRef.update(updates);
         }
@@ -296,6 +314,25 @@ class UserService {
     }
   }
 
+
+  /// Восстанавливает registrationDate в Firestore из Firebase Auth metadata,
+  /// если у текущего авторизованного пользователя это поле отсутствует.
+  static Future<DateTime?> backfillRegistrationDateIfMissing(UserModel user) async {
+    if (user.hasRegistrationDate) return user.registrationDate;
+    final authUser = _auth.currentUser;
+    if (authUser == null || authUser.uid != user.uid) return null;
+    final creationTime = authUser.metadata.creationTime;
+    if (creationTime == null || creationTime.toLocal().year < 2020) return null;
+    try {
+      await users.doc(user.uid).update({
+        'registrationDate': Timestamp.fromDate(creationTime),
+      });
+      return creationTime;
+    } catch (e) {
+      debugPrint('Error backfilling registrationDate: $e');
+      return null;
+    }
+  }
 
   /// Get user by ID (for seller info)
   static Future<UserModel?> getUserById(String uid) async {

@@ -10,6 +10,7 @@ import 'package:iqmarket/models/user_model.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/ad_service.dart';
 import 'package:iqmarket/services/search_service.dart';
+import 'package:iqmarket/utils/realtime_feed_merger.dart';
 import 'package:iqmarket/services/notification_service.dart';
 import 'package:iqmarket/services/chat_service.dart';
 import 'package:iqmarket/services/user_service.dart';
@@ -79,6 +80,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
   int _fetchGeneration = 0;
   bool _showingCachedPlaceholder = false;
   bool _wasAuthenticated = false;
+  bool _isUpdateSheetShowing = false;
 
   static const _firstPageSize = 50;
   static const _nextPageSize = 30;
@@ -219,18 +221,21 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
       NotificationService.handlePendingNavigation();
     });
 
-    // Мягкое (не блокирующее) напоминание об обновлении. Сплэш уже нашёл его
-    // через VersionService.checkVersion() одним запросом вместе с проверкой
-    // принудительного апдейта — здесь просто показываем один раз за холодный
-    // старт и сразу обнуляем pendingOptionalUpdate, чтобы навигация внутри
-    // той же сессии (открыл/закрыл экран) не показывала шторку повторно.
-    final pendingUpdate = VersionService.pendingOptionalUpdate;
-    if (pendingUpdate != null) {
-      VersionService.pendingOptionalUpdate = null;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) UpdateAvailableSheet.show(context, pendingUpdate);
-      });
-    }
+    // Реактивная подписка на мягкое напоминание об обновлении: сработает
+    // независимо от того, успел ли ответ Firestore прийти до открытия HomeScreen
+    // или через 1-3 секунды после старта (устраняет гонку).
+    VersionService.optionalUpdateNotifier.addListener(_handleOptionalUpdate);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleOptionalUpdate());
+  }
+
+  void _handleOptionalUpdate() {
+    final pendingUpdate = VersionService.optionalUpdateNotifier.value;
+    if (pendingUpdate == null || _isUpdateSheetShowing || !mounted) return;
+    VersionService.optionalUpdateNotifier.value = null;
+    _isUpdateSheetShowing = true;
+    UpdateAvailableSheet.show(context, pendingUpdate).whenComplete(() {
+      _isUpdateSheetShowing = false;
+    });
   }
 
   Future<void> _loadCachedUser() async {
@@ -272,6 +277,9 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
     try {
       final user = await UserService.getUserById(uid);
       if (user != null) {
+        if (!user.hasRegistrationDate) {
+          UserService.backfillRegistrationDateIfMissing(user);
+        }
         if (mounted) {
           setState(() {
             _cachedUser = user;
@@ -320,6 +328,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
             query: trimmedQuery,
             category: _selectedCategory == 'Все' ? null : _selectedCategory,
             city: cityFilter,
+            sortBy: _sortBy,
             limit: 100,
           );
           if (!mounted || fetchGen != _fetchGeneration) return;
@@ -337,7 +346,11 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
                   .where((ad) => ad.extraFields?['subCategory']?.toString() == _selectedSubCategory)
                   .toList();
           _showingCachedPlaceholder = false;
-          _pagingController.appendLastPage(filtered);
+          _pagingController.value = PagingState<DocumentSnapshot?, AdModel>(
+            itemList: filtered,
+            nextPageKey: null,
+            error: null,
+          );
           return;
         } catch (e, stack) {
           debugPrint('[HomeScreen] SearchService failed, falling back to legacy search: $e');
@@ -512,11 +525,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
       return;
     }
 
-    List<AdModel> updatedList = List<AdModel>.from(currentItems);
-    bool hasChanges = false;
-
-    // Находим новые (или повторно одобренные со свежим timestamp) объявления
-    final List<AdModel> newAds = [];
+    final List<AdModel> windowAds = [];
     for (var doc in snapshot.docs) {
       try {
         final data = doc.data() as Map<String, dynamic>;
@@ -525,49 +534,52 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
         if (cityFilter != null && ad.location != cityFilter) continue;
         if (_selectedCategory != 'Все' && ad.category != _selectedCategory) continue;
         if (_selectedSubCategory != null && ad.extraFields?['subCategory']?.toString() != _selectedSubCategory) continue;
-
-        final existingIdx = updatedList.indexWhere((a) => a.id == ad.id);
-        if (existingIdx == -1) {
-          newAds.add(ad);
-        } else {
-          final existing = updatedList[existingIdx];
-          if (ad.timestamp.isAfter(existing.timestamp)) {
-            updatedList.removeAt(existingIdx);
-            newAds.add(ad);
-            hasChanges = true;
-          } else if (existing.price != ad.price ||
-              existing.title != ad.title ||
-              existing.images.length != ad.images.length ||
-              existing.active != ad.active ||
-              existing.status != ad.status ||
-              existing.views != ad.views ||
-              existing.location != ad.location) {
-            updatedList[existingIdx] = ad;
-            hasChanges = true;
-          }
-        }
+        windowAds.add(ad);
       } catch (e) {
         debugPrint('[HomeScreen] Error parsing realtime ad: $e');
       }
     }
 
-    if (newAds.isNotEmpty) {
-      // newAds отсортированы по убыванию даты из Firestore — вставляем их на самый верх ленты
-      updatedList.insertAll(0, newAds);
-      hasChanges = true;
-      debugPrint('[HomeScreen] Live update: ${newAds.length} newly approved ads inserted at top of feed!');
+    final List<AdModel> removedAds = [];
+    for (final change in snapshot.docChanges) {
+      if (change.type == DocumentChangeType.removed) {
+        try {
+          final raw = change.doc.data();
+          if (raw is Map<String, dynamic>) {
+            removedAds.add(AdModel.fromMap(raw, change.doc.id));
+          }
+        } catch (e) {
+          debugPrint('[HomeScreen] Error parsing removed realtime ad: $e');
+        }
+      }
     }
 
-    if (hasChanges) {
+    DateTime? oldestWindowTs;
+    if (snapshot.docs.length >= 20 && snapshot.docs.isNotEmpty) {
+      try {
+        final lastRaw = snapshot.docs.last.data() as Map<String, dynamic>;
+        oldestWindowTs = AdModel.fromMap(lastRaw, snapshot.docs.last.id).timestamp;
+      } catch (_) {}
+    }
+
+    final merged = RealtimeFeedMerger.merge(
+      currentItems: currentItems,
+      windowAds: windowAds,
+      removedAds: removedAds,
+      windowLimit: 20,
+      oldestWindowTimestamp: oldestWindowTs,
+    );
+
+    if (merged.hasChanges) {
       setState(() {
         _pagingController.value = PagingState<DocumentSnapshot?, AdModel>(
-          itemList: updatedList,
+          itemList: merged.items,
           nextPageKey: _pagingController.nextPageKey,
           error: _pagingController.error,
         );
       });
       if (_selectedCategory == 'Все' && cityFilter == null) {
-        FeedCacheService.saveFeed(updatedList);
+        FeedCacheService.saveFeed(merged.items.take(50).toList());
       }
     }
   }
@@ -616,6 +628,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
 
   @override
   void dispose() {
+    VersionService.optionalUpdateNotifier.removeListener(_handleOptionalUpdate);
     WidgetsBinding.instance.removeObserver(this);
     _stopHeartbeat();
     _realtimeAdsSub?.cancel();
@@ -734,7 +747,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
           controller: _searchController, 
           onChanged: (v) {
             _searchDebounce?.cancel();
-            _searchDebounce = Timer(const Duration(milliseconds: 1000), () {
+            _searchDebounce = Timer(const Duration(milliseconds: 400), () {
               if (mounted) {
                 setState(() => _searchQuery = v);
                 _pagingController.refresh();
@@ -750,6 +763,14 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
               _pagingController.refresh();
             }
             FocusScope.of(context).unfocus();
+          },
+          onClear: () {
+            _searchDebounce?.cancel();
+            _searchController.clear();
+            if (mounted) {
+              setState(() => _searchQuery = '');
+              _pagingController.refresh();
+            }
           },
         ),
       ),

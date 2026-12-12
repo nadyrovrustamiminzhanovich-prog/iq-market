@@ -10,6 +10,7 @@ class SearchBarHome extends StatelessWidget {
   final VoidCallback onMicTap;
   final VoidCallback onFilterTap;
   final Function(String)? onSubmitted;
+  final VoidCallback? onClear;
 
   const SearchBarHome({
     super.key, 
@@ -18,6 +19,7 @@ class SearchBarHome extends StatelessWidget {
     required this.onMicTap,
     required this.onFilterTap,
     this.onSubmitted,
+    this.onClear,
   });
 
   @override
@@ -56,6 +58,32 @@ class SearchBarHome extends StatelessWidget {
               onChanged: onChanged,
               onSubmitted: onSubmitted,
             ),
+          ),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: controller,
+            builder: (context, value, _) {
+              if (value.text.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: IconButton(
+                  onPressed: () {
+                    controller.clear();
+                    if (onClear != null) {
+                      onClear!();
+                    } else {
+                      onChanged('');
+                    }
+                  },
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: Color(0xFF94A3B8),
+                    size: 18,
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+              );
+            },
           ),
           IconButton(
             onPressed: onMicTap,

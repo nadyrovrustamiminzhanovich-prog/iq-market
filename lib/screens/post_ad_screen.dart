@@ -1,8 +1,10 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:iqmarket/services/ad_service.dart';
 import 'package:iqmarket/models/ad_model.dart';
+import 'package:iqmarket/models/ad_photo_entry.dart';
 import 'package:iqmarket/models/user_model.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -15,10 +17,9 @@ import 'package:iqmarket/data/kazakhstan_locations.dart';
 import 'package:iqmarket/screens/product_details_screen.dart';
 import 'package:iqmarket/screens/video_trimmer_screen.dart';
 import 'package:iqmarket/utils/formatters.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:iqmarket/services/ad_draft_service.dart';
 import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 import 'dart:async';
-import 'dart:convert';
 import 'package:iqmarket/widgets/post_ad/category_selector.dart';
 import 'package:iqmarket/widgets/post_ad/location_selector.dart';
 import 'package:iqmarket/widgets/post_ad/image_picker_section.dart';
@@ -40,7 +41,7 @@ class PostAdScreen extends StatefulWidget {
   State<PostAdScreen> createState() => _PostAdScreenState();
 }
 
-class _PostAdScreenState extends State<PostAdScreen> {
+class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver {
   // --- Controllers ---
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
@@ -73,6 +74,8 @@ class _PostAdScreenState extends State<PostAdScreen> {
   String _uploadStatus = '';
   static const int _maxPhotos = 8;
   Timer? _draftDebounce;
+  bool _draftClearedOnSubmit = false;
+  bool _hadDraftContent = false;
 
   void _onTitleOrDescriptionInput() {
     _saveDraft();
@@ -90,8 +93,11 @@ class _PostAdScreenState extends State<PostAdScreen> {
   }
   
   // Media
-  final List<File> _imageFiles = [];
-  List<String> _existingImageUrls = [];
+  final List<AdPhotoEntry> _photos = [];
+  List<File> get _localImageFiles =>
+      _photos.where((p) => p.isLocal).map((p) => p.localFile!).toList();
+  List<String> get _networkImageUrls =>
+      _photos.where((p) => p.isNetwork).map((p) => p.networkUrl!).toList();
   File? _videoFile;
   // Видео уже загруженного объявления (URL) — отдельно от _videoFile
   // (локальный файл нового/только что снятого видео). Раньше при
@@ -112,19 +118,34 @@ class _PostAdScreenState extends State<PostAdScreen> {
   @override
   void initState() {
     super.initState();
-    // Мгновенная инициализация черновика за 0 мс (без ожидания сети),
-    // чтобы исключить race-condition при быстром нажатии «Добавить фото»
+    WidgetsBinding.instance.addObserver(this);
+    // Мгновенная синхронная инициализация черновика за 0 мс (без ожидания
+    // сети и без Future-гонок), чтобы поля не моргали и не перезаписывались.
     if (widget.initialAd != null) {
       _fillFromAd(widget.initialAd!);
     } else {
-      _loadDraft();
+      _loadDraftSync();
     }
     _loadUser();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
+      if (widget.initialAd == null && !_draftClearedOnSubmit) {
+        _flushDraftNow();
+      }
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _draftDebounce?.cancel();
+    // Гарантируем сохранение последних введённых символов/полей до dispose контроллеров
+    if (widget.initialAd == null && !_draftClearedOnSubmit) {
+      _flushDraftNow();
+    }
     _phoneController.dispose();
     _titleController.dispose();
     _descriptionController.dispose();
@@ -183,7 +204,9 @@ class _PostAdScreenState extends State<PostAdScreen> {
     _bargainAvailable = ad.isBargainAllowed;
     _canExchange = ad.canExchange;
     _hasDelivery = ad.hasDelivery;
-    _existingImageUrls = List<String>.from(ad.images);
+    _photos
+      ..clear()
+      ..addAll(ad.images.map(AdPhotoEntry.network));
     _existingVideoUrl = ad.videoUrl;
     if (ad.userPhone != null && ad.userPhone!.isNotEmpty) {
       final digits = ad.userPhone!.replaceAll(RegExp(r'\D'), '');
@@ -237,6 +260,12 @@ class _PostAdScreenState extends State<PostAdScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
+          if (_hasDraftContent && !_isLoading && !_isSubmitting)
+            IconButton(
+              icon: const Icon(Icons.delete_sweep_outlined, color: Color(0xFF64748B), size: 22),
+              tooltip: _clearDraftTooltip(),
+              onPressed: _confirmClearDraft,
+            ),
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: GestureDetector(
@@ -281,15 +310,30 @@ class _PostAdScreenState extends State<PostAdScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   ImagePickerSection(
-                    imageFiles: _imageFiles,
-                    existingImageUrls: _existingImageUrls,
+                    photos: _photos,
                     videoFile: _videoFile,
                     existingVideoUrl: _existingVideoUrl,
                     onPickImages: (_isLoading || _isPickingMedia) ? () {} : () => _pickMedia(false),
                     onPickVideo: (_isLoading || _isPickingMedia) ? () {} : () => _pickMedia(true),
-                    onRemoveImage: (i) => setState(() { _imageFiles.removeAt(i); _saveDraft(); }),
-                    onRemoveExistingImage: (i) => setState(() { _existingImageUrls.removeAt(i); }),
-                    onRemoveVideo: () => setState(() { _videoFile = null; _saveDraft(); }),
+                    onRemovePhoto: (i) => setState(() {
+                      if (i >= 0 && i < _photos.length) _photos.removeAt(i);
+                      _saveDraft(immediate: true);
+                    }),
+                    onReorderPhotos: (oldIndex, newIndex) => setState(() {
+                      final reordered = AdPhotoOrderHelper.reorder(_photos, oldIndex, newIndex);
+                      _photos
+                        ..clear()
+                        ..addAll(reordered);
+                      _saveDraft(immediate: true);
+                    }),
+                    onMakeCover: (index) => setState(() {
+                      final reordered = AdPhotoOrderHelper.moveToFront(_photos, index);
+                      _photos
+                        ..clear()
+                        ..addAll(reordered);
+                      _saveDraft(immediate: true);
+                    }),
+                    onRemoveVideo: () => setState(() { _videoFile = null; _saveDraft(immediate: true); }),
                     onRemoveExistingVideo: () => setState(() { _existingVideoUrl = null; }),
                   ),
                   const SizedBox(height: 30),
@@ -303,11 +347,11 @@ class _PostAdScreenState extends State<PostAdScreen> {
                       _selectedSubCategory = null; 
                       _isCategoryUserOverridden = true;
                       _isAutoDetectedCategory = false;
-                      _saveDraft(); 
+                      _saveDraft(immediate: true); 
                     }),
                     onSubCategorySelected: (sub) => setState(() { 
                       _selectedSubCategory = sub; 
-                      _saveDraft(); 
+                      _saveDraft(immediate: true); 
                     }),
                   ),
                   _buildCategorySpecs(),
@@ -399,7 +443,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
     LocationSelector(
       selectedLocation: _selectedLocation, 
       displayCities: KazakhstanLocations.getAllLocations(),
-      onLocationSelected: (loc) => setState(() { _selectedLocation = loc; _saveDraft(); })
+      onLocationSelected: (loc) => setState(() { _selectedLocation = loc; _saveDraft(immediate: true); })
     ),
     const SizedBox(height: 20),
     if (_selectedCategory != 'Малбазар' && _selectedCategory != 'Недвижимость' && _selectedCategory != 'Бюро находок') _buildConditionSelector(),
@@ -430,7 +474,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
             if (f == 'carDrive') _carDrive = v;
             if (f == 'carFuel') _carFuel = v;
             if (f == 'carColor') _carColor = v;
-            _saveDraft();
+            _saveDraft(immediate: true);
           }),
         );
       }
@@ -442,7 +486,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
         onSelect: (f, v) => setState(() {
           if (f == 'reRooms') _reRooms = v;
           if (f == 'reFloor') _reFloor = v;
-          _saveDraft();
+          _saveDraft(immediate: true);
         }),
       );
     }
@@ -485,7 +529,14 @@ class _PostAdScreenState extends State<PostAdScreen> {
 
     return Expanded(
       child: GestureDetector(
-        onTap: () => setState(() { _condition = label; _saveDraft(); }),
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() {
+            _condition = _condition == label ? null : label;
+            _saveDraft(immediate: true);
+          });
+        },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           height: 70,
@@ -531,7 +582,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
             if (_isNegotiablePrice) {
               _priceController.clear();
             }
-            _saveDraft();
+            _saveDraft(immediate: true);
           });
         },
         borderRadius: BorderRadius.circular(10),
@@ -627,19 +678,19 @@ class _PostAdScreenState extends State<PostAdScreen> {
     PostAdOptionSwitch(
       label: TranslationService.t('bargain_switch', widget.lang), 
       value: _bargainAvailable, 
-      onChanged: (v) => setState(() { _bargainAvailable = v; _saveDraft(); }),
+      onChanged: (v) => setState(() { _bargainAvailable = v; _saveDraft(immediate: true); }),
       icon: Icons.local_offer_outlined,
     ),
     PostAdOptionSwitch(
       label: TranslationService.t('exchange_switch', widget.lang), 
       value: _canExchange, 
-      onChanged: (v) => setState(() { _canExchange = v; _saveDraft(); }),
+      onChanged: (v) => setState(() { _canExchange = v; _saveDraft(immediate: true); }),
       icon: Icons.swap_horiz_rounded,
     ),
     PostAdOptionSwitch(
       label: TranslationService.t('delivery_switch', widget.lang), 
       value: _hasDelivery, 
-      onChanged: (v) => setState(() { _hasDelivery = v; _saveDraft(); }),
+      onChanged: (v) => setState(() { _hasDelivery = v; _saveDraft(immediate: true); }),
       icon: Icons.local_shipping_outlined,
     ),
   ]);
@@ -750,7 +801,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
     // лишние молча обрезались. Выглядело как "лимит не работает".
     int remainingSlots = 0;
     if (!isVideo) {
-      remainingSlots = _maxPhotos - (_existingImageUrls.length + _imageFiles.length);
+      remainingSlots = _maxPhotos - _photos.length;
       if (remainingSlots <= 0) {
         _isPickingMedia = false;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -770,7 +821,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
               videoFile: File(file.path),
               onSave: (path) {
                 if (mounted) {
-                  setState(() { _videoFile = File(path); _existingVideoUrl = null; _saveDraft(); });
+                  setState(() { _videoFile = File(path); _existingVideoUrl = null; _saveDraft(immediate: true); });
                 }
               }
             )));
@@ -809,20 +860,21 @@ class _PostAdScreenState extends State<PostAdScreen> {
         if (picked.isNotEmpty && mounted) {
           // 🛡️ Полная дедупликация: исключаем дубликаты, которые иногда возвращает
           // Android Photo Picker (Xiaomi HyperOS / Samsung) при множественном выборе
+          final existingLocalFiles = _localImageFiles;
           final List<File> uniqueNewFiles = [];
           for (final xfile in picked) {
             final file = File(xfile.path);
             if (!file.existsSync()) continue;
 
             // 1. Проверка по совпадению абсолютного пути
-            final bool alreadyHasPath = _imageFiles.any((f) => f.path == file.path) ||
+            final bool alreadyHasPath = existingLocalFiles.any((f) => f.path == file.path) ||
                 uniqueNewFiles.any((f) => f.path == file.path);
             if (alreadyHasPath) continue;
 
             // 2. Проверка по точному размеру файла в байтах (отсекает дубликаты,
             // полученные в разные временные файлы кэша)
             final int fileLength = file.lengthSync();
-            final bool duplicateByLength = [..._imageFiles, ...uniqueNewFiles].any((existing) {
+            final bool duplicateByLength = [...existingLocalFiles, ...uniqueNewFiles].any((existing) {
               if (!existing.existsSync()) return false;
               return fileLength > 0 && existing.lengthSync() == fileLength;
             });
@@ -837,8 +889,8 @@ class _PostAdScreenState extends State<PostAdScreen> {
 
           if (uniqueNewFiles.isNotEmpty) {
             setState(() {
-              _imageFiles.addAll(uniqueNewFiles);
-              _saveDraft();
+              _photos.addAll(uniqueNewFiles.map(AdPhotoEntry.local));
+              _saveDraft(immediate: true);
             });
           }
 
@@ -993,8 +1045,9 @@ class _PostAdScreenState extends State<PostAdScreen> {
         price: (_selectedCategory == 'Отдам даром' || _selectedCategory == 'Бюро находок') ? '0' : priceClean,
         category: _selectedCategory,
         location: _selectedLocation,
-        images: _imageFiles,
-        existingImages: _existingImageUrls,
+        images: _localImageFiles,
+        existingImages: _networkImageUrls,
+        orderedImageSlots: AdPhotoOrderHelper.buildOrderedSlots(_photos),
         video: _videoFile,
         existingVideoUrl: _existingVideoUrl,
         condition: _condition,
@@ -1023,6 +1076,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
         }
       );
       
+      _draftClearedOnSubmit = true;
       _clearDraft();
       if (mounted) _showSuccessDialog(id.isNotEmpty);
     } catch (e) {
@@ -1088,77 +1142,204 @@ class _PostAdScreenState extends State<PostAdScreen> {
   }
 
   // --- Draft Logic ---
-  void _saveDraft() {
-    if (widget.initialAd != null) return;
-    // Debounce — эта функция дёргается на КАЖДОЕ нажатие клавиши в заголовке/
-    // описании/цене/телефоне; без debounce это диск-запись SharedPreferences
-    // на каждый символ.
-    _draftDebounce?.cancel();
-    _draftDebounce = Timer(const Duration(milliseconds: 500), _writeDraft);
+  bool get _hasDraftContent =>
+      widget.initialAd == null && _buildCurrentDraft().hasMeaningfulContent;
+
+  AdDraftData _buildCurrentDraft() {
+    return AdDraftData(
+      title: _titleController.text,
+      description: _descriptionController.text,
+      price: _isNegotiablePrice ? '' : _priceController.text,
+      isNegotiablePrice: _isNegotiablePrice,
+      phone: _phoneController.text,
+      category: _selectedCategory,
+      subCategory: _selectedSubCategory,
+      isCategoryUserOverridden: _isCategoryUserOverridden,
+      location: _selectedLocation,
+      condition: _condition,
+      bargainAvailable: _bargainAvailable,
+      canExchange: _canExchange,
+      hasDelivery: _hasDelivery,
+      imagePaths: _localImageFiles.map((f) => f.path).toList(),
+      videoPath: _videoFile?.path,
+      carBrand: _carBrand,
+      carModel: _carModel,
+      carYear: _carYear,
+      carBody: _carBody,
+      carTransmission: _carTransmission,
+      carDrive: _carDrive,
+      carFuel: _carFuel,
+      carColor: _carColor,
+      carMileage: _carMileageController.text,
+      carEngine: _carEngineController.text,
+      reRooms: _reRooms,
+      reFloor: _reFloor,
+      reArea: _reAreaController.text,
+      malWeight: _malWeightController.text,
+      malBreed: _malBreedController.text,
+    );
   }
 
-  Future<void> _writeDraft() async {
+  void _syncDraftButtonVisibility() {
     if (!mounted) return;
-    final prefs = await SharedPreferences.getInstance();
-    final draft = {
-      'title': _titleController.text,
-      'desc': _descriptionController.text,
-      'price': _priceController.text,
-      'negotiable': _isNegotiablePrice,
-      'phone': _phoneController.text,
-      'cat': _selectedCategory,
-      'loc': _selectedLocation,
-      'cond': _condition,
-      'images': _imageFiles.map((f) => f.path).toList(),
-      'video': _videoFile?.path,
-    };
-    await prefs.setString('ad_draft', jsonEncode(draft));
-  }
-
-  void _loadDraft() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    final raw = prefs.getString('ad_draft');
-    if (raw != null) {
-      final draft = jsonDecode(raw);
-      setState(() {
-        _titleController.text = draft['title'] ?? '';
-        _descriptionController.text = draft['desc'] ?? '';
-        _isNegotiablePrice = draft['negotiable'] == true;
-        _priceController.text = _isNegotiablePrice ? '' : (draft['price'] ?? '');
-        _selectedCategory = draft['cat'] ?? 'all';
-        _selectedLocation = draft['loc'] ?? 'Чунджа';
-        _condition = draft['cond'];
-        
-        if (_phoneController.text.isEmpty && draft['phone'] != null && draft['phone'].toString().isNotEmpty) {
-          _phoneController.text = draft['phone'].toString();
-        }
-
-        if (draft['images'] != null) {
-          final List<dynamic> paths = draft['images'];
-          for (var path in paths) {
-            final filePath = path.toString();
-            final file = File(filePath);
-            if (file.existsSync()) {
-              if (!_imageFiles.any((f) => f.path == file.path)) {
-                _imageFiles.add(file);
-              }
-            }
-          }
-        }
-        if (draft['video'] != null) {
-          if (File(draft['video']).existsSync()) {
-            _videoFile = File(draft['video']);
-          }
-        }
-      });
+    final hasNow = _hasDraftContent;
+    if (hasNow != _hadDraftContent) {
+      setState(() => _hadDraftContent = hasNow);
     }
   }
 
-  void _clearDraft() async {
+  void _saveDraft({bool immediate = false}) {
+    if (widget.initialAd != null || _draftClearedOnSubmit) return;
+    _syncDraftButtonVisibility();
     _draftDebounce?.cancel();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('ad_draft');
+    if (immediate) {
+      _flushDraftNow();
+    } else {
+      _draftDebounce = Timer(const Duration(milliseconds: 350), _flushDraftNow);
+    }
+  }
+
+  void _flushDraftNow() {
+    if (widget.initialAd != null || _draftClearedOnSubmit) return;
+    final draft = _buildCurrentDraft();
+    unawaited(AdDraftService.save(draft));
+  }
+
+  void _loadDraftSync() {
+    final draft = AdDraftService.loadSync();
+    if (draft == null) {
+      _hadDraftContent = false;
+      return;
+    }
+
+    _titleController.text = draft.title;
+    _descriptionController.text = draft.description;
+    _isNegotiablePrice = draft.isNegotiablePrice;
+    _priceController.text = draft.isNegotiablePrice ? '' : draft.price;
+    _selectedCategory = draft.category;
+    _selectedSubCategory = draft.subCategory;
+    _isCategoryUserOverridden = draft.isCategoryUserOverridden;
+    _selectedLocation = draft.location;
+    _condition = draft.condition;
+    _bargainAvailable = draft.bargainAvailable;
+    _canExchange = draft.canExchange;
+    _hasDelivery = draft.hasDelivery;
+
+    if (_phoneController.text.isEmpty && draft.phone.trim().isNotEmpty) {
+      _phoneController.text = draft.phone;
+    }
+
+    final existingLocalPaths = _localImageFiles.map((f) => f.path).toSet();
+    for (final filePath in draft.imagePaths) {
+      final file = File(filePath);
+      if (file.existsSync() && existingLocalPaths.add(file.path)) {
+        _photos.add(AdPhotoEntry.local(file));
+      }
+    }
+    if (draft.videoPath != null && File(draft.videoPath!).existsSync()) {
+      _videoFile = File(draft.videoPath!);
+    }
+
+    _carBrand = draft.carBrand;
+    _carModel = draft.carModel;
+    _carYear = draft.carYear;
+    _carBody = draft.carBody;
+    _carTransmission = draft.carTransmission;
+    _carDrive = draft.carDrive;
+    _carFuel = draft.carFuel;
+    _carColor = draft.carColor;
+    _carMileageController.text = draft.carMileage;
+    _carEngineController.text = draft.carEngine;
+    _reRooms = draft.reRooms;
+    _reFloor = draft.reFloor;
+    _reAreaController.text = draft.reArea;
+    _malWeightController.text = draft.malWeight;
+    _malBreedController.text = draft.malBreed;
+
+    _hadDraftContent = _hasDraftContent;
+  }
+
+  void _clearDraft() {
+    _draftDebounce?.cancel();
+    _hadDraftContent = false;
+    unawaited(AdDraftService.clear());
+  }
+
+  String _clearDraftTooltip() {
+    if (widget.lang == 'Қазақша') return 'Жобаны тазалау';
+    if (widget.lang == 'Уйғурчә') return 'Қолязмини тазилаш';
+    return 'Очистить черновик';
+  }
+
+  Future<void> _confirmClearDraft() async {
+    final isKk = widget.lang == 'Қазақша';
+    final isUg = widget.lang == 'Уйғурчә';
+    final title = isKk
+        ? 'Жобаны тазалау?'
+        : (isUg ? 'Қолязмини тазилаш?' : 'Очистить черновик?');
+    final body = isKk
+        ? 'Барлық толтырылған өрістер мен фотосуреттер өшіріледі.'
+        : (isUg
+            ? 'Толтурулған барлиқ мәлуматлар вә рәсимләр өчүрилиду.'
+            : 'Все введённые поля и выбранные фото будут сброшены.');
+    final clearBtn = isKk ? 'Тазалау' : (isUg ? 'Тазилаш' : 'Очистить');
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(title, style: GoogleFonts.inter(fontWeight: FontWeight.w800)),
+        content: Text(body, style: GoogleFonts.inter(fontSize: 14)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(TranslationService.t('cancel', widget.lang)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(clearBtn, style: const TextStyle(color: Color(0xFFEF4444), fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    _draftDebounce?.cancel();
+    await AdDraftService.clear();
+    if (!mounted) return;
+    setState(() {
+      _titleController.clear();
+      _descriptionController.clear();
+      _priceController.clear();
+      _malWeightController.clear();
+      _malBreedController.clear();
+      _reAreaController.clear();
+      _carMileageController.clear();
+      _carEngineController.clear();
+      _selectedCategory = 'all';
+      _selectedSubCategory = null;
+      _isCategoryUserOverridden = false;
+      _isAutoDetectedCategory = false;
+      _selectedLocation = 'Чунджа';
+      _condition = null;
+      _isNegotiablePrice = false;
+      _bargainAvailable = false;
+      _canExchange = false;
+      _hasDelivery = false;
+      _photos.clear();
+      _videoFile = null;
+      _carBrand = null;
+      _carModel = null;
+      _carYear = null;
+      _carBody = null;
+      _carTransmission = null;
+      _carDrive = null;
+      _carFuel = null;
+      _carColor = null;
+      _reRooms = null;
+      _reFloor = null;
+      _hadDraftContent = false;
+    });
   }
 
   void _showPreview() {
@@ -1168,7 +1349,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
       id: '__preview_ad__', title: _titleController.text, description: _descriptionController.text,
       price: double.tryParse(priceClean) ?? 0.0, 
       category: _selectedCategory, 
-      images: _imageFiles.map((f)=>f.path).toList(),
+      images: _photos.map((p) => p.previewSource).toList(),
       videoUrl: _videoFile?.path ?? _existingVideoUrl,
       userId: '__preview_user__', userName: 'Вы', userEmail: '', timestamp: DateTime.now(), location: _selectedLocation,
       userPhone: _phoneController.text,

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../providers/app_config_provider.dart';
 import '../services/translation_service.dart';
+import '../services/version_service.dart';
 
 /// A premium, blocking screen that prompts the user to update the app.
 /// Used for mandatory/force updates during testing and production releases.
@@ -12,16 +12,7 @@ class ForceUpdateScreen extends StatelessWidget {
 
   const ForceUpdateScreen({super.key, required this.storeUrl});
 
-  Future<void> _launchStore() async {
-    final uri = Uri.parse(storeUrl);
-    try {
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
-    } catch (e) {
-      debugPrint('Could not launch store URL: $e');
-    }
-  }
+  Future<void> _launchStore() => VersionService.launchStore(storeUrl);
 
   @override
   Widget build(BuildContext context) {

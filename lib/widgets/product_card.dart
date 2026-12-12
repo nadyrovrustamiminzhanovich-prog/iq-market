@@ -57,7 +57,7 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
     final images = ad.images;
     final hasMultiple = images.length > 1;
     final isLostFound = ad.category == 'Бюро находок';
-    final isFree = !isLostFound && (ad.price == 0.0 || ad.category == 'Отдам даром');
+    final isFree = !isLostFound && ad.category == 'Отдам даром';
     final isArchived = ad.status != 'active' || !ad.active;
     final hasVideo = ad.videoUrl != null && ad.videoUrl!.isNotEmpty;
 
@@ -298,20 +298,20 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              isLostFound && ad.price == 0.0
+                              isLostFound && ad.price <= 0.0
                                   ? (lang == 'Қазақша'
                                       ? 'Табылған заттар'
                                       : lang == 'Уйғурчә'
                                           ? 'Тапилған нәрсиләр'
                                           : 'Бюро находок')
-                                  : (isFree ? 'Бесплатно' : _formatPrice(ad.price)),
+                                  : (isFree ? TranslationService.t('free', lang) : _formatPrice(ad.price, lang)),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.inter(
-                                fontSize: isLostFound && ad.price == 0.0 ? 15 : 17,
+                                fontSize: isLostFound && ad.price <= 0.0 ? 15 : 17,
                                 fontWeight: FontWeight.w900,
                                 height: 1.2,
-                                color: isLostFound && ad.price == 0.0
+                                color: isLostFound && ad.price <= 0.0
                                     ? const Color(0xFFF59E0B)
                                     : (isFree ? const Color(0xFF10B981) : const Color(0xFF4A80F0)),
                               ),
@@ -386,8 +386,10 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
     return '$m:${s.toString().padLeft(2, '0')}';
   }
 
-  String _formatPrice(double price) {
-    return price > 0 ? '${NumberFormat.decimalPattern('ru').format(price.toInt())} ₸' : 'Договорная';
+  String _formatPrice(double price, String lang) {
+    return price > 0
+        ? '${NumberFormat.decimalPattern('ru').format(price.toInt())} ₸'
+        : TranslationService.t('by_agreement', lang);
   }
 
   String _formatDateTimeShort(DateTime dt, String lang) {

@@ -23,8 +23,7 @@ import 'package:iqmarket/screens/leave_review_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:iqmarket/widgets/secure_image_viewer.dart';
 import 'package:cloud_functions/cloud_functions.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:iqmarket/services/ad_share_service.dart';
 import 'package:iqmarket/screens/post_ad_screen.dart';
 import 'package:iqmarket/widgets/product_details/report_ad_sheet.dart';
 import 'package:iqmarket/widgets/auth_gate_bottom_sheet.dart';
@@ -32,7 +31,6 @@ import 'package:iqmarket/services/translation_service.dart';
 import 'package:iqmarket/widgets/phone_required_bottom_sheet.dart';
 import 'package:iqmarket/services/storage_service.dart';
 import 'package:iqmarket/services/device_identity_service.dart';
-import 'package:iqmarket/services/deep_link_service.dart';
 import 'package:iqmarket/widgets/product_details/fullscreen_media_gallery.dart';
 import 'package:iqmarket/widgets/product/product_status_banners.dart';
 import 'package:iqmarket/widgets/product/product_reviews_section.dart';
@@ -81,6 +79,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
   StreamSubscription<DocumentSnapshot>? _adSubscription;
   StreamSubscription<DocumentSnapshot>? _statsSubscription;
   int _statsViewsCount = 0;
+  bool _isSharing = false;
+  final GlobalKey _shareButtonKey = GlobalKey();
 
   bool get _isAdmin {
     if (FirebaseAuth.instance.currentUser == null) return false;
@@ -501,40 +501,23 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
   }
 
   Future<void> _shareAd() async {
-    final ad = _updatedAd ?? widget.ad;
-    final String text = DeepLinkService.formatShareMessage(ad: ad, lang: widget.lang);
+    if (_isSharing) return;
+    setState(() => _isSharing = true);
 
-    // Прикрепляем первое фото товара, чтобы в WhatsApp / Telegram отправлялась
-    // реальная фотография с подробной текстовой подписью
-    if (ad.images.isNotEmpty) {
-      try {
-        final firstUrl = ad.images.first;
-        File? imageFile;
-        if (firstUrl.startsWith('http')) {
-          imageFile = await DefaultCacheManager()
-              .getSingleFile(firstUrl)
-              .timeout(const Duration(seconds: 5));
-        } else if (File(firstUrl).existsSync()) {
-          imageFile = File(firstUrl);
-        }
-
-        if (imageFile != null && await imageFile.exists()) {
-          await SharePlus.instance.share(
-            ShareParams(
-              text: text,
-              files: [XFile(imageFile.path)],
-              title: ad.title,
-            ),
-          );
-          return;
-        }
-      } catch (e) {
-        debugPrint('[ProductDetailsScreen] Error preparing first photo for share: $e');
+    Rect? shareOrigin;
+    try {
+      final box = _shareButtonKey.currentContext?.findRenderObject() as RenderBox?;
+      if (box != null && box.hasSize && !box.size.isEmpty) {
+        shareOrigin = box.localToGlobal(Offset.zero) & box.size;
       }
+      await AdShareService.shareAd(
+        ad: _updatedAd ?? widget.ad,
+        lang: widget.lang,
+        sharePositionOrigin: shareOrigin,
+      );
+    } finally {
+      if (mounted) setState(() => _isSharing = false);
     }
-
-    // Резервный вариант, если фото отсутствует или не удалось загрузить
-    await SharePlus.instance.share(ShareParams(text: text, title: ad.title));
   }
 
 
@@ -543,7 +526,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
     final ad = _updatedAd ?? widget.ad;
     final images = ad.images;
 
-    final isFree = ad.price == 0.0 || ad.category == 'Отдам даром';
+    final isLostFound = ad.category == 'Бюро находок';
+    final isFree = !isLostFound && ad.category == 'Отдам даром';
 
     // Объявление считается архивным, если status != 'active' или active == false
     final bool isArchived = ad.status != 'active' || !ad.active;
@@ -579,7 +563,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _circleButton(Icons.share_rounded, _shareAd),
+                    _shareButton(),
                     if (UserService.currentUid != ad.userId) ...[
                       const SizedBox(width: 8),
                       _favoriteButton(),
@@ -710,6 +694,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
                   seller: widget.ad,
                   lang: widget.lang,
                   sellerAds: const [],
+                  initialSeller: _seller,
                 ),
               ),
             );
@@ -746,23 +731,17 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
   }
 
   Future<void> _handleCallSeller() async {
-    if (FirebaseAuth.instance.currentUser == null) {
-      await AuthGateBottomSheet.show(
-        context,
-        message: TranslationService.t('auth_call_prompt', widget.lang),
-      );
-      return;
-    }
-    _incrementCallCount();
-    final targetPhone = widget.ad.userPhone ?? '';
-    if (targetPhone.trim().isEmpty) {
+    final ad = _updatedAd ?? widget.ad;
+    final targetPhone = ad.userPhone ?? '';
+    if (targetPhone.trim().isEmpty || targetPhone == '+77000000000') {
       PhoneRequiredBottomSheet.showMissingNotice(
         context,
-        targetUserName: widget.ad.userName,
+        targetUserName: ad.userName,
         onChatTap: _handleChatWithSeller,
       );
       return;
     }
+    _incrementCallCount();
     final uri = Uri.parse('tel:$targetPhone');
     try {
       if (await canLaunchUrl(uri)) {
@@ -803,11 +782,27 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
   void _showBargainDialog() {
     ProductBargainSheet.show(
       context: context,
-      ad: widget.ad,
+      ad: _updatedAd ?? widget.ad,
       lang: widget.lang,
     );
   }
   Widget _backButton() => Padding(padding: const EdgeInsets.all(8.0), child: _circleButton(Icons.arrow_back_ios_new_rounded, () => Navigator.of(context).maybePop()));
+  Widget _shareButton() => CircleAvatar(
+    key: _shareButtonKey,
+    backgroundColor: Colors.black.withValues(alpha: 0.4),
+    radius: 20,
+    child: _isSharing
+        ? const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+          )
+        : IconButton(
+            icon: const Icon(Icons.share_rounded, size: 18, color: Colors.white),
+            onPressed: _shareAd,
+            padding: EdgeInsets.zero,
+          ),
+  );
   Widget _circleButton(IconData icon, VoidCallback onTap) => CircleAvatar(backgroundColor: Colors.black.withValues(alpha: 0.4), radius: 20, child: IconButton(icon: Icon(icon, size: 18, color: Colors.white), onPressed: onTap, padding: EdgeInsets.zero));
   Widget _favoriteButton() => Consumer<AppConfigProvider>(builder: (context, config, _) => CircleAvatar(backgroundColor: Colors.black.withValues(alpha: 0.4), radius: 20, child: IconButton(icon: Icon(config.isFavorite(widget.ad.id) ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 20, color: config.isFavorite(widget.ad.id) ? const Color(0xFFEF4444) : Colors.white), onPressed: () async {
     if (FirebaseAuth.instance.currentUser == null) {

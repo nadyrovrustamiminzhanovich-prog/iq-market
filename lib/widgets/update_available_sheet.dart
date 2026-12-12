@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/translation_service.dart';
 import 'package:iqmarket/services/version_service.dart';
@@ -9,41 +8,31 @@ import 'package:iqmarket/services/version_service.dart';
 /// Вежливое и красивое напоминание об обновлении IQ-Market
 class UpdateAvailableSheet extends StatelessWidget {
   final UpdateChangelog update;
-  const UpdateAvailableSheet({super.key, required this.update});
+  final VoidCallback? onUpdateTapped;
 
-  static Future<void> show(BuildContext context, UpdateChangelog update) {
-    return showModalBottomSheet(
+  const UpdateAvailableSheet({
+    super.key,
+    required this.update,
+    this.onUpdateTapped,
+  });
+
+  static Future<void> show(
+    BuildContext context,
+    UpdateChangelog update, {
+    bool recordDismissOnClose = true,
+  }) async {
+    bool didTapUpdate = false;
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => UpdateAvailableSheet(update: update),
+      builder: (_) => UpdateAvailableSheet(
+        update: update,
+        onUpdateTapped: () => didTapUpdate = true,
+      ),
     );
-  }
-
-  /// Открытие страницы приложения в Google Play (прямой интент market:// с веб-фоллбеком)
-  Future<void> _launchStore() async {
-    final marketUri = Uri.parse('market://details?id=${VersionService.packageName}');
-    final webUri = Uri.parse(
-      update.storeUrl.isNotEmpty
-          ? update.storeUrl
-          : 'https://play.google.com/store/apps/details?id=${VersionService.packageName}',
-    );
-
-    try {
-      if (await canLaunchUrl(marketUri)) {
-        await launchUrl(marketUri, mode: LaunchMode.externalApplication);
-        return;
-      }
-    } catch (e) {
-      debugPrint('UpdateAvailableSheet: could not launch market scheme: $e');
-    }
-
-    try {
-      if (await canLaunchUrl(webUri)) {
-        await launchUrl(webUri, mode: LaunchMode.externalApplication);
-      }
-    } catch (e) {
-      debugPrint('UpdateAvailableSheet: could not launch web URL: $e');
+    if (recordDismissOnClose && !didTapUpdate) {
+      await VersionService.markOptionalUpdateDismissed(update.latestVersionCode);
     }
   }
 
@@ -281,7 +270,8 @@ class UpdateAvailableSheet extends StatelessWidget {
                     flex: 2,
                     child: ElevatedButton(
                       onPressed: () {
-                        _launchStore();
+                        onUpdateTapped?.call();
+                        VersionService.launchStore(update.storeUrl);
                         Navigator.pop(context);
                       },
                       style: ElevatedButton.styleFrom(

@@ -17,6 +17,7 @@ import 'package:iqmarket/providers/taxi_provider.dart';
 import 'package:iqmarket/services/translation_service.dart';
 import 'package:iqmarket/services/auth_service.dart';
 import 'package:iqmarket/services/user_service.dart';
+import 'package:iqmarket/models/user_model.dart';
 import 'package:iqmarket/services/file_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:iqmarket/widgets/secure_image_viewer.dart';
@@ -57,7 +58,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   late TextEditingController _cityController;
   final _phoneController = TextEditingController();
   
-  DateTime _registrationDate = DateTime.now();
+  DateTime? _registrationDate;
   String _userEmail = '';
   
   final _phoneMask = MaskTextInputFormatter(
@@ -102,7 +103,11 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       _emailController.text = user.email ?? '';
       _phoneController.text = user.phoneNumber ?? '';
       _userEmail = user.email ?? '';
-      _registrationDate = user.metadata.creationTime ?? DateTime.now();
+      final authCreation = user.metadata.creationTime;
+      _registrationDate =
+          (authCreation != null && authCreation.toLocal().year >= 2020)
+              ? authCreation
+              : null;
     }
     
     _loadFirestoreUserData();
@@ -166,11 +171,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                 _emailController.text = emailFromContact;
                 _userEmail = emailFromContact;
               }
-              if (data['registrationDate'] != null) {
-                final timestamp = data['registrationDate'];
-                if (timestamp is Timestamp) {
-                  _registrationDate = timestamp.toDate();
-                }
+              final parsedRegDate = UserModel.parseRegistrationDate(data);
+              if (parsedRegDate != null) {
+                _registrationDate = parsedRegDate;
               }
               // Тумблер push-уведомлений раньше показывал только локальный
               // SharedPreferences-дефолт (всегда true на новом устройстве),
@@ -630,19 +633,24 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                     ),
                   _buildLocationPicker(_t('city_label'), _cityController, Icons.location_on_rounded),
                   _buildDisplayField(
-                    _t('reg_date_label'), 
-                    "${_registrationDate.day.toString().padLeft(2, '0')}.${_registrationDate.month.toString().padLeft(2, '0')}.${_registrationDate.year}", 
+                    _t('reg_date_label'),
+                    _registrationDate != null
+                        ? UserModel.formatDateDDMMYYYY(_registrationDate!)
+                        : '—',
                     Icons.calendar_today_rounded,
-                    onTap: () {
-                      final dateStr = "${_registrationDate.day.toString().padLeft(2, '0')}.${_registrationDate.month.toString().padLeft(2, '0')}.${_registrationDate.year}";
-                      Clipboard.setData(ClipboardData(text: dateStr));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(_t('reg_date_copied')),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    },
+                    onTap: _registrationDate == null
+                        ? null
+                        : () {
+                            final dateStr =
+                                UserModel.formatDateDDMMYYYY(_registrationDate!);
+                            Clipboard.setData(ClipboardData(text: dateStr));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(_t('reg_date_copied')),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          },
                   ),
                   const SizedBox(height: 24),
                   _buildSectionTitle(_t('account_title')),

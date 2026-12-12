@@ -84,13 +84,13 @@ class _AppBootstrapState extends State<AppBootstrap> {
       };
 
       // 6. Fast non-blocking version check with timeout (avoids freeze on bad mobile network)
-      VersionService.checkVersion(timeout: const Duration(milliseconds: 1000)).then((versionResult) {
+      VersionService.checkVersion(timeout: const Duration(seconds: 5)).then((versionResult) {
         if (versionResult.forceUpdateStoreUrl != null && mounted) {
           setState(() {
             _updateStoreUrl = versionResult.forceUpdateStoreUrl;
           });
         } else if (versionResult.optionalUpdate != null) {
-          VersionService.pendingOptionalUpdate = versionResult.optionalUpdate;
+          VersionService.optionalUpdateNotifier.value = versionResult.optionalUpdate;
         }
       }).catchError((e) {
         debugPrint('[AppBootstrap] Version check non-fatal error: $e');

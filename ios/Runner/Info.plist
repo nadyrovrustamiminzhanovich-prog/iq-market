@@ -74,5 +74,18 @@
 	<string>Микрофон используется для голосового поиска объявлений.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>FaceID используется для безопасного входа в приложение.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.iqmarket.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>iqmarket</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

@@ -133,8 +133,8 @@ class _HomeFilterSheetState extends State<HomeFilterSheet> {
             const SizedBox(height: 12),
             Wrap(spacing: 8, children: [
               _chip(_t('cond_all'), _selectedCondition == 'Все', () => setState(() => _selectedCondition = 'Все')),
-              _chip(_t('cond_new'), _selectedCondition == 'Новый', () => setState(() => _selectedCondition = 'Новый')),
-              _chip(_t('cond_used'), _selectedCondition == 'Б/у', () => setState(() => _selectedCondition = 'Б/у')),
+              _chip(_t('cond_new'), _selectedCondition == 'Новый', () => setState(() => _selectedCondition = _selectedCondition == 'Новый' ? 'Все' : 'Новый')),
+              _chip(_t('cond_used'), _selectedCondition == 'Б/у', () => setState(() => _selectedCondition = _selectedCondition == 'Б/у' ? 'Все' : 'Б/у')),
             ]),
             const SizedBox(height: 30),
 

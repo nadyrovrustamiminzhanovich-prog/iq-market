@@ -71,6 +71,10 @@ exports.respondToOffer = offersModule.respondToOffer;
 const adPreviewModule = require('./ad_preview');
 exports.adPreview = adPreviewModule.adPreview;
 
+// Мгновенные Push + Telegram уведомления админам о новых пользователях
+const newUserNotifyModule = require('./new_user_notify');
+exports.onNewUserRegistered = newUserNotifyModule.onNewUserRegistered;
+
 
 // ─── FIRESTORE TRIGGER: new chat message → FCM push ──────────────────────────
 exports.onNewMessage = onDocumentCreated('chats/{chatId}/messages/{msgId}', async (event) => {

@@ -29,6 +29,8 @@ class ProductMainInfoSection extends StatelessWidget {
     required this.formatDate,
   });
 
+  bool get _isLostFound => ad.category == 'Бюро находок';
+
   String _formatPrice(double price) {
     return price > 0
         ? '${NumberFormat.decimalPattern('ru').format(price.toInt())} ₸'
@@ -156,11 +158,17 @@ class ProductMainInfoSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              isFree ? TranslationService.t('free', lang) : _formatPrice(ad.price),
+              _isLostFound && ad.price <= 0
+                  ? (lang == 'Қазақша'
+                      ? 'Табылған заттар'
+                      : (lang == 'Уйғурчә' ? 'Тапилған нәрсиләр' : 'Бюро находок'))
+                  : (isFree ? TranslationService.t('free', lang) : _formatPrice(ad.price)),
               style: GoogleFonts.inter(
                 fontSize: 32,
                 fontWeight: FontWeight.w900,
-                color: isFree ? const Color(0xFF10B981) : const Color(0xFF4A80F0),
+                color: _isLostFound && ad.price <= 0
+                    ? const Color(0xFFF59E0B)
+                    : (isFree ? const Color(0xFF10B981) : const Color(0xFF4A80F0)),
               ),
             ),
             const SizedBox(height: 8),
@@ -267,7 +275,7 @@ class ProductMainInfoSection extends StatelessWidget {
     return Column(
       children: [
         _buildMainInfo(),
-        if (!isMyAd && !isArchived && !isFree) _buildBargainSection(context),
+        if (!isMyAd && !isArchived && !isFree && !_isLostFound) _buildBargainSection(context),
         _buildTags(),
         const SizedBox(height: 10),
         _buildDescription(),

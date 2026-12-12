@@ -1,45 +1,127 @@
+import 'package:iqmarket/utils/search_normalizer.dart';
+
 class FuzzyMatcher {
   const FuzzyMatcher._();
 
+  static final RegExp _wordSplitRegExp = RegExp(r'[^a-z0-9а-яёәғқңөұүһіҗ]+');
+
   /// Главный метод проверки: соответствует ли текст (например, заголовок + описание)
-  /// поисковому запросу с учетом опечаток, окончаний и транслитерации.
+  /// поисковому запросу с учётом опечаток, окончаний, синонимов и транслитерации.
   static bool isMatch(String query, String text) {
     if (query.trim().isEmpty) return true;
     if (text.trim().isEmpty) return false;
 
-    final queryWords = _splitIntoNormalizedWords(query);
-    if (queryWords.isEmpty) return true;
+    final rawQueryWords = _extractRawWords(query);
+    if (rawQueryWords.isEmpty) return true;
 
     final textWords = _splitIntoNormalizedWords(text);
     if (textWords.isEmpty) return false;
 
-    // Для каждого слова из запроса должно найтись хотя бы одно похожее слово в тексте
-    return queryWords.every((qWord) {
-      return textWords.any((tWord) {
-        // 1. Прямое совпадение или подстрока (например, "телевизо" в "телевизор")
-        if (tWord.contains(qWord) || qWord.contains(tWord)) {
-          return true;
-        }
+    return rawQueryWords.every((rawQ) {
+      final queryVariants = _expandAndStemQueryWord(rawQ);
+      return queryVariants.any(
+        (qVar) => textWords.any((tWord) => _wordsMatch(qVar, tWord)),
+      );
+    });
+  }
 
-        // 2. Расстояние Левенштейна (опечатки, переставленные буквы вроде "мтарас" -> "матрас")
-        final threshold = _getEditDistanceThreshold(qWord.length);
-        if (threshold > 0) {
-          final distance = _levenshtein(qWord, tWord);
-          if (distance <= threshold) {
-            return true;
+  /// Оценивает релевантность совпадения: точный заголовок > префикс > заголовок
+  /// (в т.ч. синонимы/транслит) > характеристики > категория > описание > город.
+  static int scoreMatch({
+    required String query,
+    required String title,
+    required String description,
+    required String category,
+    required String location,
+    String extraText = '',
+  }) {
+    final qLower = query.trim().toLowerCase();
+    if (qLower.isEmpty) return 0;
+
+    final titleLower = title.trim().toLowerCase();
+    int score = 0;
+
+    if (titleLower == qLower) {
+      score += 1000;
+    } else if (titleLower.startsWith(qLower)) {
+      score += 500;
+    } else if (titleLower.contains(qLower)) {
+      score += 300;
+    }
+
+    if (title.trim().isNotEmpty) {
+      if (isMatch(query, title)) {
+        score += 220;
+      } else {
+        final titleWords = _splitIntoNormalizedWords(title);
+        if (titleWords.isNotEmpty) {
+          for (final rawQ in _extractRawWords(query)) {
+            final variants = _expandAndStemQueryWord(rawQ);
+            final hitsTitle = variants.any(
+              (qVar) => titleWords.any((tWord) => _wordsMatch(qVar, tWord)),
+            );
+            if (hitsTitle) score += 60;
           }
         }
+      }
+    }
 
-        return false;
-      });
-    });
+    if (extraText.trim().isNotEmpty && isMatch(query, extraText)) score += 50;
+    if (category.trim().isNotEmpty && isMatch(query, category)) score += 30;
+    if (description.trim().isNotEmpty && isMatch(query, description)) score += 20;
+    if (location.trim().isNotEmpty && isMatch(query, location)) score += 10;
+
+    return score;
+  }
+
+  static List<String> _extractRawWords(String query) {
+    final words = query
+        .toLowerCase()
+        .split(_wordSplitRegExp)
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.length > 1 && words.any((w) => w.length >= 2)) {
+      return words.where((w) => w.length >= 2).toList();
+    }
+    return words;
+  }
+
+  static Set<String> _expandAndStemQueryWord(String rawWord) {
+    final variants = <String>{};
+    final stemmedBase = _normalizeAndStem(rawWord);
+    if (stemmedBase.isNotEmpty) variants.add(stemmedBase);
+
+    for (final v in SearchNormalizer.expandWord(rawWord)) {
+      final stemmed = _normalizeAndStem(v);
+      if (stemmed.isNotEmpty) variants.add(stemmed);
+    }
+    return variants;
+  }
+
+  static bool _wordsMatch(String qVar, String tWord) {
+    if (tWord == qVar) return true;
+    if (qVar.length >= 2 && tWord.startsWith(qVar)) return true;
+    if (qVar.length >= 3 && tWord.contains(qVar)) return true;
+    // Обратный префикс только для длинных основ (>= 4 букв), чтобы предлоги
+    // вроде "в", "с", "и", "на", "по" никогда не матчили длинные слова.
+    if (tWord.length >= 4 && qVar.startsWith(tWord)) return true;
+
+    final threshold = _getEditDistanceThreshold(qVar.length);
+    if (threshold > 0 &&
+        tWord.length >= 3 &&
+        (qVar.length - tWord.length).abs() <= threshold) {
+      if (_levenshtein(qVar, tWord) <= threshold) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /// Разбивает строку на нормализованные основы слов
   static List<String> _splitIntoNormalizedWords(String input) {
     return input
         .toLowerCase()
-        .split(RegExp(r'[^a-z0-9а-яёәғқңөұүһіҗ]+')) // разбиваем по любым небуквенным символам
+        .split(_wordSplitRegExp)
         .map((w) => _normalizeAndStem(w))
         .where((w) => w.isNotEmpty)
         .toList();
@@ -61,27 +143,19 @@ class FuzzyMatcher {
         .replaceAll('ұ', 'у');
 
     // 2. Усечение окончаний множественного числа (казахский)
-    // лар/лер, дар/дер, тар/тер
     final kzPlural = RegExp(r'(лар|лер|дар|дер|тар|тер)$');
     w = _stripSuffix(w, kzPlural);
 
     // 3. Усечение падежных окончаний и множественного числа (русский)
-    // Окончания прилагательных
     final ruAdj = RegExp(r'(ому|ему|ыми|ими|ого|его|ыми|ое|ее|ая|яя|ых|их|ым|им|ую|юю|ой|ей|ый|ий)$');
     w = _stripSuffix(w, ruAdj);
 
-    // Окончания существительных (падежи и мн. число)
     final ruNoun = RegExp(r'(ами|ями|ов|ев|ей|ам|ям|ах|ях|ом|ем|ой|ей|ью|а|я|у|ю|е|о|ы|и|ь)$');
     w = _stripSuffix(w, ruNoun);
 
     return w;
   }
 
-  /// Как replaceFirst(suffix, ''), но никогда не съедает слово целиком.
-  /// Однобуквенное слово вроде "и" само по себе совпадает с одной из
-  /// однобуквенных альтернатив ruNoun (а|я|у|ю|е|о|ы|и|ь) — без этой защиты
-  /// оно стеммилось до пустой строки, isMatch() трактовал пустой список слов
-  /// запроса как "запрос пуст" и матчил вообще все объявления.
   static String _stripSuffix(String word, RegExp suffix) {
     final stripped = word.replaceFirst(suffix, '');
     return stripped.isEmpty ? word : stripped;
@@ -91,7 +165,7 @@ class FuzzyMatcher {
   static int _getEditDistanceThreshold(int wordLength) {
     if (wordLength <= 3) return 0; // Для коротких слов опечатки не допускаются
     if (wordLength <= 5) return 1; // 1 опечатка ("телефон" vs "телефо")
-    return 2;                      // 2 опечатки/перестановки ("матрас" vs "мтарас")
+    return 2; // 2 опечатки/перестановки ("матрас" vs "мтарас")
   }
 
   /// Вычисляет редакционное расстояние Левенштейна между двумя словами

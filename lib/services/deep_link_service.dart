@@ -26,9 +26,20 @@ class DeepLinkService {
   /// Сформировать подробный и красивый текст для отправки в мессенджеры с прямой кликабельной ссылкой
   static String formatShareMessage({required AdModel ad, required String lang}) {
     final String shareUrl = createAdShareUrl(ad.id);
+    // Важно проверять «Бюро находок» ДО «Отдам даром», чтобы не показывать цену/Бесплатно.
+    final bool isLostFound = ad.category == 'Бюро находок';
+    final bool isFree = !isLostFound && ad.category == 'Отдам даром';
+
+    final String freeLabel = lang == 'Уйғурчә'
+        ? 'Һәқсиз'
+        : (lang == 'Қазақша' ? 'Тегін' : 'Бесплатно');
+    final String negotiableLabel = lang == 'Уйғурчә'
+        ? 'Келишимлик'
+        : (lang == 'Қазақша' ? 'Келісімді' : 'Договорная');
+
     final String priceFormatted = ad.price > 0
         ? '${NumberFormat.decimalPattern('ru').format(ad.price.toInt())} ₸'
-        : (ad.category == 'Отдам даром' ? 'Бесплатно' : 'Договорная');
+        : (isFree ? freeLabel : negotiableLabel);
     final String location = (ad.location.isEmpty || ad.location == 'Шонжы') ? 'Чунджа' : ad.location;
 
     // Подготавливаем краткое описание (до 160 символов)
@@ -41,7 +52,9 @@ class DeepLinkService {
     if (lang == 'Уйғурчә') {
       final buffer = StringBuffer();
       buffer.writeln('🛍️ IQ-Market | ${ad.title}');
-      buffer.writeln('💰 Баһаси: $priceFormatted');
+      if (!isLostFound) {
+        buffer.writeln('💰 Баһаси: $priceFormatted');
+      }
       if (ad.category.isNotEmpty && ad.category != 'Все' && ad.category != 'Другое') {
         buffer.writeln('📁 Категорийә: ${ad.category}');
       }
@@ -67,7 +80,9 @@ class DeepLinkService {
     } else if (lang == 'Қазақша') {
       final buffer = StringBuffer();
       buffer.writeln('🛍️ IQ-Market | ${ad.title}');
-      buffer.writeln('💰 Бағасы: $priceFormatted');
+      if (!isLostFound) {
+        buffer.writeln('💰 Бағасы: $priceFormatted');
+      }
       if (ad.category.isNotEmpty && ad.category != 'Все' && ad.category != 'Другое') {
         buffer.writeln('📁 Санат: ${ad.category}');
       }
@@ -93,7 +108,9 @@ class DeepLinkService {
     } else {
       final buffer = StringBuffer();
       buffer.writeln('🛍️ IQ-Market | ${ad.title}');
-      buffer.writeln('💰 Цена: $priceFormatted');
+      if (!isLostFound) {
+        buffer.writeln('💰 Цена: $priceFormatted');
+      }
       if (ad.category.isNotEmpty && ad.category != 'Все' && ad.category != 'Другое') {
         buffer.writeln('📁 Категория: ${ad.category}');
       }
@@ -144,17 +161,22 @@ class DeepLinkService {
     }
   }
 
-  /// Извлечение ID объявления и открытие экрана товара
-  static void _processUri(Uri uri) {
-    String? adId;
+  static final RegExp _validAdIdRegex = RegExp(r'^[a-zA-Z0-9_-]{1,128}$');
 
-    // Вариант 1: Query параметр ?id=... (например, https://iq-market-3dc07.web.app/ad?id=XYZ или iqmarket://ad?id=XYZ)
+  /// Извлекает и валидирует adId из URI глубокой ссылки (https или iqmarket://).
+  /// Возвращает null для прокси-URL картинок (og-image.jpg, image, og_image=1).
+  static String? extractAdIdFromUri(Uri uri) {
+    if (uri.queryParameters['og_image'] == '1') return null;
+
+    final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+    if (segments.any((s) => s == 'og-image.jpg' || s == 'image')) {
+      return null;
+    }
+
+    String? adId;
     if (uri.queryParameters.containsKey('id')) {
       adId = uri.queryParameters['id'];
-    }
-    // Вариант 2: Путь /ad/XYZ (например, https://iq-market-3dc07.web.app/ad/XYZ или iqmarket://ad/XYZ)
-    else if (uri.pathSegments.isNotEmpty) {
-      final segments = uri.pathSegments;
+    } else if (segments.isNotEmpty) {
       final adIndex = segments.indexOf('ad');
       if (adIndex != -1 && adIndex + 1 < segments.length) {
         adId = segments[adIndex + 1];
@@ -163,9 +185,16 @@ class DeepLinkService {
       }
     }
 
-    if (adId == null || adId.trim().isEmpty) return;
-
+    if (adId == null) return null;
     final cleanId = adId.trim();
+    if (!_validAdIdRegex.hasMatch(cleanId)) return null;
+    return cleanId;
+  }
+
+  /// Извлечение ID объявления и открытие экрана товара
+  static void _processUri(Uri uri) {
+    final cleanId = extractAdIdFromUri(uri);
+    if (cleanId == null) return;
 
     // Защита от дублирующей навигации при многократных ивентах одного и того же URI
     final now = DateTime.now();
@@ -185,20 +214,33 @@ class DeepLinkService {
     try {
       debugPrint('[DeepLinkService] Fetching ad for deep link: $adId');
       final ad = await AdService.getAdById(adId);
-      if (ad == null) {
-        debugPrint('[DeepLinkService] Ad $adId not found in Firestore.');
-        return;
-      }
 
-      final navState = _navigatorKey?.currentState;
+      NavigatorState? navState = _navigatorKey?.currentState;
+      for (int attempt = 0; navState == null && attempt < 20; attempt++) {
+        await Future.delayed(const Duration(milliseconds: 300));
+        navState = _navigatorKey?.currentState;
+      }
       if (navState == null) {
-        debugPrint('[DeepLinkService] NavigatorState not ready yet, retrying in 500ms...');
-        await Future.delayed(const Duration(milliseconds: 500));
-        _openAdScreen(adId);
+        debugPrint('[DeepLinkService] NavigatorState not ready after 6s, aborting deep link.');
         return;
       }
 
       final savedLang = StorageService.getString('app_lang') ?? 'Русский';
+
+      if (ad == null) {
+        debugPrint('[DeepLinkService] Ad $adId not found in Firestore.');
+        if (navState.context.mounted) {
+          final msg = savedLang == 'Уйғурчә'
+              ? 'Елан тепилмиди яки өчүрүлгән'
+              : (savedLang == 'Қазақша'
+                  ? 'Хабарландыру табылмады немесе жойылған'
+                  : 'Объявление не найдено или было удалено');
+          ScaffoldMessenger.maybeOf(navState.context)?.showSnackBar(
+            SnackBar(content: Text(msg)),
+          );
+        }
+        return;
+      }
 
       navState.push(
         MaterialPageRoute(
