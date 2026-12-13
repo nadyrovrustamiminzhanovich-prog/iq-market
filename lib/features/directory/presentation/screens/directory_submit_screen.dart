@@ -1,0 +1,1426 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
+import 'package:iqmarket/data/kazakhstan_locations.dart';
+import 'package:iqmarket/features/directory/data/directory_service.dart';
+import 'package:iqmarket/features/directory/data/models/directory_models.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_action_helpers.dart';
+import 'package:iqmarket/providers/app_config_provider.dart';
+import 'package:iqmarket/services/storage_service.dart';
+import 'package:iqmarket/services/translation_service.dart';
+import 'package:iqmarket/services/user_service.dart';
+import 'package:iqmarket/widgets/post_ad/location_selector.dart';
+import 'package:provider/provider.dart';
+
+class DirectorySubmitScreen extends StatefulWidget {
+  final DirectorySection initialSection;
+  final String initialCity;
+  final bool isAdminMode;
+  final DirectoryItemModel? existingItem;
+
+  const DirectorySubmitScreen({
+    super.key,
+    this.initialSection = DirectorySection.cafe,
+    this.initialCity = 'Чунджа',
+    this.isAdminMode = false,
+    this.existingItem,
+  });
+
+  @override
+  State<DirectorySubmitScreen> createState() => _DirectorySubmitScreenState();
+}
+
+class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _picker = ImagePicker();
+
+  late DirectorySection _section;
+  late String _subCategory;
+  late String _city;
+  late bool _is24Hours;
+  String _deliveryType = 'none';
+  bool _allowChat = true;
+  bool _showOptional = false;
+  bool _isShortEmergencyNumber = false;
+  bool _sameWhatsApp = true;
+  bool _submitting = false;
+
+  final _phoneMask = MaskTextInputFormatter(
+    mask: '(###) ###-##-##',
+    filter: {'#': RegExp(r'[0-9]')},
+    type: MaskAutoCompletionType.lazy,
+  );
+  final _whatsappMask = MaskTextInputFormatter(
+    mask: '(###) ###-##-##',
+    filter: {'#': RegExp(r'[0-9]')},
+    type: MaskAutoCompletionType.lazy,
+  );
+
+  static const int _maxPhotos = 10;
+
+  final _titleController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _whatsappController = TextEditingController();
+  final _addressController = TextEditingController();
+  final _hoursController = TextEditingController();
+  final _twoGisController = TextEditingController();
+  final _instagramController = TextEditingController();
+  final _tiktokController = TextEditingController();
+  final _tagsController = TextEditingController();
+  final _descController = TextEditingController();
+
+  final List<String> _existingPhotoUrls = [];
+  final List<File> _newPhotoFiles = [];
+  final List<_MenuDraft> _menuDrafts = [];
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existingItem;
+    if (existing != null) {
+      _section = existing.section;
+      final rawSub = existing.subCategory;
+      _subCategory = (rawSub.isNotEmpty &&
+              rawSub != 'Своя доставка' &&
+              rawSub != 'Доставка')
+          ? rawSub
+          : _defaultSubCategory(_section);
+      _city = existing.city;
+      _is24Hours = existing.is24Hours;
+      _deliveryType = existing.deliveryType;
+      _allowChat = existing.allowChat;
+      _titleController.text = existing.title;
+      final existingDigits = existing.phone.replaceAll(RegExp(r'\D'), '');
+      if (existing.section == DirectorySection.emergency &&
+          existingDigits.isNotEmpty &&
+          existingDigits.length <= 5) {
+        _isShortEmergencyNumber = true;
+        _phoneController.text = existing.phone;
+      } else {
+        final localPhone = _extractLocalKzDigits(existing.phone);
+        _phoneController.text =
+            localPhone.isNotEmpty ? _phoneMask.maskText(localPhone) : '';
+      }
+      final localWa = _extractLocalKzDigits(existing.whatsapp);
+      _whatsappController.text =
+          localWa.isNotEmpty ? _whatsappMask.maskText(localWa) : '';
+      _sameWhatsApp =
+          existing.whatsapp.isEmpty || existing.whatsapp == existing.phone;
+      _addressController.text = existing.address;
+      _hoursController.text = existing.workingHours;
+      _twoGisController.text = existing.twoGisUrl;
+      _instagramController.text = existing.instagramUrl;
+      _tiktokController.text = existing.tiktokUrl;
+      _tagsController.text = existing.tags.join(', ');
+      _descController.text = existing.description;
+      _existingPhotoUrls.addAll(existing.photos);
+      for (final m in existing.menuItems) {
+        _menuDrafts.add(_MenuDraft(item: m));
+      }
+      _showOptional = existing.is24Hours ||
+          existing.workingHours.isNotEmpty ||
+          existing.tags.isNotEmpty ||
+          existing.description.isNotEmpty ||
+          existing.twoGisUrl.isNotEmpty ||
+          existing.instagramUrl.isNotEmpty ||
+          existing.tiktokUrl.isNotEmpty;
+    } else {
+      _section = widget.initialSection;
+      _subCategory = _defaultSubCategory(_section);
+      _city = (widget.initialCity == 'Все' || widget.initialCity.isEmpty)
+          ? 'Чунджа'
+          : widget.initialCity;
+      _is24Hours = false;
+      _allowChat = !widget.isAdminMode;
+      _showOptional = false;
+    }
+  }
+
+  String _defaultSubCategory(DirectorySection sec) {
+    final cats = sec.subCategories
+        .where((c) => c != 'Все' && c != 'Своя доставка' && c != 'Доставка')
+        .toList();
+    return cats.isNotEmpty ? cats.first : 'Все';
+  }
+
+  int get _optionalFilledCount {
+    int count = 0;
+    if (_is24Hours || _hoursController.text.trim().isNotEmpty) count++;
+    if (_tagsController.text.trim().isNotEmpty) count++;
+    if (_descController.text.trim().isNotEmpty) count++;
+    if (_twoGisController.text.trim().isNotEmpty) count++;
+    if (_instagramController.text.trim().isNotEmpty) count++;
+    if (_tiktokController.text.trim().isNotEmpty) count++;
+    return count;
+  }
+
+  List<String> _currentTagsList() {
+    return _tagsController.text
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+  }
+
+  bool _hasTagSelected(String canonicalTag, String lang) {
+    final localized =
+        TranslationService.translateDirectorySubCategory(canonicalTag, lang)
+            .toLowerCase();
+    final canonicalLower = canonicalTag.toLowerCase();
+    return _currentTagsList().any((t) {
+      final low = t.toLowerCase();
+      return low == canonicalLower || low == localized;
+    });
+  }
+
+  void _togglePresetTag(String canonicalTag, String lang) {
+    final localized =
+        TranslationService.translateDirectorySubCategory(canonicalTag, lang)
+            .toLowerCase();
+    final canonicalLower = canonicalTag.toLowerCase();
+    final list = _currentTagsList();
+    final existingIdx = list.indexWhere((t) {
+      final low = t.toLowerCase();
+      return low == canonicalLower || low == localized;
+    });
+    if (existingIdx >= 0) {
+      list.removeAt(existingIdx);
+    } else {
+      list.add(canonicalTag);
+    }
+    setState(() {
+      _tagsController.text = list.join(', ');
+    });
+  }
+
+  String _featuresLabel(String lang) {
+    switch (_section) {
+      case DirectorySection.cafe:
+        return TranslationService.t('dir_features_label_cafe', lang);
+      case DirectorySection.medicine:
+        return TranslationService.t('dir_features_label_med', lang);
+      case DirectorySection.masters:
+        return TranslationService.t('dir_features_label_masters', lang);
+      case DirectorySection.emergency:
+        return TranslationService.t('dir_features_label_emerg', lang);
+    }
+  }
+
+  String _featuresHint(String lang) {
+    switch (_section) {
+      case DirectorySection.cafe:
+        return TranslationService.t('dir_features_hint_cafe', lang);
+      case DirectorySection.medicine:
+        return TranslationService.t('dir_features_hint_med', lang);
+      case DirectorySection.masters:
+        return TranslationService.t('dir_features_hint_masters', lang);
+      case DirectorySection.emergency:
+        return TranslationService.t('dir_features_hint_emerg', lang);
+    }
+  }
+
+  String _extractLocalKzDigits(String raw) {
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.length == 11 &&
+        (digits.startsWith('7') || digits.startsWith('8'))) {
+      return digits.substring(1);
+    }
+    return digits;
+  }
+
+  String _assembleKzPhone(String text) {
+    final digits = _extractLocalKzDigits(text);
+    if (digits.isEmpty) return '';
+    if (digits.length == 10) {
+      return '+7 (${digits.substring(0, 3)}) ${digits.substring(3, 6)}-${digits.substring(6, 8)}-${digits.substring(8, 10)}';
+    }
+    return '+7 ${text.trim()}';
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _phoneController.dispose();
+    _whatsappController.dispose();
+    _addressController.dispose();
+    _hoursController.dispose();
+    _twoGisController.dispose();
+    _instagramController.dispose();
+    _tiktokController.dispose();
+    _tagsController.dispose();
+    _descController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickCoverPhotos(String lang) async {
+    final total = _existingPhotoUrls.length + _newPhotoFiles.length;
+    if (total >= _maxPhotos) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(TranslationService.t('dir_photos_max_err', lang))),
+      );
+      return;
+    }
+    final picked = await _picker.pickMultiImage(limit: _maxPhotos - total);
+    if (picked.isNotEmpty && mounted) {
+      setState(() {
+        for (final x in picked.take(_maxPhotos - total)) {
+          _newPhotoFiles.add(File(x.path));
+        }
+      });
+    }
+  }
+
+  Future<void> _openAddMenuDialog(String lang) async {
+    final nameCtrl = TextEditingController();
+    final priceCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    String category = 'Горячее';
+    File? dishPhoto;
+
+    final draft = await showModalBottomSheet<_MenuDraft>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  TranslationService.t('dir_add_dish_title', lang),
+                  style: GoogleFonts.inter(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    'Горячее',
+                    'Шашлык',
+                    'Супы',
+                    'Салаты',
+                    'Напитки',
+                    'Выпечка',
+                    'Фастфуд',
+                  ].map((c) {
+                    final sel = category == c;
+                    return ChoiceChip(
+                      label: Text(TranslationService.translateDirectorySubCategory(c, lang)),
+                      selected: sel,
+                      selectedColor: const Color(0xFF2563EB),
+                      labelStyle: GoogleFonts.inter(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: sel ? Colors.white : const Color(0xFF334155),
+                      ),
+                      onSelected: (_) => setSheetState(() => category = c),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: nameCtrl,
+                  decoration: _inputDeco(
+                    TranslationService.t('dir_dish_name_label', lang),
+                    TranslationService.t('dir_dish_name_hint', lang),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: priceCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: _inputDeco(
+                    TranslationService.t('dir_dish_price_label', lang),
+                    '1600',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: descCtrl,
+                  decoration: _inputDeco(
+                    TranslationService.t('dir_dish_desc_label', lang),
+                    TranslationService.t('dir_dish_desc_hint', lang),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final x =
+                            await _picker.pickImage(source: ImageSource.gallery);
+                        if (x != null) {
+                          setSheetState(() => dishPhoto = File(x.path));
+                        }
+                      },
+                      icon: const Icon(Icons.add_photo_alternate_outlined,
+                          size: 18),
+                      label: Text(
+                        dishPhoto == null
+                            ? TranslationService.t('dir_dish_photo_btn', lang)
+                            : TranslationService.t('dir_dish_photo_selected', lang),
+                      ),
+                    ),
+                    const Spacer(),
+                    ElevatedButton(
+                      onPressed: () {
+                        final name = nameCtrl.text.trim();
+                        final price = int.tryParse(priceCtrl.text.trim()) ?? 0;
+                        if (name.isEmpty || price <= 0) {
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            SnackBar(
+                              content: Text(TranslationService.t('dir_dish_err', lang)),
+                            ),
+                          );
+                          return;
+                        }
+                        Navigator.pop(
+                          ctx,
+                          _MenuDraft(
+                            item: DirectoryMenuItem(
+                              id: DateTime.now().millisecondsSinceEpoch.toString(),
+                              name: name,
+                              category: category,
+                              price: price,
+                              description: descCtrl.text.trim(),
+                            ),
+                            localPhoto: dishPhoto,
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF2563EB),
+                        foregroundColor: Colors.white,
+                      ),
+                      child: Text(TranslationService.t('dir_add_btn', lang)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (draft != null && mounted) {
+      setState(() => _menuDrafts.add(draft));
+    }
+  }
+
+  Future<void> _submit(String lang) async {
+    if (!_formKey.currentState!.validate()) return;
+    final uid = UserService.currentUid;
+    if (uid == null) return;
+
+    setState(() => _submitting = true);
+
+    try {
+      final List<String> uploadedPhotos = List<String>.from(_existingPhotoUrls);
+      for (final file in _newPhotoFiles) {
+        final url = await DirectoryService.uploadDirectoryPhoto(file, uid);
+        if (url != null) uploadedPhotos.add(url);
+      }
+
+      final List<DirectoryMenuItem> finalMenu = [];
+      for (final draft in _menuDrafts) {
+        String photoUrl = draft.item.photoUrl;
+        if (draft.localPhoto != null) {
+          final url = await DirectoryService.uploadDirectoryPhoto(
+            draft.localPhoto!,
+            uid,
+            isMenuPhoto: true,
+          );
+          if (url != null) photoUrl = url;
+        }
+        finalMenu.add(
+          DirectoryMenuItem(
+            id: draft.item.id,
+            name: draft.item.name,
+            category: draft.item.category,
+            price: draft.item.price,
+            description: draft.item.description,
+            photoUrl: photoUrl,
+          ),
+        );
+      }
+
+      final tags = _tagsController.text
+          .split(',')
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .take(8)
+          .toList();
+
+      final phone = _isShortEmergencyNumber
+          ? _phoneController.text.trim()
+          : _assembleKzPhone(_phoneController.text);
+      final whatsapp = _sameWhatsApp
+          ? (_isShortEmergencyNumber ? '' : phone)
+          : _assembleKzPhone(_whatsappController.text);
+      final now = DateTime.now();
+      final authorName = StorageService.getString('user_name') ?? 'Пользователь';
+
+      if (widget.existingItem != null) {
+        final updated = widget.existingItem!.copyWith(
+          section: _section,
+          subCategory: _subCategory,
+          title: _titleController.text.trim(),
+          description: _descController.text.trim(),
+          city: _city,
+          address: _addressController.text.trim(),
+          phone: phone,
+          whatsapp: whatsapp,
+          workingHours: _is24Hours ? '24/7' : _hoursController.text.trim(),
+          is24Hours: _is24Hours,
+          deliveryType: (_section == DirectorySection.cafe ||
+                  _section == DirectorySection.medicine)
+              ? _deliveryType
+              : 'none',
+          allowChat: _section == DirectorySection.emergency ? false : _allowChat,
+          twoGisUrl: _twoGisController.text.trim(),
+          instagramUrl: _instagramController.text.trim(),
+          tiktokUrl: _tiktokController.text.trim(),
+          photos: uploadedPhotos,
+          tags: tags,
+          menuItems: _section == DirectorySection.cafe ? finalMenu : const [],
+          status: widget.isAdminMode ? widget.existingItem!.status : 'pending',
+          rejectionReason: widget.isAdminMode
+              ? widget.existingItem!.rejectionReason
+              : '',
+          updatedAt: now,
+        );
+        if (widget.isAdminMode) {
+          await DirectoryService.updateItemByAdmin(updated);
+        } else {
+          await DirectoryService.updateItemByOwner(updated);
+        }
+      } else {
+        final item = DirectoryItemModel(
+          id: '',
+          section: _section,
+          subCategory: _subCategory,
+          title: _titleController.text.trim(),
+          description: _descController.text.trim(),
+          city: _city,
+          address: _addressController.text.trim(),
+          phone: phone,
+          whatsapp: whatsapp,
+          workingHours: _is24Hours ? '24/7' : _hoursController.text.trim(),
+          is24Hours: _is24Hours,
+          deliveryType: (_section == DirectorySection.cafe ||
+                  _section == DirectorySection.medicine)
+              ? _deliveryType
+              : 'none',
+          allowChat: _section == DirectorySection.emergency ? false : _allowChat,
+          twoGisUrl: _twoGisController.text.trim(),
+          instagramUrl: _instagramController.text.trim(),
+          tiktokUrl: _tiktokController.text.trim(),
+          photos: uploadedPhotos,
+          tags: tags,
+          menuItems: _section == DirectorySection.cafe ? finalMenu : const [],
+          status: widget.isAdminMode ? 'approved' : 'pending',
+          authorId: uid,
+          authorName: authorName,
+          isVerified: widget.isAdminMode,
+          createdAt: now,
+          updatedAt: now,
+        );
+        await DirectoryService.submitItem(item, isAdmin: widget.isAdminMode);
+      }
+
+      if (!mounted) return;
+      final String snackMsg;
+      if (widget.isAdminMode) {
+        snackMsg = TranslationService.t('dir_admin_saved', lang);
+      } else if (widget.existingItem != null) {
+        snackMsg = TranslationService.t('dir_edit_sent_success', lang);
+      } else {
+        snackMsg = TranslationService.t('dir_submit_success', lang);
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(snackMsg),
+          backgroundColor: const Color(0xFF10B981),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${TranslationService.t('dir_save_error', lang)}$e'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = Provider.of<AppConfigProvider>(context).language;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        surfaceTintColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded,
+              size: 20, color: Color(0xFF0F172A)),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          widget.existingItem != null
+              ? (widget.isAdminMode
+                  ? TranslationService.t('dir_edit_title', lang)
+                  : TranslationService.t('dir_edit_my_title', lang))
+              : (widget.isAdminMode
+                  ? TranslationService.t('dir_admin_add_title', lang)
+                  : TranslationService.t('dir_user_add_title', lang)),
+          style: GoogleFonts.inter(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: const Color(0xFF0F172A),
+          ),
+        ),
+      ),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+          children: [
+            if (!widget.isAdminMode)
+              Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFDBEAFE)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.verified_user_outlined,
+                        color: Color(0xFF2563EB), size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        widget.existingItem != null
+                            ? TranslationService.t(
+                                'dir_edit_moderation_banner', lang)
+                            : TranslationService.t('dir_moderation_banner', lang),
+                        style: GoogleFonts.inter(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF1E3A8A),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            _sectionLabel(TranslationService.t('dir_section_label', lang)),
+            const SizedBox(height: 8),
+            GridView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisExtent: 56,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+              ),
+              children: DirectorySection.values.map((sec) {
+                final selected = sec == _section;
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _section = sec;
+                      _subCategory = _defaultSubCategory(sec);
+                      if (sec != DirectorySection.emergency) {
+                        _isShortEmergencyNumber = false;
+                      }
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: sec.gradientColors),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: selected ? sec.accentColor : sec.borderColor,
+                        width: selected ? 2 : 1,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Image.asset(
+                          sec.assetPath,
+                          width: 30,
+                          height: 30,
+                          errorBuilder: (_, __, ___) =>
+                              Icon(sec.fallbackIcon, color: sec.accentColor),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            sec.flatTitle(lang),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFF0F172A),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 16),
+            _sectionLabel(TranslationService.t('dir_subcat_label', lang)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _section.subCategories
+                  .where((c) =>
+                      c != 'Все' && c != 'Своя доставка' && c != 'Доставка')
+                  .map((cat) {
+                final selected = _subCategory == cat;
+                return ChoiceChip(
+                  label: Text(TranslationService.translateDirectorySubCategory(cat, lang)),
+                  selected: selected,
+                  selectedColor: const Color(0xFF2563EB),
+                  backgroundColor: Colors.white,
+                  labelStyle: GoogleFonts.inter(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: selected ? Colors.white : const Color(0xFF334155),
+                  ),
+                  onSelected: (_) => setState(() => _subCategory = cat),
+                );
+              }).toList(),
+            ),
+            if (_section == DirectorySection.cafe ||
+                _section == DirectorySection.medicine) ...[
+              const SizedBox(height: 16),
+              _sectionLabel(TranslationService.t('dir_delivery_label', lang)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: const [
+                  ('none', 'dir_delivery_none', Icons.do_not_disturb_alt_rounded),
+                  ('own', 'dir_delivery_own', Icons.delivery_dining_rounded),
+                  ('courier', 'dir_delivery_courier', Icons.two_wheeler_rounded),
+                  ('free', 'dir_delivery_free', Icons.card_giftcard_rounded),
+                ].map((opt) {
+                  final code = opt.$1;
+                  final labelKey = opt.$2;
+                  final icon = opt.$3;
+                  final selected = _deliveryType == code;
+                  final activeColor = code == 'none'
+                      ? const Color(0xFF475569)
+                      : const Color(0xFF059669);
+                  return ChoiceChip(
+                    avatar: Icon(
+                      icon,
+                      size: 16,
+                      color: selected ? Colors.white : const Color(0xFF475569),
+                    ),
+                    label: Text(TranslationService.t(labelKey, lang)),
+                    selected: selected,
+                    selectedColor: activeColor,
+                    backgroundColor: Colors.white,
+                    labelStyle: GoogleFonts.inter(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: selected ? Colors.white : const Color(0xFF334155),
+                    ),
+                    onSelected: (_) => setState(() => _deliveryType = code),
+                  );
+                }).toList(),
+              ),
+            ],
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _titleController,
+              decoration: _inputDeco(
+                TranslationService.t('dir_title_label', lang),
+                _section == DirectorySection.cafe
+                    ? TranslationService.t('dir_title_hint_cafe', lang)
+                    : (_section == DirectorySection.medicine
+                        ? TranslationService.t('dir_title_hint_med', lang)
+                        : (_section == DirectorySection.emergency
+                            ? TranslationService.t('dir_title_hint_emerg', lang)
+                            : TranslationService.t('dir_title_hint_masters', lang))),
+              ),
+              validator: (v) => (v == null || v.trim().length < 2)
+                  ? TranslationService.t('dir_title_err', lang)
+                  : null,
+            ),
+            const SizedBox(height: 12),
+            // Город / Село
+            InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () {
+                LocationSelector.showLocationPicker(
+                  context,
+                  lang: lang,
+                  selectedLocation: _city,
+                  displayCities: [
+                    if (widget.isAdminMode) 'Все',
+                    ...KazakhstanLocations.getAllLocations(),
+                  ],
+                  itemLabelBuilder: (item) => item == 'Все'
+                      ? TranslationService.t('dir_all_district', lang)
+                      : item,
+                  onLocationSelected: (c) => setState(() => _city = c),
+                );
+              },
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.location_on_rounded,
+                        color: Color(0xFF2563EB), size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '${TranslationService.t('dir_city_field_prefix', lang)}$_city',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF0F172A),
+                        ),
+                      ),
+                    ),
+                    const Icon(Icons.keyboard_arrow_down_rounded),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _addressController,
+              decoration: _inputDeco(
+                TranslationService.t('dir_address_label', lang),
+                TranslationService.t('dir_address_hint', lang),
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_section == DirectorySection.emergency)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _isShortEmergencyNumber,
+                onChanged: (v) {
+                  setState(() {
+                    _isShortEmergencyNumber = v ?? false;
+                    _phoneController.clear();
+                    if (_isShortEmergencyNumber) _sameWhatsApp = false;
+                  });
+                },
+                title: Text(
+                  TranslationService.t('dir_short_emerg_cb', lang),
+                  style: GoogleFonts.inter(
+                      fontSize: 13.5, fontWeight: FontWeight.w600),
+                ),
+              ),
+            TextFormField(
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              inputFormatters: _isShortEmergencyNumber
+                  ? [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(6),
+                    ]
+                  : [
+                      _KzLeadingDigitStripper(),
+                      _phoneMask,
+                    ],
+              decoration: _isShortEmergencyNumber
+                  ? _inputDeco(
+                      TranslationService.t('dir_short_num_label', lang),
+                      TranslationService.t('dir_short_num_hint', lang),
+                    )
+                  : _kzPhoneDeco(TranslationService.t('dir_phone_call_label', lang)),
+              validator: (v) {
+                final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                if (_isShortEmergencyNumber) {
+                  return digits.length < 3
+                      ? TranslationService.t('dir_short_num_err', lang)
+                      : null;
+                }
+                return digits.length != 10
+                    ? TranslationService.t('dir_phone_10_err', lang)
+                    : null;
+              },
+            ),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _sameWhatsApp,
+              onChanged: (v) => setState(() => _sameWhatsApp = v ?? true),
+              title: Text(
+                TranslationService.t('dir_same_wa_cb', lang),
+                style: GoogleFonts.inter(
+                    fontSize: 13.5, fontWeight: FontWeight.w600),
+              ),
+            ),
+            if (!_sameWhatsApp) ...[
+              TextFormField(
+                controller: _whatsappController,
+                keyboardType: TextInputType.phone,
+                inputFormatters: [
+                  _KzLeadingDigitStripper(),
+                  _whatsappMask,
+                ],
+                decoration: _kzPhoneDeco(TranslationService.t('dir_wa_label', lang)),
+                validator: (v) {
+                  final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                  if (digits.isEmpty) return null;
+                  return digits.length != 10
+                      ? TranslationService.t('dir_phone_10_err', lang)
+                      : null;
+                },
+              ),
+              const SizedBox(height: 12),
+            ],
+            const SizedBox(height: 8),
+            _sectionLabel(TranslationService.t('dir_photos_label', lang)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                ..._existingPhotoUrls.asMap().entries.map((e) => _photoTile(
+                      image: Image.network(e.value, fit: BoxFit.cover),
+                      onRemove: () =>
+                          setState(() => _existingPhotoUrls.removeAt(e.key)),
+                    )),
+                ..._newPhotoFiles.asMap().entries.map((e) => _photoTile(
+                      image: Image.file(e.value, fit: BoxFit.cover),
+                      onRemove: () =>
+                          setState(() => _newPhotoFiles.removeAt(e.key)),
+                    )),
+                if (_existingPhotoUrls.length + _newPhotoFiles.length < _maxPhotos)
+                  GestureDetector(
+                    onTap: () => _pickCoverPhotos(lang),
+                    child: Container(
+                      width: 82,
+                      height: 82,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.add_a_photo_outlined,
+                              color: Color(0xFF2563EB)),
+                          const SizedBox(height: 4),
+                          Text(
+                            TranslationService.t('dir_photo_btn', lang),
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            if (_section == DirectorySection.cafe) ...[
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: _sectionLabel(
+                        '${TranslationService.t('dir_menu_header', lang)} (${_menuDrafts.length})'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => _openAddMenuDialog(lang),
+                    icon: const Icon(Icons.add_rounded),
+                    label: Text(TranslationService.t('dir_add_dish_btn', lang)),
+                  ),
+                ],
+              ),
+              if (_menuDrafts.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Text(
+                    TranslationService.t('dir_menu_empty_hint', lang),
+                    style: GoogleFonts.inter(
+                        fontSize: 12.5, color: const Color(0xFF64748B)),
+                  ),
+                )
+              else
+                ..._menuDrafts.asMap().entries.map((e) {
+                  final d = e.value;
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${d.item.name} • ${DirectoryActionHelpers.formatTenge(d.item.price)}',
+                                style: GoogleFonts.inter(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                '${TranslationService.translateDirectorySubCategory(d.item.category, lang)}${d.item.description.isNotEmpty ? ' • ${d.item.description}' : ''}',
+                                style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    color: const Color(0xFF64748B)),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline_rounded,
+                              color: Colors.redAccent),
+                          onPressed: () =>
+                              setState(() => _menuDrafts.removeAt(e.key)),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+            ],
+            const SizedBox(height: 18),
+            _buildOptionalCard(lang),
+            const SizedBox(height: 20),
+            SizedBox(
+              height: 52,
+              child: ElevatedButton(
+                onPressed: _submitting ? null : () => _submit(lang),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF2563EB),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: _submitting
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(
+                        widget.existingItem != null
+                            ? (widget.isAdminMode
+                                ? TranslationService.t('dir_save_changes', lang)
+                                : TranslationService.t(
+                                    'dir_save_and_moderate', lang))
+                            : (widget.isAdminMode
+                                ? TranslationService.t('dir_publish_now', lang)
+                                : TranslationService.t(
+                                    'dir_send_moderation', lang)),
+                        style: GoogleFonts.inter(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOptionalCard(String lang) {
+    final filledCount = _optionalFilledCount;
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: _showOptional
+              ? const Color(0xFFBFDBFE)
+              : const Color(0xFFE2E8F0),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => setState(() => _showOptional = !_showOptional),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.tune_rounded,
+                      size: 18,
+                      color: Color(0xFF2563EB),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          TranslationService.t(
+                              'dir_optional_section_title', lang),
+                          style: GoogleFonts.inter(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF0F172A),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          filledCount > 0
+                              ? '${TranslationService.t('dir_optional_filled_prefix', lang)}$filledCount'
+                              : TranslationService.t(
+                                  'dir_optional_section_sub', lang),
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            fontWeight: filledCount > 0
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: filledCount > 0
+                                ? const Color(0xFF059669)
+                                : const Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    _showOptional
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    color: const Color(0xFF64748B),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_showOptional)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _is24Hours,
+                    onChanged: (v) => setState(() => _is24Hours = v),
+                    title: Text(
+                      TranslationService.t('dir_is24_switch', lang),
+                      style: GoogleFonts.inter(
+                          fontSize: 13.5, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  if (!_is24Hours) ...[
+                    TextFormField(
+                      controller: _hoursController,
+                      onChanged: (_) => setState(() {}),
+                      decoration: _inputDeco(
+                        TranslationService.t('dir_hours_label', lang),
+                        '09:00 – 22:00',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  _sectionLabel(_featuresLabel(lang)),
+                  const SizedBox(height: 4),
+                  Text(
+                    TranslationService.t('dir_features_helper', lang),
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      color: const Color(0xFF64748B),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 7,
+                    runSpacing: 7,
+                    children: _section.presetTags.map((preset) {
+                      final selected = _hasTagSelected(preset, lang);
+                      return FilterChip(
+                        selected: selected,
+                        label: Text(
+                          TranslationService.translateDirectorySubCategory(
+                              preset, lang),
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: selected
+                                ? Colors.white
+                                : const Color(0xFF334155),
+                          ),
+                        ),
+                        selectedColor: const Color(0xFF2563EB),
+                        checkmarkColor: Colors.white,
+                        backgroundColor: Colors.white,
+                        side: BorderSide(
+                          color: selected
+                              ? const Color(0xFF2563EB)
+                              : const Color(0xFFCBD5E1),
+                        ),
+                        onSelected: (_) => _togglePresetTag(preset, lang),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _tagsController,
+                    onChanged: (_) => setState(() {}),
+                    decoration: _inputDeco(
+                      TranslationService.t('dir_tags_label', lang),
+                      _featuresHint(lang),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _descController,
+                    maxLines: 3,
+                    onChanged: (_) => setState(() {}),
+                    decoration: _inputDeco(
+                      TranslationService.t('dir_desc_label', lang),
+                      TranslationService.t('dir_desc_hint', lang),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _twoGisController,
+                    keyboardType: TextInputType.url,
+                    onChanged: (_) => setState(() {}),
+                    decoration: _inputDeco(
+                      TranslationService.t('dir_2gis_label', lang),
+                      'https://go.2gis.com/...',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _instagramController,
+                    keyboardType: TextInputType.url,
+                    onChanged: (_) => setState(() {}),
+                    decoration: _inputDeco(
+                      TranslationService.t('dir_instagram_label', lang),
+                      TranslationService.t('dir_instagram_hint', lang),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _tiktokController,
+                    keyboardType: TextInputType.url,
+                    onChanged: (_) => setState(() {}),
+                    decoration: _inputDeco(
+                      TranslationService.t('dir_tiktok_label', lang),
+                      TranslationService.t('dir_tiktok_hint', lang),
+                    ),
+                  ),
+                  if (_section != DirectorySection.emergency) ...[
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _allowChat,
+                      onChanged: (v) => setState(() => _allowChat = v),
+                      title: Text(
+                        TranslationService.t('dir_allow_chat_switch', lang),
+                        style: GoogleFonts.inter(
+                            fontSize: 13.5, fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        TranslationService.t('dir_allow_chat_sub', lang),
+                        style: GoogleFonts.inter(
+                          fontSize: 11.5,
+                          color: const Color(0xFF64748B),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionLabel(String text) => Text(
+        text,
+        style: GoogleFonts.inter(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w800,
+          color: const Color(0xFF0F172A),
+        ),
+      );
+
+  InputDecoration _inputDeco(String label, String hint) => InputDecoration(
+        labelText: label,
+        hintText: hint,
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        ),
+      );
+
+  InputDecoration _kzPhoneDeco(String label) => InputDecoration(
+        labelText: label,
+        hintText: '(700) 000-00-00',
+        prefixIcon: Padding(
+          padding: const EdgeInsets.only(left: 14, right: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.phone_outlined,
+                  color: Color(0xFF64748B), size: 19),
+              const SizedBox(width: 8),
+              Text(
+                '+7',
+                style: GoogleFonts.inter(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFF0F172A),
+                ),
+              ),
+            ],
+          ),
+        ),
+        prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        ),
+      );
+
+  Widget _photoTile({required Widget image, required VoidCallback onRemove}) {
+    return Stack(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox(width: 82, height: 82, child: image),
+        ),
+        Positioned(
+          top: 4,
+          right: 4,
+          child: GestureDetector(
+            onTap: onRemove,
+            child: Container(
+              padding: const EdgeInsets.all(3),
+              decoration: const BoxDecoration(
+                color: Colors.black54,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.close_rounded,
+                  size: 14, color: Colors.white),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _KzLeadingDigitStripper extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final oldDigits = oldValue.text.replaceAll(RegExp(r'\D'), '');
+    final newDigits = newValue.text.replaceAll(RegExp(r'\D'), '');
+
+    // Не даём начинать ввод с «8» — код +7 уже подставлен.
+    if (oldDigits.isEmpty && newDigits == '8') {
+      return oldValue;
+    }
+
+    // При вставке полного 11-значного номера (8707... или +7707...) убираем ведущую 8/7.
+    if (newDigits.length == 11 &&
+        (newDigits.startsWith('8') || newDigits.startsWith('7'))) {
+      final local10 = newDigits.substring(1);
+      return TextEditingValue(
+        text: local10,
+        selection: TextSelection.collapsed(offset: local10.length),
+      );
+    }
+    return newValue;
+  }
+}
+
+class _MenuDraft {
+  final DirectoryMenuItem item;
+  final File? localPhoto;
+
+  _MenuDraft({required this.item, this.localPhoto});
+}

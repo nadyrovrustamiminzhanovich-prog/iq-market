@@ -352,8 +352,9 @@ class _ChatListTileState extends State<_ChatListTile> {
           }
         }
 
+        final isDirectory = widget.adId.startsWith('dir_');
         final ad = AdModel(
-          id: widget.adId, title: widget.adTitle, description: '', price: 0.0, category: '',
+          id: widget.adId, title: widget.adTitle, description: '', price: 0.0, category: isDirectory ? 'Directory' : '',
           images: widget.adImage.isNotEmpty ? [widget.adImage] : [], userId: widget.sellerId, userName: displaySellerName,
           userEmail: '', timestamp: DateTime.now(), location: '',
         );
@@ -413,7 +414,12 @@ class _ChatListTileState extends State<_ChatListTile> {
                                     placeholder: (context, url) => Container(color: theme.colorScheme.surface),
                                     errorWidget: (context, url, error) => const Icon(Icons.error_outline_rounded),
                                   )
-                                : const Icon(Icons.person_outline_rounded, color: Colors.grey),
+                                : Icon(
+                                    isDirectory
+                                        ? Icons.storefront_rounded
+                                        : Icons.person_outline_rounded,
+                                    color: Colors.grey,
+                                  ),
                             ),
                           ),
                         ),

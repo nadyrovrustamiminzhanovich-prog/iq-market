@@ -75,6 +75,12 @@ exports.adPreview = adPreviewModule.adPreview;
 const newUserNotifyModule = require('./new_user_notify');
 exports.onNewUserRegistered = newUserNotifyModule.onNewUserRegistered;
 
+// Мгновенные Push + Telegram уведомления админам о новых объявлениях и карточках справочника
+const contentNotifyModule = require('./content_notify');
+exports.onNewAdCreated = contentNotifyModule.onNewAdCreated;
+exports.onNewDirectoryItemCreated = contentNotifyModule.onNewDirectoryItemCreated;
+exports.onDirectoryItemUpdated = contentNotifyModule.onDirectoryItemUpdated;
+
 
 // ─── FIRESTORE TRIGGER: new chat message → FCM push ──────────────────────────
 exports.onNewMessage = onDocumentCreated('chats/{chatId}/messages/{msgId}', async (event) => {

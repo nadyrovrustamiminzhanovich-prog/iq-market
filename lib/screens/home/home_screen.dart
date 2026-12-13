@@ -15,7 +15,9 @@ import 'package:iqmarket/services/notification_service.dart';
 import 'package:iqmarket/services/chat_service.dart';
 import 'package:iqmarket/services/user_service.dart';
 import 'package:iqmarket/data/kazakhstan_locations.dart';
-import 'package:iqmarket/widgets/home/taxi_card_home.dart';
+import 'package:iqmarket/widgets/home/useful_nearby_home.dart';
+import 'package:iqmarket/features/directory/presentation/screens/directory_list_screen.dart';
+import 'package:iqmarket/features/directory/presentation/screens/directory_submit_screen.dart';
 import 'package:iqmarket/widgets/home/categories_home.dart';
 import 'package:iqmarket/widgets/home/search_bar_home.dart';
 import 'package:iqmarket/widgets/post_ad/location_selector.dart';
@@ -28,8 +30,6 @@ import 'package:iqmarket/screens/notifications_screen.dart';
 import 'package:iqmarket/screens/post_ad_screen.dart';
 import 'package:iqmarket/screens/product_details_screen.dart';
 import 'package:iqmarket/screens/profile_screen.dart';
-import 'package:iqmarket/screens/taxi/taxi_service_screen.dart';
-import 'package:iqmarket/widgets/taxi/taxi_coming_soon_dialog.dart';
 import 'package:iqmarket/screens/admin/admin_panel_screen.dart';
 import 'package:iqmarket/theme/app_theme.dart';
 import 'package:iqmarket/screens/login_screen.dart';
@@ -710,7 +710,20 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
         ),
         slivers: [
           _buildAppBar(config),
-          SliverToBoxAdapter(child: TaxiCardHome(onTap: () => _navToTaxi(config))),
+          SliverToBoxAdapter(
+            child: UsefulNearbyHome(
+              onSectionTap: (section) => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => DirectoryListScreen(
+                    section: section,
+                    initialCity: config.city,
+                  ),
+                ),
+              ),
+              onAddTap: () => _openDirectorySubmit(config),
+            ),
+          ),
           SliverToBoxAdapter(child: CategoriesHome(
             selectedCategoryId: _selectedCategory,
             onCategorySelected: (cat) => setState(() {
@@ -720,7 +733,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
               _categoryTotalCount = 0;
               _pagingController.refresh();
             }),
-            onTaxiTap: () => _navToTaxi(config),
+            onTaxiTap: () {},
           )),
           SliverToBoxAdapter(child: _buildSubCategoryStrip(config)),
           SliverToBoxAdapter(child: _sectionHeader(TranslationService.t('new_ads', config.language))),
@@ -1165,19 +1178,24 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
     ),
   );
   
-  void _navToTaxi(AppConfigProvider config) {
-    if (_isAdmin) {
-      Navigator.push(
+  Future<void> _openDirectorySubmit(AppConfigProvider config) async {
+    if (UserService.currentUid == null) {
+      await AuthGateBottomSheet.show(
         context,
-        MaterialPageRoute(builder: (_) => TaxiServiceScreen(lang: config.language)),
+        message: TranslationService.t('dir_auth_required', config.language),
       );
-    } else {
-      _showTaxiComingSoonDialog(config.language);
+      return;
     }
-  }
-
-  void _showTaxiComingSoonDialog(String lang) {
-    TaxiComingSoonDialog.show(context, lang: lang);
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DirectorySubmitScreen(
+          initialCity: config.city,
+          isAdminMode: _isAdmin,
+        ),
+      ),
+    );
   }
   void _showDetails(AdModel ad) {
     final lang = Provider.of<AppConfigProvider>(context, listen: false).language;

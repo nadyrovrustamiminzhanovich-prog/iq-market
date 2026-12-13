@@ -6,6 +6,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:iqmarket/features/directory/data/directory_service.dart';
+import 'package:iqmarket/features/directory/presentation/screens/directory_detail_screen.dart';
 import 'package:iqmarket/models/ad_model.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/ad_service.dart';
@@ -273,6 +275,8 @@ class ChatAdInfoBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lang = Provider.of<AppConfigProvider>(context).language;
+    final bool isDirectory =
+        ad.id.startsWith('dir_') || ad.category == 'Directory';
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -292,14 +296,28 @@ class ChatAdInfoBar extends StatelessWidget {
               tag: 'chat_ad-image-${ad.id}',
               child: ad.images.isNotEmpty 
                 ? CachedNetworkImage(imageUrl: ad.images.isNotEmpty ? ad.images.first : '', fit: BoxFit.cover, memCacheWidth: 100, errorWidget: (context, url, error) => const Icon(Icons.image, color: Color(0xFF94A3B8)))
-                : const Icon(Icons.shopping_bag_outlined, color: Color(0xFF94A3B8), size: 20),
+                : Icon(
+                    isDirectory
+                        ? Icons.storefront_rounded
+                        : Icons.shopping_bag_outlined,
+                    color: const Color(0xFF94A3B8),
+                    size: 20,
+                  ),
             ),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(ad.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F172A))),
-          Text('${ad.price.toInt()} ₸', style: const TextStyle(color: Color(0xFF2563EB), fontWeight: FontWeight.w900, fontSize: 12)),
+          Text(
+            isDirectory
+                ? TranslationService.t('dir_chat_badge', lang)
+                : '${ad.price.toInt()} ₸',
+            style: const TextStyle(
+                color: Color(0xFF2563EB),
+                fontWeight: FontWeight.w900,
+                fontSize: 12),
+          ),
         ])),
         if (ad.category == 'Taxi') ...[
           StreamBuilder<QuerySnapshot>(
@@ -373,6 +391,39 @@ class ChatAdInfoBar extends StatelessWidget {
         ],
         ElevatedButton(
           onPressed: () async {
+            if (isDirectory) {
+              try {
+                final dirId =
+                    ad.id.startsWith('dir_') ? ad.id.substring(4) : ad.id;
+                final item = await DirectoryService.getItemById(dirId);
+                if (!context.mounted) return;
+                if (item == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                          TranslationService.t('dir_item_not_found', lang)),
+                    ),
+                  );
+                  return;
+                }
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => DirectoryDetailScreen(item: item),
+                  ),
+                );
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                          TranslationService.t('dir_item_not_found', lang)),
+                    ),
+                  );
+                }
+              }
+              return;
+            }
             // ad здесь — облегчённая заглушка из списка чатов (только id/title/image,
             // price всегда 0.0), иначе экран объявления показывал "Бесплатно" вместо
             // реальной цены. Подгружаем настоящее объявление по id перед показом.

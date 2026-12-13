@@ -1,0 +1,419 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_core_platform_interface/test.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:iqmarket/features/directory/data/models/directory_models.dart';
+import 'package:iqmarket/features/directory/presentation/screens/directory_detail_screen.dart';
+import 'package:iqmarket/features/directory/presentation/screens/directory_list_screen.dart';
+import 'package:iqmarket/features/directory/presentation/screens/directory_submit_screen.dart';
+import 'package:iqmarket/providers/app_config_provider.dart';
+import 'package:iqmarket/services/storage_service.dart';
+import 'package:iqmarket/widgets/home/useful_nearby_home.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({'app_lang': 'Русский'});
+    setupFirebaseCoreMocks();
+    await Firebase.initializeApp();
+    await StorageService.init();
+  });
+
+  group('DirectoryItemModel', () {
+    test('JSON roundtrip preserves menuItems, rating, and status', () {
+      final now = DateTime(2026, 12, 13, 12, 0);
+      final original = DirectoryItemModel(
+        id: 'cafe_1',
+        section: DirectorySection.cafe,
+        subCategory: 'Кафе',
+        title: 'Кафе «Восток»',
+        description: 'Уйгурская и восточная кухня',
+        city: 'Чунджа',
+        address: 'ул. Аль-Фараби, 42',
+        phone: '+7 777 111 22 33',
+        whatsapp: '+7 777 111 22 33',
+        workingHours: '09:00 – 23:00',
+        tags: const ['Халяль', 'Доставка'],
+        menuItems: const [
+          DirectoryMenuItem(
+            id: 'm1',
+            name: 'Гуйру лагман',
+            category: 'Горячее',
+            price: 1600,
+            description: '400 г • домашняя лапша',
+          ),
+        ],
+        status: 'approved',
+        authorId: 'u1',
+        authorName: 'Рустам',
+        isVerified: true,
+        ratingAvg: 4.8,
+        reviewsCount: 15,
+        ratingSum: 72,
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      final restored = DirectoryItemModel.fromJsonMap(original.toJsonMap());
+      expect(restored.id, 'cafe_1');
+      expect(restored.section, DirectorySection.cafe);
+      expect(restored.title, 'Кафе «Восток»');
+      expect(restored.menuItems.length, 1);
+      expect(restored.menuItems.first.name, 'Гуйру лагман');
+      expect(restored.menuItems.first.price, 1600);
+      expect(restored.ratingAvg, 4.8);
+      expect(restored.reviewsCount, 15);
+      expect(restored.status, 'approved');
+      expect(restored.isVerified, isTrue);
+    });
+  });
+
+  group('UsefulNearbyHome widget', () {
+    testWidgets('renders all 4 section cards without overflow on 360px width',
+        (tester) async {
+      DirectorySection? tappedSection;
+      bool addTapped = false;
+
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => AppConfigProvider(useFirebase: false),
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: UsefulNearbyHome(
+                  onSectionTap: (s) => tappedSection = s,
+                  onAddTap: () => addTapped = true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Полезное рядом'), findsOneWidget);
+      expect(find.text('Добавить'), findsOneWidget);
+      expect(find.textContaining('Кафе'), findsOneWidget);
+      expect(find.text('Медицина'), findsOneWidget);
+      expect(find.textContaining('Мастера'), findsOneWidget);
+      expect(find.textContaining('Важные'), findsOneWidget);
+
+      await tester.tap(find.text('Медицина'));
+      expect(tappedSection, DirectorySection.medicine);
+
+      await tester.tap(find.text('Добавить'));
+      expect(addTapped, isTrue);
+    });
+  });
+
+  group('DirectoryListScreen and DirectoryDetailScreen', () {
+    testWidgets('DirectoryListScreen displays medicine items and filters',
+        (tester) async {
+      final now = DateTime(2026, 12, 13);
+      final items = [
+        DirectoryItemModel(
+          id: 'med_1',
+          section: DirectorySection.medicine,
+          subCategory: 'Аптека 24/7',
+          title: 'Аптека «Шипа»',
+          city: 'Чунджа',
+          address: 'ул. Искандерова, 15',
+          phone: '+7 777 000 11 22',
+          whatsapp: '+7 777 000 11 22',
+          is24Hours: true,
+          status: 'approved',
+          authorId: 'u1',
+          isVerified: true,
+          ratingAvg: 4.9,
+          reviewsCount: 18,
+          ratingSum: 88,
+          createdAt: now,
+          updatedAt: now,
+        ),
+        DirectoryItemModel(
+          id: 'med_2',
+          section: DirectorySection.medicine,
+          subCategory: 'УЗИ и анализы',
+          title: 'Медцентр «Денсаулық»',
+          city: 'Чунджа',
+          address: 'ул. Абая, 8',
+          phone: '+7 777 222 33 44',
+          workingHours: '08:00 – 19:00',
+          tags: const ['УЗИ', 'Анализы', 'Терапевт'],
+          status: 'approved',
+          authorId: 'u2',
+          ratingAvg: 4.7,
+          reviewsCount: 29,
+          ratingSum: 136,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ];
+
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => AppConfigProvider(useFirebase: false),
+          child: MaterialApp(
+            home: DirectoryListScreen(
+              section: DirectorySection.medicine,
+              initialCity: 'Чунджа',
+              initialItems: items,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Аптека «Шипа»'), findsOneWidget);
+      expect(find.text('Медцентр «Денсаулық»'), findsOneWidget);
+
+      await tester.tap(find.text('Аптека 24/7'));
+      await tester.pumpAndSettle();
+      expect(find.text('Аптека «Шипа»'), findsOneWidget);
+      expect(find.text('Медцентр «Денсаулық»'), findsNothing);
+    });
+
+    testWidgets('DirectoryDetailScreen renders cafe menu and tabs cleanly',
+        (tester) async {
+      final now = DateTime(2026, 12, 13);
+      final cafe = DirectoryItemModel(
+        id: 'cafe_1',
+        section: DirectorySection.cafe,
+        subCategory: 'Кафе',
+        title: 'Кафе «Восток»',
+        description: 'Домашний лагман и шашлык на углях',
+        city: 'Чунджа',
+        address: 'ул. Аль-Фараби, 42',
+        phone: '+7 777 111 22 33',
+        whatsapp: '+7 777 111 22 33',
+        workingHours: '09:00 – 23:00',
+        menuItems: const [
+          DirectoryMenuItem(
+            id: '1',
+            name: 'Гуйру лагман',
+            category: 'Горячее',
+            price: 1600,
+            description: '400 г • домашняя лапша',
+          ),
+          DirectoryMenuItem(
+            id: '2',
+            name: 'Шашлык из баранины',
+            category: 'Шашлык',
+            price: 1400,
+            description: '1 палочка • с луком',
+          ),
+        ],
+        status: 'approved',
+        authorId: 'u1',
+        isVerified: true,
+        ratingAvg: 4.8,
+        reviewsCount: 2,
+        ratingSum: 10,
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => AppConfigProvider(useFirebase: false),
+          child: MaterialApp(
+            home: DirectoryDetailScreen(
+              item: cafe,
+              initialReviews: [
+                DirectoryReviewModel(
+                  id: 'r1',
+                  itemId: 'cafe_1',
+                  userId: 'u2',
+                  userName: 'Дильмурат',
+                  rating: 5,
+                  comment: 'Очень вкусный лагман!',
+                  createdAt: now,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Кафе «Восток»'), findsOneWidget);
+      expect(find.text('Гуйру лагман'), findsOneWidget);
+      expect(find.text('1 600 ₸'), findsOneWidget);
+      expect(find.text('Шашлык из баранины'), findsOneWidget);
+    });
+
+    testWidgets('DirectorySubmitScreen shows +7 prefix, masks digits, blocks leading 8',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => AppConfigProvider(useFirebase: false),
+          child: const MaterialApp(
+            home: DirectorySubmitScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final phoneField =
+          find.widgetWithText(TextFormField, 'Телефон для звонка *');
+      await tester.scrollUntilVisible(
+        phoneField,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('+7'), findsOneWidget);
+
+      await tester.ensureVisible(phoneField);
+      await tester.enterText(phoneField, '8');
+      await tester.pump();
+      expect(find.text('8'), findsNothing);
+
+      await tester.enterText(phoneField, '87071234567');
+      await tester.pump();
+      expect(find.text('(707) 123-45-67'), findsOneWidget);
+    });
+  });
+
+  group('Responsive & TextScaler 1.10x stress tests (320px width, RU/KZ/UG)', () {
+    Widget wrapScaled(Widget child, AppConfigProvider config) {
+      return ChangeNotifierProvider.value(
+        value: config,
+        child: MaterialApp(
+          builder: (context, c) => MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.10),
+            ),
+            child: c!,
+          ),
+          home: child,
+        ),
+      );
+    }
+
+    testWidgets('UsefulNearbyHome fits 320px width with 1.10x font across RU/KZ/UG',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final config = AppConfigProvider(useFirebase: false);
+      for (final lang in const ['Русский', 'Қазақша', 'Уйғурчә']) {
+        config.setLanguage(lang);
+        await tester.pumpWidget(
+          wrapScaled(
+            Scaffold(
+              body: SingleChildScrollView(
+                child: UsefulNearbyHome(
+                  onSectionTap: (_) {},
+                  onAddTap: () {},
+                ),
+              ),
+            ),
+            config,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull,
+            reason: 'Overflow on UsefulNearbyHome for $lang');
+      }
+    });
+
+    testWidgets('DirectoryList, Detail & Submit fit 320px width with 1.10x font',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final config = AppConfigProvider(useFirebase: false);
+      final now = DateTime(2026, 12, 13);
+      final cafe = DirectoryItemModel(
+        id: 'cafe_stress',
+        section: DirectorySection.cafe,
+        subCategory: 'Шашлык',
+        title: 'Кафе «Восток» Чунджа',
+        city: 'Чунджа',
+        address: 'ул. Аль-Фараби, 42',
+        phone: '+7 (707) 123-45-67',
+        whatsapp: '+7 (707) 123-45-67',
+        workingHours: '09:00 – 23:00',
+        deliveryType: 'own',
+        allowChat: true,
+        tags: const ['Халяль', 'Кабинки', 'Kaspi QR'],
+        menuItems: const [
+          DirectoryMenuItem(
+            id: 'm1',
+            name: 'Гуйру лагман',
+            category: 'Горячее',
+            price: 1600,
+          ),
+        ],
+        status: 'approved',
+        authorId: 'owner_1',
+        isVerified: true,
+        ratingAvg: 4.9,
+        reviewsCount: 10,
+        ratingSum: 49,
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      final origOnErr = FlutterError.onError;
+      final captured = <String>[];
+      FlutterError.onError = (details) {
+        captured.add(details.toString());
+        origOnErr?.call(details);
+      };
+      await tester.pumpWidget(
+        wrapScaled(
+          DirectoryListScreen(
+            section: DirectorySection.cafe,
+            initialCity: 'Чунджа',
+            initialItems: [cafe],
+          ),
+          config,
+        ),
+      );
+      await tester.pumpAndSettle();
+      FlutterError.onError = origOnErr;
+      final listErr = tester.takeException();
+      expect(listErr, isNull,
+          reason: 'Overflow on DirectoryListScreen: ${captured.join('\n')}');
+
+      await tester.pumpWidget(
+        wrapScaled(
+          DirectoryDetailScreen(
+            item: cafe,
+            initialReviews: const [],
+          ),
+          config,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull,
+          reason: 'Overflow on DirectoryDetailScreen');
+
+      await tester.pumpWidget(
+        wrapScaled(const DirectorySubmitScreen(), config),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull,
+          reason: 'Overflow on DirectorySubmitScreen');
+    });
+  });
+}

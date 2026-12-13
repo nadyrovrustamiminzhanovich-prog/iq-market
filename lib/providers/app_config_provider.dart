@@ -9,9 +9,12 @@ class AppConfigProvider with ChangeNotifier {
   String _language = StorageService.getString('app_lang') ?? 'Русский';
   String _city = StorageService.getString('user_location') ?? 'Все';
   Set<String> _favoriteIds = Set<String>.from(StorageService.getStringList('favorites') ?? []);
+  Set<String> _favoriteDirectoryIds =
+      Set<String>.from(StorageService.getStringList('favorite_directory') ?? []);
   Set<String> _blockedUserIds = Set<String>.from(StorageService.getStringList('blockedUserIds') ?? []);
   String? _lastLoadedUid;
   int _favoritesEpoch = 0;
+  int _dirFavoritesEpoch = 0;
   Locale _locale = const Locale('ru', 'RU');
   final bool _useFirebase;
   FirebaseFirestore get _db => FirebaseFirestore.instance;
@@ -50,6 +53,11 @@ class AppConfigProvider with ChangeNotifier {
     return _favoriteIds;
   }
 
+  Set<String> get favoriteDirectoryIds {
+    _scheduleCheckIfUidChanged();
+    return _favoriteDirectoryIds;
+  }
+
   Set<String> get blockedUserIds {
     _scheduleCheckIfUidChanged();
     return _blockedUserIds;
@@ -64,8 +72,12 @@ class AppConfigProvider with ChangeNotifier {
     if (uid != null) {
       _blockedUserIds = Set<String>.from(StorageService.getStringList('blockedUserIds_$uid') ?? []);
       _favoriteIds = Set<String>.from(StorageService.getStringList('favorites_$uid') ?? []);
+      _favoriteDirectoryIds =
+          Set<String>.from(StorageService.getStringList('favorite_directory_$uid') ?? []);
     } else {
       _favoriteIds = Set<String>.from(StorageService.getStringList('favorites') ?? []);
+      _favoriteDirectoryIds =
+          Set<String>.from(StorageService.getStringList('favorite_directory') ?? []);
       _blockedUserIds = Set<String>.from(StorageService.getStringList('blockedUserIds') ?? []);
     }
   }
@@ -128,6 +140,7 @@ class AppConfigProvider with ChangeNotifier {
     final uid = UserService.currentUid;
     if (uid == null) return;
     final startEpoch = _favoritesEpoch;
+    final startDirEpoch = _dirFavoritesEpoch;
     final startUid = uid;
 
     try {
@@ -143,6 +156,15 @@ class AppConfigProvider with ChangeNotifier {
             _favoritesEpoch == startEpoch) {
           _favoriteIds.addAll(firestoreFavorites.map((e) => e.toString()));
           StorageService.setStringList('favorites_$uid', _favoriteIds.toList());
+        }
+
+        final List<dynamic>? firestoreDirFavorites = data['favoriteDirectoryIds'];
+        if (firestoreDirFavorites != null &&
+            UserService.currentUid == startUid &&
+            _dirFavoritesEpoch == startDirEpoch) {
+          _favoriteDirectoryIds.addAll(firestoreDirFavorites.map((e) => e.toString()));
+          StorageService.setStringList(
+              'favorite_directory_$uid', _favoriteDirectoryIds.toList());
         }
 
         // Sync blocked users
@@ -323,5 +345,99 @@ class AppConfigProvider with ChangeNotifier {
   bool isFavorite(String id) {
     _scheduleCheckIfUidChanged();
     return _favoriteIds.contains(id);
+  }
+
+  bool isDirectoryFavorite(String id) {
+    _scheduleCheckIfUidChanged();
+    return _favoriteDirectoryIds.contains(id);
+  }
+
+  void _saveDirectoryFavoritesLocally(String? uid) {
+    if (uid != null) {
+      StorageService.setStringList(
+          'favorite_directory_$uid', _favoriteDirectoryIds.toList());
+    } else {
+      StorageService.setStringList(
+          'favorite_directory', _favoriteDirectoryIds.toList());
+    }
+  }
+
+  Future<void> toggleDirectoryFavorite(String id) async {
+    if (id.trim().isEmpty) return;
+    _syncLocalForCurrentUid();
+    final bool added = !_favoriteDirectoryIds.contains(id);
+    if (added) {
+      _favoriteDirectoryIds.add(id);
+    } else {
+      _favoriteDirectoryIds.remove(id);
+    }
+    _dirFavoritesEpoch++;
+
+    final uid = UserService.currentUid;
+    _saveDirectoryFavoritesLocally(uid);
+    notifyListeners();
+
+    if (uid != null && _useFirebase) {
+      try {
+        await _db.collection('users').doc(uid).update({
+          'favoriteDirectoryIds':
+              added ? FieldValue.arrayUnion([id]) : FieldValue.arrayRemove([id]),
+        });
+      } on FirebaseException catch (e) {
+        if (e.code == 'not-found') {
+          try {
+            await _db.collection('users').doc(uid).set({
+              'favoriteDirectoryIds': _favoriteDirectoryIds.toList(),
+            }, SetOptions(merge: true));
+          } catch (innerErr) {
+            debugPrint(
+                'Error syncing directory favorites fallback set: $innerErr');
+          }
+        } else {
+          debugPrint('Error syncing directory favorites to Firestore: $e');
+        }
+      } catch (e) {
+        debugPrint('Error syncing directory favorites to Firestore: $e');
+      }
+    }
+  }
+
+  Future<void> removeDirectoryFavorites(Iterable<String> ids) async {
+    _syncLocalForCurrentUid();
+    final removedList = <String>[];
+    for (final id in ids) {
+      if (_favoriteDirectoryIds.remove(id)) {
+        removedList.add(id);
+      }
+    }
+    if (removedList.isEmpty) return;
+
+    _dirFavoritesEpoch++;
+    final uid = UserService.currentUid;
+    _saveDirectoryFavoritesLocally(uid);
+    notifyListeners();
+
+    if (uid != null && _useFirebase) {
+      try {
+        await _db.collection('users').doc(uid).update({
+          'favoriteDirectoryIds': FieldValue.arrayRemove(removedList),
+        });
+      } on FirebaseException catch (e) {
+        if (e.code == 'not-found') {
+          try {
+            await _db.collection('users').doc(uid).set({
+              'favoriteDirectoryIds': _favoriteDirectoryIds.toList(),
+            }, SetOptions(merge: true));
+          } catch (innerErr) {
+            debugPrint(
+                'Error removing directory favorites fallback set: $innerErr');
+          }
+        } else {
+          debugPrint('Error removing directory favorites: $e');
+        }
+      } catch (e) {
+        debugPrint('Error removing directory favorites: $e');
+      }
+    }
   }
 }

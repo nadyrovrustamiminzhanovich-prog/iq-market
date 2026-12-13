@@ -98,6 +98,13 @@ service firebase.storage {
                    && (request.resource == null || (request.resource.size < 10 * 1024 * 1024 && request.resource.contentType.matches('image/.*')));
     }
 
+    // Фото для Справочника города (directory/{uid}/...)
+    match /directory/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() && (request.auth.uid == userId || isAdmin())
+                   && (request.resource == null || (request.resource.size <= 5 * 1024 * 1024 && request.resource.contentType.matches('image/.*')));
+    }
+
     // Резервное правило для остальных загрузок
     match /{allPaths=**} {
       allow read: if false;

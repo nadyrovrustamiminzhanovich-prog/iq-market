@@ -23,6 +23,8 @@ import 'package:iqmarket/screens/admin/admin_reports_screen.dart';
 import 'package:iqmarket/screens/admin/admin_dashboard_screen.dart';
 import 'package:iqmarket/screens/admin/admin_taxi_screen.dart';
 import 'package:iqmarket/screens/admin/admin_app_version_screen.dart';
+import 'package:iqmarket/screens/admin/admin_directory_screen.dart';
+import 'package:iqmarket/features/directory/data/directory_service.dart';
 import 'package:iqmarket/services/ad_service.dart';
 
 class AdminPanelScreen extends StatefulWidget {
@@ -37,8 +39,11 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   StreamSubscription? _reportsSub;
   StreamSubscription? _adsSub;
   StreamSubscription? _usersSub;
+  StreamSubscription? _directorySub;
+  StreamSubscription? _latestAdsSub;
 
   int _pendingAdsCount = 0;
+  int _pendingDirectoryCount = 0;
   int _reportsCount = 0;
 
   // Cached aggregate ad counts (loaded in initState / refresh)
@@ -59,6 +64,9 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   bool _isInitialReports = true;
   bool _isInitialAds = true;
   bool _isInitialUsers = true;
+  bool _isInitialDirectory = true;
+  bool _isInitialLatestAd = true;
+  String? _lastSeenAdId;
 
   // Banner notification state
   String? _bannerTitle;
@@ -99,6 +107,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     _reportsSub?.cancel();
     _adsSub?.cancel();
     _usersSub?.cancel();
+    _directorySub?.cancel();
+    _latestAdsSub?.cancel();
     _audioPlayer.dispose();
     _bannerTimer?.cancel();
     super.dispose();
@@ -124,6 +134,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       safeCount(adsRef.where('active', isEqualTo: true).where('status', isEqualTo: 'active').count()),
       safeCount(adsRef.where('timestamp', isGreaterThanOrEqualTo: Timestamp.fromDate(todayStart)).count()),
       safeCount(adsRef.where('status', isEqualTo: 'rejected').count()),
+      DirectoryService.getPendingCount(),
     ]);
 
     if (mounted) {
@@ -132,6 +143,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
         _activeAdsCount = results[1];
         _adsTodayCount = results[2];
         _rejectedAdsCount = results[3];
+        _pendingDirectoryCount = results[4];
       });
     }
   }
@@ -400,6 +412,90 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
         _recentUsers = topRecent;
       });
     });
+
+    // 4. Listen to Pending Directory Submissions
+    _directorySub = FirebaseFirestore.instance
+        .collection('directory_items')
+        .where('status', isEqualTo: 'pending')
+        .snapshots()
+        .listen((snapshot) {
+      if (!mounted) return;
+      final count = snapshot.docs.length;
+
+      if (_isInitialDirectory) {
+        setState(() {
+          _pendingDirectoryCount = count;
+          _isInitialDirectory = false;
+        });
+        return;
+      }
+
+      for (final change in snapshot.docChanges) {
+        if (change.type == DocumentChangeType.added) {
+          final data = change.doc.data();
+          final title = (data?['title'] ?? 'Новая карточка').toString();
+          final sub = (data?['subCategory'] ?? '').toString();
+          _showNotificationBanner(
+            title: '📒 Новая заявка в Справочник!',
+            body: sub.isNotEmpty ? '$title ($sub)' : title,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (c) => const AdminDirectoryScreen()),
+              ).then((_) => _refreshAdminData());
+            },
+          );
+        }
+      }
+
+      setState(() {
+        _pendingDirectoryCount = count;
+      });
+    });
+
+    // 5. Listen to Newly Published Active Ads
+    _latestAdsSub = FirebaseFirestore.instance
+        .collection('ads')
+        .orderBy('timestamp', descending: true)
+        .limit(1)
+        .snapshots()
+        .listen((snapshot) {
+      if (!mounted) return;
+
+      if (_isInitialLatestAd) {
+        _lastSeenAdId =
+            snapshot.docs.isNotEmpty ? snapshot.docs.first.id : null;
+        _isInitialLatestAd = false;
+        return;
+      }
+
+      if (snapshot.docs.isEmpty) return;
+      final latestDoc = snapshot.docs.first;
+      if (latestDoc.id == _lastSeenAdId) return;
+      _lastSeenAdId = latestDoc.id;
+
+      _loadAggregateCounts();
+
+      final data = latestDoc.data();
+      if (data['status'] == 'pending') return; // уже оповещено через _adsSub
+
+      final title = (data['title'] ?? 'Новое объявление').toString();
+      final priceNum = (data['price'] is num) ? (data['price'] as num).toInt() : 0;
+      final body = priceNum > 0 ? '$title • $priceNum ₸' : title;
+
+      _showNotificationBanner(
+        title: '🆕 Новое объявление!',
+        body: body,
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (c) => const AdminAdsScreen(initialTabIndex: 0),
+            ),
+          ).then((_) => _refreshAdminData());
+        },
+      );
+    });
   }
 
   @override
@@ -650,6 +746,15 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                         Colors.red,
                         () => Navigator.push(context, MaterialPageRoute(builder: (c) => const AdminReportsScreen())).then((_) => _refreshAdminData()),
                         badgeCount: _reportsCount,
+                      ),
+                      _buildToolCard(
+                        context,
+                        'Справочник',
+                        'Кафе, медицина, СТО',
+                        PhosphorIcons.storefront(),
+                        const Color(0xFF10B981),
+                        () => Navigator.push(context, MaterialPageRoute(builder: (c) => const AdminDirectoryScreen())).then((_) => _refreshAdminData()),
+                        badgeCount: _pendingDirectoryCount,
                       ),
                       _buildToolCard(
                         context,

@@ -9,6 +9,8 @@ import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/screens/product_details_screen.dart';
 import 'package:iqmarket/services/ad_service.dart';
 import 'package:iqmarket/services/user_service.dart';
+import 'package:iqmarket/features/directory/data/directory_service.dart';
+import 'package:iqmarket/features/directory/presentation/screens/directory_submit_screen.dart';
 import 'package:iqmarket/screens/admin/admin_user_card_screen.dart';
 
 class AdminReportsScreen extends StatefulWidget {
@@ -352,7 +354,39 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                               child: ElevatedButton.icon(
                                 onPressed: () async {
                                   final rootNav = Navigator.of(context);
+                                  final bool isDirReport =
+                                      adId is String && adId.startsWith('dir_');
                                   try {
+                                    if (isDirReport) {
+                                      final dirId = adId.substring(4);
+                                      final item =
+                                          await DirectoryService.getItemById(
+                                              dirId);
+                                      rootNav.pop();
+                                      if (item != null &&
+                                          rootNav.context.mounted) {
+                                        Navigator.push(
+                                          rootNav.context,
+                                          MaterialPageRoute(
+                                            builder: (c) =>
+                                                DirectorySubmitScreen(
+                                              initialSection: item.section,
+                                              initialCity: item.city,
+                                              existingItem: item,
+                                              isAdminMode: true,
+                                            ),
+                                          ),
+                                        );
+                                      } else if (rootNav.context.mounted) {
+                                        ScaffoldMessenger.of(rootNav.context)
+                                            .showSnackBar(
+                                          const SnackBar(
+                                              content: Text(
+                                                  'Карточка справочника не найдена или удалена.')),
+                                        );
+                                      }
+                                      return;
+                                    }
                                     final ad = await AdService.getAdById(adId);
                                     rootNav.pop(); // close bottom sheet
                                     if (ad != null && rootNav.context.mounted) {
@@ -370,13 +404,15 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                                     rootNav.pop();
                                     if (rootNav.context.mounted) {
                                       ScaffoldMessenger.of(rootNav.context).showSnackBar(
-                                        SnackBar(content: Text('Ошибка открытия объявления: $e')),
+                                        SnackBar(content: Text('Ошибка открытия: $e')),
                                       );
                                     }
                                   }
                                 },
                                 icon: const Icon(Icons.remove_red_eye_outlined, size: 16),
-                                label: const Text('Смотреть объявление'),
+                                label: Text((adId is String && adId.startsWith('dir_'))
+                                    ? 'Редактировать карточку'
+                                    : 'Смотреть объявление'),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: const Color(0xFFEBF3FF),
                                   foregroundColor: const Color(0xFF1A73E8),
@@ -491,7 +527,9 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                       child: ElevatedButton.icon(
                         onPressed: () => _confirmDeleteAd(context, adId, doc.id),
                         icon: const Icon(Icons.delete_forever_rounded, color: Colors.white),
-                        label: const Text('Удалить объявление нарушителя'),
+                        label: Text((adId is String && adId.startsWith('dir_'))
+                            ? 'Удалить карточку справочника'
+                            : 'Удалить объявление нарушителя'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.red,
                           foregroundColor: Colors.white,
@@ -558,11 +596,14 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   }
 
   void _confirmDeleteAd(BuildContext context, String adId, String reportId) {
+    final bool isDir = adId.startsWith('dir_');
     showDialog(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Удалить объявление?'),
-        content: const Text('Вы действительно хотите навсегда удалить это объявление и эту жалобу? Данное действие необратимо.'),
+        title: Text(isDir ? 'Удалить карточку?' : 'Удалить объявление?'),
+        content: Text(isDir
+            ? 'Вы действительно хотите удалить эту карточку справочника и жалобу?'
+            : 'Вы действительно хотите навсегда удалить это объявление и эту жалобу? Данное действие необратимо.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c),
@@ -575,15 +616,26 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
               
               // Show progress
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Удаление объявления...'), duration: Duration(seconds: 1)),
+                SnackBar(
+                    content: Text(isDir
+                        ? 'Удаление карточки...'
+                        : 'Удаление объявления...'),
+                    duration: const Duration(seconds: 1)),
               );
 
               try {
-                await AdService.deleteAd(adId);
+                if (isDir) {
+                  await DirectoryService.deleteItem(adId.substring(4));
+                } else {
+                  await AdService.deleteAd(adId);
+                }
                 await FirebaseFirestore.instance.collection('reports').doc(reportId).delete();
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Объявление и жалоба успешно удалены! 🗑️')),
+                    SnackBar(
+                        content: Text(isDir
+                            ? 'Карточка и жалоба успешно удалены! 🗑️'
+                            : 'Объявление и жалоба успешно удалены! 🗑️')),
                   );
                 }
               } catch (e) {
