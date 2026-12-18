@@ -7,10 +7,12 @@ import 'package:iqmarket/features/directory/presentation/screens/directory_detai
 import 'package:iqmarket/features/directory/presentation/screens/directory_submit_screen.dart';
 import 'package:iqmarket/features/directory/presentation/screens/my_directory_submissions_screen.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_action_helpers.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_photo_viewer.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/storage_service.dart';
 import 'package:iqmarket/services/translation_service.dart';
 import 'package:iqmarket/services/user_service.dart';
+import 'package:iqmarket/theme/app_colors.dart';
 import 'package:iqmarket/utils/fuzzy_matcher.dart';
 import 'package:iqmarket/utils/search_normalizer.dart';
 import 'package:iqmarket/widgets/auth_gate_bottom_sheet.dart';
@@ -136,18 +138,18 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
         if (_selectedSubCategory == 'Аптека 24/7') {
           final is24 = item.is24Hours || item.subCategory == 'Аптека 24/7';
           if (!is24) return false;
-        } else if (_selectedSubCategory == 'Своя доставка') {
-          final hasOwnDelivery = item.deliveryType == 'own' ||
-              item.deliveryType == 'free' ||
-              item.subCategory == 'Своя доставка' ||
-              item.tags.contains('Своя доставка');
-          if (!hasOwnDelivery) return false;
-        } else if (_selectedSubCategory == 'Доставка') {
-          final hasDelivery = item.deliveryType != 'none' ||
-              item.subCategory == 'Доставка' ||
-              item.tags.contains('Доставка') ||
-              item.tags.contains('Своя доставка');
-          if (!hasDelivery) return false;
+        } else if (_selectedSubCategory == 'Донер и фастфуд') {
+          final matches = item.subCategory == 'Донер и фастфуд' ||
+              item.subCategory == 'Фастфуд' ||
+              item.tags.contains('Донер и фастфуд') ||
+              item.tags.contains('Фастфуд');
+          if (!matches) return false;
+        } else if (_selectedSubCategory == 'Торты и выпечка') {
+          final matches = item.subCategory == 'Торты и выпечка' ||
+              item.subCategory == 'Выпечка' ||
+              item.tags.contains('Торты и выпечка') ||
+              item.tags.contains('Выпечка');
+          if (!matches) return false;
         } else if (item.subCategory != _selectedSubCategory &&
             !item.tags.contains(_selectedSubCategory)) {
           return false;
@@ -719,19 +721,63 @@ class _DirectoryItemCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: item.photos.isNotEmpty
-                          ? CachedNetworkImage(
-                              imageUrl: item.photos.first,
-                              width: 58,
-                              height: 58,
-                              fit: BoxFit.cover,
-                              placeholder: (_, __) => _thumbFallback(),
-                              errorWidget: (_, __, ___) => _thumbFallback(),
-                            )
-                          : _thumbFallback(),
-                    ),
+                    item.photos.isNotEmpty
+                        ? GestureDetector(
+                            onTap: () {
+                              AppHaptics.light();
+                              DirectoryPhotoViewer.openUrls(
+                                context,
+                                item.photos,
+                                initialIndex: 0,
+                                title: item.title,
+                              );
+                            },
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: Stack(
+                                children: [
+                                  CachedNetworkImage(
+                                    imageUrl: item.photos.first,
+                                    width: 58,
+                                    height: 58,
+                                    fit: BoxFit.cover,
+                                    placeholder: (_, __) => _thumbFallback(),
+                                    errorWidget: (_, __, ___) =>
+                                        _thumbFallback(),
+                                  ),
+                                  if (item.photos.length > 1)
+                                    Positioned(
+                                      right: 3,
+                                      bottom: 3,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4,
+                                          vertical: 1,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black
+                                              .withValues(alpha: 0.65),
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          '${item.photos.length}',
+                                          style: GoogleFonts.inter(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: _thumbFallback(),
+                          ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(

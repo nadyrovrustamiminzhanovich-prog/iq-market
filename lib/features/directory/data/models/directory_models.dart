@@ -148,13 +148,12 @@ extension DirectorySectionX on DirectorySection {
           'Все',
           'Кафе',
           'Столовая',
-          'Шашлык',
-          'Лагман и плов',
+          'Самса и тандыр',
           'Суши и пицца',
-          'Фастфуд',
-          'Выпечка',
+          'Донер и фастфуд',
+          'Домашняя еда / Полуфабрикаты',
+          'Торты и выпечка',
           'Банкетный зал',
-          'Своя доставка',
         ];
       case DirectorySection.medicine:
         return const [
@@ -208,7 +207,6 @@ extension DirectorySectionX on DirectorySection {
       case DirectorySection.cafe:
         return const [
           'Халяль',
-          'Своя доставка',
           'Кабинки',
           'Летняя терраса',
           'На вынос',
@@ -270,6 +268,24 @@ class DirectoryMenuItem {
     this.description = '',
     this.photoUrl = '',
   });
+
+  DirectoryMenuItem copyWith({
+    String? id,
+    String? name,
+    String? category,
+    int? price,
+    String? description,
+    String? photoUrl,
+  }) {
+    return DirectoryMenuItem(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      category: category ?? this.category,
+      price: price ?? this.price,
+      description: description ?? this.description,
+      photoUrl: photoUrl ?? this.photoUrl,
+    );
+  }
 
   Map<String, dynamic> toMap() => {
         'id': id,

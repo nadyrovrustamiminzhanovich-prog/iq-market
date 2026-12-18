@@ -6,11 +6,13 @@ import 'package:iqmarket/features/directory/data/directory_service.dart';
 import 'package:iqmarket/features/directory/data/models/directory_models.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_detail_screen.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_action_helpers.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_photo_viewer.dart';
 import 'package:iqmarket/models/ad_model.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/ad_service.dart';
 import 'package:iqmarket/services/network_service.dart';
 import 'package:iqmarket/services/translation_service.dart';
+import 'package:iqmarket/theme/app_colors.dart';
 import 'package:iqmarket/widgets/product_card.dart';
 
 class FavoritesScreen extends StatefulWidget {
@@ -336,19 +338,33 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: item.photos.isNotEmpty
-                          ? CachedNetworkImage(
-                              imageUrl: item.photos.first,
-                              width: 56,
-                              height: 56,
-                              fit: BoxFit.cover,
-                              errorWidget: (_, __, ___) =>
-                                  _dirThumbFallback(item),
-                            )
-                          : _dirThumbFallback(item),
-                    ),
+                    item.photos.isNotEmpty
+                        ? GestureDetector(
+                            onTap: () {
+                              AppHaptics.light();
+                              DirectoryPhotoViewer.openUrls(
+                                context,
+                                item.photos,
+                                initialIndex: 0,
+                                title: item.title,
+                              );
+                            },
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: CachedNetworkImage(
+                                imageUrl: item.photos.first,
+                                width: 56,
+                                height: 56,
+                                fit: BoxFit.cover,
+                                errorWidget: (_, __, ___) =>
+                                    _dirThumbFallback(item),
+                              ),
+                            ),
+                          )
+                        : ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: _dirThumbFallback(item),
+                          ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(

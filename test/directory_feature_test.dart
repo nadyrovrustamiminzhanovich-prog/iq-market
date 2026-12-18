@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import 'package:iqmarket/features/directory/data/models/directory_models.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_detail_screen.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_list_screen.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_submit_screen.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_photo_viewer.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/storage_service.dart';
 import 'package:iqmarket/widgets/home/useful_nearby_home.dart';
@@ -69,6 +71,31 @@ void main() {
       expect(restored.reviewsCount, 15);
       expect(restored.status, 'approved');
       expect(restored.isVerified, isTrue);
+    });
+
+    test('Cafe subcategories match exact updated list without Своя доставка', () {
+      expect(
+        DirectorySection.cafe.subCategories,
+        const [
+          'Все',
+          'Кафе',
+          'Столовая',
+          'Самса и тандыр',
+          'Суши и пицца',
+          'Донер и фастфуд',
+          'Домашняя еда / Полуфабрикаты',
+          'Торты и выпечка',
+          'Банкетный зал',
+        ],
+      );
+      expect(
+        DirectorySection.cafe.subCategories.contains('Своя доставка'),
+        isFalse,
+      );
+      expect(
+        DirectorySection.cafe.presetTags.contains('Своя доставка'),
+        isFalse,
+      );
     });
   });
 
@@ -289,6 +316,208 @@ void main() {
       await tester.pump();
       expect(find.text('(707) 123-45-67'), findsOneWidget);
     });
+
+    testWidgets(
+        'Tapping cafe menu dish opens dish detail sheet and photo viewer',
+        (tester) async {
+      final now = DateTime(2026, 12, 13);
+      final cafe = DirectoryItemModel(
+        id: 'cafe_dish_tap',
+        section: DirectorySection.cafe,
+        subCategory: 'Кафе',
+        title: 'Кафе «Восток»',
+        city: 'Чунджа',
+        phone: '+7 (707) 123-45-67',
+        whatsapp: '+7 (707) 123-45-67',
+        photos: const [
+          'https://example.com/cafe1.jpg',
+          'https://example.com/cafe2.jpg',
+        ],
+        menuItems: const [
+          DirectoryMenuItem(
+            id: 'dish_1',
+            name: 'Гуйру лагман',
+            category: 'Горячее',
+            price: 1600,
+            description: 'Домашняя тянутая лапша с говядиной и свежими овощами, 400 г.',
+            photoUrl: 'https://example.com/lagman.jpg',
+          ),
+        ],
+        status: 'approved',
+        authorId: 'u1',
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => AppConfigProvider(useFirebase: false),
+          child: MaterialApp(
+            home: DirectoryDetailScreen(
+              item: cafe,
+              initialReviews: const [],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // Tap hero photo -> opens DirectoryPhotoViewer
+      await tester.tap(find.byType(PageView).first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byType(DirectoryPhotoViewer), findsOneWidget);
+      expect(find.text('1/2'), findsWidgets);
+
+      // Close hero photo viewer
+      await tester.tap(find.byTooltip('Закрыть'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(DirectoryPhotoViewer), findsNothing);
+
+      // Tap cafe menu dish -> opens Dish Detail Sheet
+      await tester.tap(find.text('Гуйру лагман'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Описание блюда'), findsOneWidget);
+      expect(
+        find.text(
+          'Домашняя тянутая лапша с говядиной и свежими овощами, 400 г.',
+        ),
+        findsWidgets,
+      );
+      expect(find.text('Горячее'), findsOneWidget);
+      expect(find.text('1 600 ₸'), findsWidgets);
+
+      // Tap dish photo inside bottom sheet -> opens DirectoryPhotoViewer
+      await tester.tap(find.byIcon(Icons.fullscreen_rounded).last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byType(DirectoryPhotoViewer), findsOneWidget);
+    });
+
+    testWidgets(
+        'Tapping item thumbnail in DirectoryListScreen opens DirectoryPhotoViewer',
+        (tester) async {
+      final now = DateTime(2026, 12, 13);
+      final cafe = DirectoryItemModel(
+        id: 'cafe_thumb',
+        section: DirectorySection.cafe,
+        subCategory: 'Кафе',
+        title: 'Шашлычная «Али»',
+        city: 'Чунджа',
+        photos: const [
+          'https://example.com/shashlik1.jpg',
+          'https://example.com/shashlik2.jpg',
+        ],
+        status: 'approved',
+        authorId: 'u1',
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => AppConfigProvider(useFirebase: false),
+          child: MaterialApp(
+            home: DirectoryListScreen(
+              section: DirectorySection.cafe,
+              initialCity: 'Чунджа',
+              initialItems: [cafe],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      await tester.tap(find.byType(CachedNetworkImage).first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byType(DirectoryPhotoViewer), findsOneWidget);
+    });
+
+    testWidgets(
+        'DirectorySubmitScreen adds dish with description and reopens it for editing',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => AppConfigProvider(useFirebase: false),
+          child: const MaterialApp(
+            home: DirectorySubmitScreen(initialSection: DirectorySection.cafe),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final addDishBtn = find.text('Добавить блюдо');
+      await tester.scrollUntilVisible(
+        addDishBtn,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(addDishBtn);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Название блюда *'),
+        'Плов по-домашнему',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Цена (₸) *'),
+        '1800',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Описание блюда (состав, вес)'),
+        'Баранина, лазерный рис, морковь, 450 г',
+      );
+
+      final submitDishBtn = find.widgetWithText(ElevatedButton, 'Добавить');
+      await tester.ensureVisible(submitDishBtn);
+      await tester.tap(submitDishBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Плов по-домашнему • 1 800 ₸'), findsOneWidget);
+      expect(
+        find.textContaining('Баранина, лазерный рис, морковь, 450 г'),
+        findsOneWidget,
+      );
+
+      // Reopen dish for editing by tapping the dish row
+      await tester.tap(find.text('Плов по-домашнему • 1 800 ₸'));
+      await tester.pumpAndSettle();
+      expect(find.text('Редактировать блюдо'), findsOneWidget);
+      expect(
+        find.text('Баранина, лазерный рис, морковь, 450 г'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Описание блюда (состав, вес)'),
+        'Обновлённое описание: с чесноком и айвой, 450 г',
+      );
+      final saveDishBtn = find.widgetWithText(ElevatedButton, 'Сохранить');
+      await tester.ensureVisible(saveDishBtn);
+      await tester.tap(saveDishBtn);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Обновлённое описание: с чесноком и айвой, 450 г'),
+        findsOneWidget,
+      );
+    });
   });
 
   group('Responsive & TextScaler 1.10x stress tests (320px width, RU/KZ/UG)', () {
@@ -341,11 +570,12 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       final config = AppConfigProvider(useFirebase: false);
+      config.setLanguage('Русский');
       final now = DateTime(2026, 12, 13);
       final cafe = DirectoryItemModel(
         id: 'cafe_stress',
         section: DirectorySection.cafe,
-        subCategory: 'Шашлык',
+        subCategory: 'Донер и фастфуд',
         title: 'Кафе «Восток» Чунджа',
         city: 'Чунджа',
         address: 'ул. Аль-Фараби, 42',
@@ -407,6 +637,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull,
           reason: 'Overflow on DirectoryDetailScreen');
+
+      // Open Dish Detail Sheet on 320px width + 1.10x font scale
+      await tester.drag(find.byType(NestedScrollView), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Гуйру лагман'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull,
+          reason: 'Overflow on Dish Detail Sheet');
+      Navigator.of(tester.element(find.text('Описание блюда'))).pop();
+      await tester.pumpAndSettle();
 
       await tester.pumpWidget(
         wrapScaled(const DirectorySubmitScreen(), config),

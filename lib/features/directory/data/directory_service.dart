@@ -148,11 +148,16 @@ class DirectoryService {
   }
 
   /// Поиск карточки справочника по ID (сначала в локальном кэше, затем в Firestore).
-  static Future<DirectoryItemModel?> getItemById(String id) async {
+  static Future<DirectoryItemModel?> getItemById(
+    String id, {
+    bool forceServer = false,
+  }) async {
     if (id.isEmpty) return null;
-    final cached = _readLocalCache();
-    for (final item in cached) {
-      if (item.id == id) return item;
+    if (!forceServer) {
+      final cached = _readLocalCache();
+      for (final item in cached) {
+        if (item.id == id) return item;
+      }
     }
     try {
       final doc = await _db.collection(_collectionItems).doc(id).get();
@@ -173,9 +178,9 @@ class DirectoryService {
     try {
       final compressed = await FileService.compressImage(
         file,
-        quality: isMenuPhoto ? 55 : 60,
-        minWidth: isMenuPhoto ? 450 : 800,
-        minHeight: isMenuPhoto ? 450 : 800,
+        quality: isMenuPhoto ? 70 : 60,
+        minWidth: 800,
+        minHeight: 800,
       );
       final target = compressed ?? file;
       final folder = isMenuPhoto ? 'directory/$uid/menu' : 'directory/$uid';

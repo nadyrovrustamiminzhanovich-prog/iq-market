@@ -8,6 +8,8 @@ import 'package:iqmarket/data/kazakhstan_locations.dart';
 import 'package:iqmarket/features/directory/data/directory_service.dart';
 import 'package:iqmarket/features/directory/data/models/directory_models.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_action_helpers.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_dish_editor_sheet.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_photo_viewer.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/storage_service.dart';
 import 'package:iqmarket/services/translation_service.dart';
@@ -83,10 +85,12 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
     if (existing != null) {
       _section = existing.section;
       final rawSub = existing.subCategory;
-      _subCategory = (rawSub.isNotEmpty &&
-              rawSub != 'Своя доставка' &&
-              rawSub != 'Доставка')
-          ? rawSub
+      final normalizedSub = rawSub == 'Фастфуд'
+          ? 'Донер и фастфуд'
+          : (rawSub == 'Выпечка' ? 'Торты и выпечка' : rawSub);
+      final validSubs = _section.subCategories.where((c) => c != 'Все');
+      _subCategory = validSubs.contains(normalizedSub)
+          ? normalizedSub
           : _defaultSubCategory(_section);
       _city = existing.city;
       _is24Hours = existing.is24Hours;
@@ -140,9 +144,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   }
 
   String _defaultSubCategory(DirectorySection sec) {
-    final cats = sec.subCategories
-        .where((c) => c != 'Все' && c != 'Своя доставка' && c != 'Доставка')
-        .toList();
+    final cats = sec.subCategories.where((c) => c != 'Все').toList();
     return cats.isNotEmpty ? cats.first : 'Все';
   }
 
@@ -273,156 +275,29 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
     }
   }
 
-  Future<void> _openAddMenuDialog(String lang) async {
-    final nameCtrl = TextEditingController();
-    final priceCtrl = TextEditingController();
-    final descCtrl = TextEditingController();
-    String category = 'Горячее';
-    File? dishPhoto;
-
-    final draft = await showModalBottomSheet<_MenuDraft>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            16,
-            20,
-            MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  TranslationService.t('dir_add_dish_title', lang),
-                  style: GoogleFonts.inter(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    'Горячее',
-                    'Шашлык',
-                    'Супы',
-                    'Салаты',
-                    'Напитки',
-                    'Выпечка',
-                    'Фастфуд',
-                  ].map((c) {
-                    final sel = category == c;
-                    return ChoiceChip(
-                      label: Text(TranslationService.translateDirectorySubCategory(c, lang)),
-                      selected: sel,
-                      selectedColor: const Color(0xFF2563EB),
-                      labelStyle: GoogleFonts.inter(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: sel ? Colors.white : const Color(0xFF334155),
-                      ),
-                      onSelected: (_) => setSheetState(() => category = c),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: nameCtrl,
-                  decoration: _inputDeco(
-                    TranslationService.t('dir_dish_name_label', lang),
-                    TranslationService.t('dir_dish_name_hint', lang),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: priceCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: _inputDeco(
-                    TranslationService.t('dir_dish_price_label', lang),
-                    '1600',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: descCtrl,
-                  decoration: _inputDeco(
-                    TranslationService.t('dir_dish_desc_label', lang),
-                    TranslationService.t('dir_dish_desc_hint', lang),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        final x =
-                            await _picker.pickImage(source: ImageSource.gallery);
-                        if (x != null) {
-                          setSheetState(() => dishPhoto = File(x.path));
-                        }
-                      },
-                      icon: const Icon(Icons.add_photo_alternate_outlined,
-                          size: 18),
-                      label: Text(
-                        dishPhoto == null
-                            ? TranslationService.t('dir_dish_photo_btn', lang)
-                            : TranslationService.t('dir_dish_photo_selected', lang),
-                      ),
-                    ),
-                    const Spacer(),
-                    ElevatedButton(
-                      onPressed: () {
-                        final name = nameCtrl.text.trim();
-                        final price = int.tryParse(priceCtrl.text.trim()) ?? 0;
-                        if (name.isEmpty || price <= 0) {
-                          ScaffoldMessenger.of(ctx).showSnackBar(
-                            SnackBar(
-                              content: Text(TranslationService.t('dir_dish_err', lang)),
-                            ),
-                          );
-                          return;
-                        }
-                        Navigator.pop(
-                          ctx,
-                          _MenuDraft(
-                            item: DirectoryMenuItem(
-                              id: DateTime.now().millisecondsSinceEpoch.toString(),
-                              name: name,
-                              category: category,
-                              price: price,
-                              description: descCtrl.text.trim(),
-                            ),
-                            localPhoto: dishPhoto,
-                          ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB),
-                        foregroundColor: Colors.white,
-                      ),
-                      child: Text(TranslationService.t('dir_add_btn', lang)),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+  Future<void> _openMenuDishEditor(String lang, {int? editIndex}) async {
+    final existing = editIndex != null ? _menuDrafts[editIndex] : null;
+    final draft = await DirectoryDishEditorSheet.show(
+      context,
+      lang: lang,
+      existingDish: existing?.item,
+      existingLocalPhoto: existing?.localPhoto,
     );
-
-    if (draft != null && mounted) {
-      setState(() => _menuDrafts.add(draft));
-    }
+    if (draft == null || !mounted) return;
+    final cleanedItem = (draft.photoRemoved && draft.localPhoto == null)
+        ? draft.item.copyWith(photoUrl: '')
+        : draft.item;
+    final nextDraft = _MenuDraft(
+      item: cleanedItem,
+      localPhoto: draft.localPhoto,
+    );
+    setState(() {
+      if (editIndex != null) {
+        _menuDrafts[editIndex] = nextDraft;
+      } else {
+        _menuDrafts.add(nextDraft);
+      }
+    });
   }
 
   Future<void> _submit(String lang) async {
@@ -708,8 +583,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
               spacing: 8,
               runSpacing: 8,
               children: _section.subCategories
-                  .where((c) =>
-                      c != 'Все' && c != 'Своя доставка' && c != 'Доставка')
+                  .where((c) => c != 'Все')
                   .map((cat) {
                 final selected = _subCategory == cat;
                 return ChoiceChip(
@@ -925,16 +799,40 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
               spacing: 10,
               runSpacing: 10,
               children: [
-                ..._existingPhotoUrls.asMap().entries.map((e) => _photoTile(
-                      image: Image.network(e.value, fit: BoxFit.cover),
-                      onRemove: () =>
-                          setState(() => _existingPhotoUrls.removeAt(e.key)),
-                    )),
-                ..._newPhotoFiles.asMap().entries.map((e) => _photoTile(
-                      image: Image.file(e.value, fit: BoxFit.cover),
-                      onRemove: () =>
-                          setState(() => _newPhotoFiles.removeAt(e.key)),
-                    )),
+                ..._existingPhotoUrls.asMap().entries.map((e) {
+                  final allSources = [
+                    ..._existingPhotoUrls.map(DirectoryPhotoSource.url),
+                    ..._newPhotoFiles.map(DirectoryPhotoSource.file),
+                  ];
+                  return _photoTile(
+                    image: Image.network(e.value, fit: BoxFit.cover),
+                    onTap: () => DirectoryPhotoViewer.openSources(
+                      context,
+                      allSources,
+                      initialIndex: e.key,
+                      title: _titleController.text.trim(),
+                    ),
+                    onRemove: () =>
+                        setState(() => _existingPhotoUrls.removeAt(e.key)),
+                  );
+                }),
+                ..._newPhotoFiles.asMap().entries.map((e) {
+                  final allSources = [
+                    ..._existingPhotoUrls.map(DirectoryPhotoSource.url),
+                    ..._newPhotoFiles.map(DirectoryPhotoSource.file),
+                  ];
+                  return _photoTile(
+                    image: Image.file(e.value, fit: BoxFit.cover),
+                    onTap: () => DirectoryPhotoViewer.openSources(
+                      context,
+                      allSources,
+                      initialIndex: _existingPhotoUrls.length + e.key,
+                      title: _titleController.text.trim(),
+                    ),
+                    onRemove: () =>
+                        setState(() => _newPhotoFiles.removeAt(e.key)),
+                  );
+                }),
                 if (_existingPhotoUrls.length + _newPhotoFiles.length < _maxPhotos)
                   GestureDetector(
                     onTap: () => _pickCoverPhotos(lang),
@@ -971,7 +869,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                         '${TranslationService.t('dir_menu_header', lang)} (${_menuDrafts.length})'),
                   ),
                   TextButton.icon(
-                    onPressed: () => _openAddMenuDialog(lang),
+                    onPressed: () => _openMenuDishEditor(lang),
                     icon: const Icon(Icons.add_rounded),
                     label: Text(TranslationService.t('dir_add_dish_btn', lang)),
                   ),
@@ -994,42 +892,116 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
               else
                 ..._menuDrafts.asMap().entries.map((e) {
                   final d = e.value;
+                  final hasDishPhoto =
+                      d.localPhoto != null || d.item.photoUrl.isNotEmpty;
                   return Container(
                     margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () =>
+                            _openMenuDishEditor(lang, editIndex: e.key),
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Row(
                             children: [
-                              Text(
-                                '${d.item.name} • ${DirectoryActionHelpers.formatTenge(d.item.price)}',
-                                style: GoogleFonts.inter(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
+                              if (hasDishPhoto)
+                                GestureDetector(
+                                  onTap: () => DirectoryPhotoViewer.openSources(
+                                    context,
+                                    [
+                                      d.localPhoto != null
+                                          ? DirectoryPhotoSource.file(
+                                              d.localPhoto,
+                                            )
+                                          : DirectoryPhotoSource.url(
+                                              d.item.photoUrl,
+                                            ),
+                                    ],
+                                    title: d.item.name,
+                                    subtitle: DirectoryActionHelpers.formatTenge(
+                                      d.item.price,
+                                    ),
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: SizedBox(
+                                      width: 48,
+                                      height: 48,
+                                      child: d.localPhoto != null
+                                          ? Image.file(
+                                              d.localPhoto!,
+                                              fit: BoxFit.cover,
+                                            )
+                                          : Image.network(
+                                              d.item.photoUrl,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) =>
+                                                  _dishDraftPlaceholder(),
+                                            ),
+                                    ),
+                                  ),
+                                )
+                              else
+                                _dishDraftPlaceholder(),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${d.item.name} • ${DirectoryActionHelpers.formatTenge(d.item.price)}',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${TranslationService.translateDirectorySubCategory(d.item.category, lang)}${d.item.description.isNotEmpty ? ' • ${d.item.description}' : ''}',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 12,
+                                        color: const Color(0xFF64748B),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              Text(
-                                '${TranslationService.translateDirectorySubCategory(d.item.category, lang)}${d.item.description.isNotEmpty ? ' • ${d.item.description}' : ''}',
-                                style: GoogleFonts.inter(
-                                    fontSize: 12,
-                                    color: const Color(0xFF64748B)),
+                              IconButton(
+                                tooltip: TranslationService.t(
+                                  'dir_dish_edit_btn',
+                                  lang,
+                                ),
+                                visualDensity: VisualDensity.compact,
+                                icon: const Icon(
+                                  Icons.edit_outlined,
+                                  color: Color(0xFF2563EB),
+                                  size: 20,
+                                ),
+                                onPressed: () =>
+                                    _openMenuDishEditor(lang, editIndex: e.key),
+                              ),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                icon: const Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: Colors.redAccent,
+                                  size: 20,
+                                ),
+                                onPressed: () =>
+                                    setState(() => _menuDrafts.removeAt(e.key)),
                               ),
                             ],
                           ),
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline_rounded,
-                              color: Colors.redAccent),
-                          onPressed: () =>
-                              setState(() => _menuDrafts.removeAt(e.key)),
-                        ),
-                      ],
+                      ),
                     ),
                   );
                 }),
@@ -1363,12 +1335,35 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         ),
       );
 
-  Widget _photoTile({required Widget image, required VoidCallback onRemove}) {
+  Widget _dishDraftPlaceholder() {
+    return Container(
+      width: 48,
+      height: 48,
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF6E5),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: const Icon(
+        Icons.restaurant_menu_rounded,
+        color: Color(0xFFEA580C),
+        size: 22,
+      ),
+    );
+  }
+
+  Widget _photoTile({
+    required Widget image,
+    required VoidCallback onRemove,
+    VoidCallback? onTap,
+  }) {
     return Stack(
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: SizedBox(width: 82, height: 82, child: image),
+        GestureDetector(
+          onTap: onTap,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SizedBox(width: 82, height: 82, child: image),
+          ),
         ),
         Positioned(
           top: 4,

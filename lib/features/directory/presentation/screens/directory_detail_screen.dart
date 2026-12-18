@@ -6,6 +6,8 @@ import 'package:iqmarket/features/directory/data/directory_service.dart';
 import 'package:iqmarket/features/directory/data/models/directory_models.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_submit_screen.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_action_helpers.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_dish_editor_sheet.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_photo_viewer.dart';
 import 'package:iqmarket/models/ad_model.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/screens/chat_screen.dart';
@@ -48,6 +50,18 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
   List<DirectoryReviewModel> _reviews = [];
 
   bool get _isCafe => _item.section == DirectorySection.cafe;
+
+  bool get _isAdmin =>
+      UserService.currentUid != null &&
+      StorageService.getString('account_type') == 'admin';
+
+  bool get _isOwner =>
+      _item.authorId.isNotEmpty &&
+      _item.authorId == UserService.currentUid &&
+      !_item.id.startsWith('default_');
+
+  bool get _canEditItem =>
+      (_isOwner || _isAdmin) && !_item.id.startsWith('default_');
 
   @override
   void initState() {
@@ -189,15 +203,18 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
           initialSection: _item.section,
           initialCity: _item.city,
           existingItem: _item,
-          isAdminMode: false,
+          isAdminMode: _isAdmin,
         ),
       ),
     );
     if (edited == true && mounted) {
-      final fresh = await DirectoryService.getItemById(_item.id);
+      final fresh = await DirectoryService.getItemById(
+        _item.id,
+        forceServer: true,
+      );
       if (fresh != null && mounted) {
         setState(() => _item = fresh);
-      } else if (mounted) {
+      } else if (mounted && !_isAdmin) {
         setState(() => _item = _item.copyWith(status: 'pending'));
       }
     }
@@ -783,34 +800,76 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
               ? PageView.builder(
                   itemCount: _item.photos.length,
                   onPageChanged: (i) => setState(() => _photoIndex = i),
-                  itemBuilder: (context, index) => CachedNetworkImage(
-                    imageUrl: _item.photos[index],
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) => Container(
-                      color: _item.section.gradientColors.first,
+                  itemBuilder: (context, index) => GestureDetector(
+                    onTap: () {
+                      AppHaptics.light();
+                      DirectoryPhotoViewer.openUrls(
+                        context,
+                        _item.photos,
+                        initialIndex: index,
+                        title: _item.title,
+                      );
+                    },
+                    child: CachedNetworkImage(
+                      imageUrl: _item.photos[index],
+                      fit: BoxFit.cover,
+                      placeholder: (_, __) => Container(
+                        color: _item.section.gradientColors.first,
+                      ),
+                      errorWidget: (_, __, ___) => _buildPastelBanner(),
                     ),
-                    errorWidget: (_, __, ___) => _buildPastelBanner(),
                   ),
                 )
               : _buildPastelBanner(),
         ),
-        if (hasPhotos && _item.photos.length > 1)
+        if (hasPhotos)
           Positioned(
             bottom: 32,
             right: 16,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.55),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                '${_photoIndex + 1}/${_item.photos.length}',
-                style: GoogleFonts.inter(
-                  fontSize: 12,
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
+            child: GestureDetector(
+              onTap: () {
+                AppHaptics.light();
+                DirectoryPhotoViewer.openUrls(
+                  context,
+                  _item.photos,
+                  initialIndex: _photoIndex,
+                  title: _item.title,
+                );
+              },
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: _item.photos.length > 1 ? 10 : 7,
+                  vertical: 5,
                 ),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: _item.photos.length > 1
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.photo_library_outlined,
+                            size: 13,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${_photoIndex + 1}/${_item.photos.length}',
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      )
+                    : const Icon(
+                        Icons.fullscreen_rounded,
+                        size: 16,
+                        color: Colors.white,
+                      ),
               ),
             ),
           ),
@@ -823,9 +882,6 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
               final config = ctx.watch<AppConfigProvider>();
               final lang = config.language;
               final isFav = config.isDirectoryFavorite(_item.id);
-              final isOwner = _item.authorId.isNotEmpty &&
-                  _item.authorId == UserService.currentUid &&
-                  !_item.id.startsWith('default_');
               return Row(
                 children: [
                   _circleNavBtn(
@@ -833,7 +889,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                     () => Navigator.pop(ctx),
                   ),
                   const Spacer(),
-                  if (isOwner) ...[
+                  if (_canEditItem) ...[
                     _circleNavBtn(
                       Icons.edit_outlined,
                       () => _openOwnerEdit(lang),
@@ -849,7 +905,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                         ? const Color(0xFFEF4444)
                         : const Color(0xFF0F172A),
                   ),
-                  if (!isOwner && !_item.id.startsWith('default_')) ...[
+                  if (!_canEditItem && !_item.id.startsWith('default_')) ...[
                     const SizedBox(width: 6),
                     _circleNavBtn(
                       Icons.flag_outlined,
@@ -1280,7 +1336,6 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
         ...items.map(
           (dish) => Container(
             margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
@@ -1292,71 +1347,498 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                 ),
               ],
             ),
-            child: Row(
-              children: [
-                if (dish.photoUrl.isNotEmpty) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: CachedNetworkImage(
-                      imageUrl: dish.photoUrl,
-                      width: 62,
-                      height: 62,
-                      fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(
-                        width: 62,
-                        height: 62,
-                        color: const Color(0xFFFFF6E5),
-                      ),
-                      errorWidget: (_, __, ___) => _dishPlaceholder(),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                ] else ...[
-                  _dishPlaceholder(),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => _openDishDetailSheet(dish, lang),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
                     children: [
+                      if (dish.photoUrl.isNotEmpty) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: CachedNetworkImage(
+                            imageUrl: dish.photoUrl,
+                            width: 62,
+                            height: 62,
+                            fit: BoxFit.cover,
+                            placeholder: (_, __) => Container(
+                              width: 62,
+                              height: 62,
+                              color: const Color(0xFFFFF6E5),
+                            ),
+                            errorWidget: (_, __, ___) => _dishPlaceholder(),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                      ] else ...[
+                        _dishPlaceholder(),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              dish.name,
+                              style: GoogleFonts.inter(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF0F172A),
+                              ),
+                            ),
+                            if (dish.description.isNotEmpty) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                dish.description,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.inter(
+                                  fontSize: 12.5,
+                                  color: const Color(0xFF64748B),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Text(
-                        dish.name,
+                        DirectoryActionHelpers.formatTenge(dish.price),
                         style: GoogleFonts.inter(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w900,
                           color: const Color(0xFF0F172A),
                         ),
                       ),
-                      if (dish.description.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          dish.description,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.inter(
-                            fontSize: 12.5,
-                            color: const Color(0xFF64748B),
-                          ),
-                        ),
-                      ],
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: Color(0xFF94A3B8),
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  DirectoryActionHelpers.formatTenge(dish.price),
-                  style: GoogleFonts.inter(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w900,
-                    color: const Color(0xFF0F172A),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
       ],
     );
+  }
+
+  Future<void> _openDishDetailSheet(
+    DirectoryMenuItem dish,
+    String lang,
+  ) async {
+    AppHaptics.light();
+    final priceText = DirectoryActionHelpers.formatTenge(dish.price);
+    final hasContact =
+        _item.whatsapp.trim().isNotEmpty || _item.phone.trim().isNotEmpty;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (ctx) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(ctx).size.height * 0.88,
+        ),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            MediaQuery.of(ctx).padding.bottom + 20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (dish.photoUrl.isNotEmpty)
+                GestureDetector(
+                  onTap: () {
+                    AppHaptics.light();
+                    DirectoryPhotoViewer.openUrls(
+                      ctx,
+                      [dish.photoUrl],
+                      title: dish.name,
+                      subtitle: priceText,
+                    );
+                  },
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Stack(
+                      children: [
+                        SizedBox(
+                          height: 220,
+                          width: double.infinity,
+                          child: CachedNetworkImage(
+                            imageUrl: dish.photoUrl,
+                            fit: BoxFit.cover,
+                            placeholder: (_, __) => Container(
+                              color: const Color(0xFFFFF6E5),
+                            ),
+                            errorWidget: (_, __, ___) => Container(
+                              color: const Color(0xFFFFF6E5),
+                              child: const Icon(
+                                Icons.restaurant_menu_rounded,
+                                size: 42,
+                                color: Color(0xFFEA580C),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          bottom: 10,
+                          right: 10,
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.55),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.fullscreen_rounded,
+                              size: 18,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                Container(
+                  height: 96,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFFFFF6E5), Color(0xFFFFDFB0)],
+                    ),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.restaurant_menu_rounded,
+                      size: 38,
+                      color: Color(0xFFEA580C),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF7ED),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFFED7AA)),
+                      ),
+                      child: Text(
+                        TranslationService.translateDirectorySubCategory(
+                          dish.category,
+                          lang,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFFC2410C),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    priceText,
+                    style: GoogleFonts.inter(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                      color: const Color(0xFF0F172A),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                dish.name,
+                style: GoogleFonts.inter(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                  color: const Color(0xFF0F172A),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      TranslationService.t('dir_dish_about_title', lang),
+                      style: GoogleFonts.inter(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      dish.description.trim().isNotEmpty
+                          ? dish.description.trim()
+                          : TranslationService.t('dir_dish_no_desc', lang),
+                      style: GoogleFonts.inter(
+                        fontSize: 14.5,
+                        height: 1.45,
+                        fontStyle: dish.description.trim().isNotEmpty
+                            ? FontStyle.normal
+                            : FontStyle.italic,
+                        color: dish.description.trim().isNotEmpty
+                            ? const Color(0xFF334155)
+                            : const Color(0xFF94A3B8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (_canEditItem) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _editDishDirectly(
+                        dish,
+                        lang,
+                        focusDescription: dish.description.trim().isEmpty,
+                      );
+                    },
+                    icon: const Icon(Icons.edit_note_rounded, size: 20),
+                    label: Text(
+                      TranslationService.t(
+                        dish.description.trim().isEmpty
+                            ? 'dir_dish_add_desc_btn'
+                            : 'dir_dish_edit_btn',
+                        lang,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF2563EB),
+                      backgroundColor: const Color(0xFFEFF6FF),
+                      side: const BorderSide(color: Color(0xFFDBEAFE)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              if (hasContact) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    if (_item.whatsapp.trim().isNotEmpty)
+                      Expanded(
+                        child: SizedBox(
+                          height: 46,
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              DirectoryActionHelpers.openWhatsApp(
+                                ctx,
+                                _item.whatsapp,
+                                customMessage:
+                                    'Здравствуйте! Хочу уточнить по блюду «${dish.name}» ($priceText) в «${_item.title}».',
+                              );
+                            },
+                            icon: const Icon(Icons.chat_rounded, size: 17),
+                            label: Text(
+                              TranslationService.t('dir_dish_order_wa', lang),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.inter(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF10B981),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (_item.whatsapp.trim().isNotEmpty &&
+                        _item.phone.trim().isNotEmpty)
+                      const SizedBox(width: 8),
+                    if (_item.phone.trim().isNotEmpty)
+                      Expanded(
+                        child: SizedBox(
+                          height: 46,
+                          child: ElevatedButton.icon(
+                            onPressed: () => DirectoryActionHelpers.callPhone(
+                              ctx,
+                              _item.phone,
+                            ),
+                            icon: const Icon(Icons.call_rounded, size: 17),
+                            label: Text(
+                              TranslationService.t('dir_call', lang),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.inter(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF2563EB),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editDishDirectly(
+    DirectoryMenuItem dish,
+    String lang, {
+    bool focusDescription = false,
+  }) async {
+    final draft = await DirectoryDishEditorSheet.show(
+      context,
+      lang: lang,
+      existingDish: dish,
+      focusDescription: focusDescription,
+    );
+    if (draft == null || !mounted) return;
+    final uid = UserService.currentUid;
+    if (uid == null) return;
+
+    try {
+      String photoUrl = draft.item.photoUrl;
+      if (draft.localPhoto != null) {
+        final uploaded = await DirectoryService.uploadDirectoryPhoto(
+          draft.localPhoto!,
+          uid,
+          isMenuPhoto: true,
+        );
+        if (uploaded != null) photoUrl = uploaded;
+      } else if (draft.photoRemoved) {
+        photoUrl = '';
+      }
+
+      final updatedDish = draft.item.copyWith(photoUrl: photoUrl);
+      final updatedMenu = List<DirectoryMenuItem>.from(_item.menuItems);
+      final matchIdx = updatedMenu.indexWhere(
+        (m) =>
+            (dish.id.isNotEmpty && m.id == dish.id) ||
+            identical(m, dish) ||
+            (m.name == dish.name && m.price == dish.price),
+      );
+      if (matchIdx >= 0) {
+        updatedMenu[matchIdx] = updatedDish;
+      } else {
+        updatedMenu.add(updatedDish);
+      }
+
+      final updatedItem = _item.copyWith(
+        menuItems: updatedMenu,
+        status: _isAdmin ? _item.status : 'pending',
+        rejectionReason: _isAdmin ? _item.rejectionReason : '',
+        updatedAt: DateTime.now(),
+      );
+
+      if (_isAdmin) {
+        await DirectoryService.updateItemByAdmin(updatedItem);
+      } else {
+        await DirectoryService.updateItemByOwner(updatedItem);
+      }
+
+      if (!mounted) return;
+      setState(() => _item = updatedItem);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            TranslationService.t(
+              _isAdmin ? 'dir_dish_saved' : 'dir_edit_sent_success',
+              lang,
+            ),
+          ),
+          backgroundColor: const Color(0xFF10B981),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${TranslationService.t('dir_save_error', lang)}$e'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
   }
 
   Widget _dishPlaceholder() {

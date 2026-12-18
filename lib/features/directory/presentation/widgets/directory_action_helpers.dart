@@ -54,13 +54,20 @@ class DirectoryActionHelpers {
     BuildContext context,
     String rawPhone, {
     String? title,
+    String? customMessage,
   }) async {
     AppHaptics.light();
     final waDigits = normalizeKzPhoneForWhatsApp(rawPhone);
     if (waDigits.isEmpty) return;
-    final text = title != null && title.isNotEmpty
-        ? Uri.encodeComponent('Здравствуйте! Пишу вам из приложения IQ-Market по поводу «$title».')
-        : '';
+    final String text;
+    if (customMessage != null && customMessage.trim().isNotEmpty) {
+      text = Uri.encodeComponent(customMessage.trim());
+    } else if (title != null && title.isNotEmpty) {
+      text = Uri.encodeComponent(
+          'Здравствуйте! Пишу вам из приложения IQ-Market по поводу «$title».');
+    } else {
+      text = '';
+    }
     final url = text.isNotEmpty
         ? 'https://wa.me/$waDigits?text=$text'
         : 'https://wa.me/$waDigits';
