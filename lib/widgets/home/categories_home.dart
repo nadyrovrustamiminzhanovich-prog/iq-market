@@ -9,12 +9,14 @@ class CategoriesHome extends StatelessWidget {
   final Function(String) onCategorySelected;
   final VoidCallback onTaxiTap;
   final String selectedCategoryId;
+  final bool embedded;
 
   const CategoriesHome({
     super.key, 
     required this.onCategorySelected,
     required this.onTaxiTap,
     this.selectedCategoryId = 'Все',
+    this.embedded = false,
   });
 
   String _getCatName(CategoryModel cat, String lang) {
@@ -59,8 +61,8 @@ class CategoriesHome extends StatelessWidget {
         !['Авто', 'Малбазар', 'Электроника', 'Недвижимость'].contains(selectedCategoryId);
 
     return Container(
-      margin: const EdgeInsets.only(top: 8, bottom: 0),
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      margin: embedded ? EdgeInsets.zero : const EdgeInsets.only(top: 8, bottom: 0),
+      padding: embedded ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,8 +118,13 @@ class CategoriesHome extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(13),
               decoration: BoxDecoration(
-                color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFDBEAFE),
+                color: isSelected
+                    ? const Color(0xFF2563EB)
+                    : (embedded ? Colors.white : const Color(0xFFDBEAFE)),
                 borderRadius: BorderRadius.circular(20),
+                border: (!isSelected && embedded)
+                    ? Border.all(color: const Color(0xFFDCEBFF))
+                    : null,
               ),
               child: Icon(
                 icon,

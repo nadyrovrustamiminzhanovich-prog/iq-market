@@ -259,11 +259,10 @@ class DirectoryService {
     required String newOwnerUid,
     required String newOwnerName,
   }) async {
-    final bool enableChat = item.section != DirectorySection.emergency;
     await _db.collection(_collectionItems).doc(item.id).update({
       'authorId': newOwnerUid,
       'authorName': newOwnerName,
-      'allowChat': enableChat,
+      'allowChat': true,
       'updatedAt': FieldValue.serverTimestamp(),
     });
     await _bumpDirectoryVersion();
@@ -271,7 +270,7 @@ class DirectoryService {
     final updated = item.copyWith(
       authorId: newOwnerUid,
       authorName: newOwnerName,
-      allowChat: enableChat,
+      allowChat: true,
       updatedAt: DateTime.now(),
     );
     _updateMemoryItem(updated);
@@ -280,9 +279,8 @@ class DirectoryService {
       await _notifyUser(
         uid: newOwnerUid,
         title: 'Вам передано управление карточкой! 🎉',
-        body: enableChat
-            ? '«${item.title}» теперь ваша: можно менять меню/данные и отвечать клиентам в чате.'
-            : '«${item.title}» теперь привязана к вашему аккаунту: вы можете обновлять данные.',
+        body:
+            '«${item.title}» теперь ваша: можно менять меню/данные и отвечать клиентам в чате.',
         type: 'directory_transferred',
         itemId: item.id,
       );

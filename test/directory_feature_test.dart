@@ -40,6 +40,7 @@ void main() {
         whatsapp: '+7 777 111 22 33',
         workingHours: '09:00 – 23:00',
         tags: const ['Халяль', 'Доставка'],
+        paymentMethods: const ['Наличные', 'Kaspi QR'],
         menuItems: const [
           DirectoryMenuItem(
             id: 'm1',
@@ -71,6 +72,7 @@ void main() {
       expect(restored.reviewsCount, 15);
       expect(restored.status, 'approved');
       expect(restored.isVerified, isTrue);
+      expect(restored.paymentMethods, const ['Наличные', 'Kaspi QR']);
     });
 
     test('Cafe subcategories match exact updated list without Своя доставка', () {
@@ -86,6 +88,8 @@ void main() {
           'Домашняя еда / Полуфабрикаты',
           'Торты и выпечка',
           'Банкетный зал',
+          'Мясная лавка / Халяль',
+          'Другое',
         ],
       );
       expect(
@@ -130,7 +134,7 @@ void main() {
       expect(find.textContaining('Кафе'), findsOneWidget);
       expect(find.text('Медицина'), findsOneWidget);
       expect(find.textContaining('Мастера'), findsOneWidget);
-      expect(find.textContaining('Важные'), findsOneWidget);
+      expect(find.text('Справочник'), findsOneWidget);
 
       await tester.tap(find.text('Медицина'));
       expect(tappedSection, DirectorySection.medicine);
@@ -584,7 +588,8 @@ void main() {
         workingHours: '09:00 – 23:00',
         deliveryType: 'own',
         allowChat: true,
-        tags: const ['Халяль', 'Кабинки', 'Kaspi QR'],
+        tags: const ['Халяль', 'Кабинки'],
+        paymentMethods: const ['Наличные', 'Kaspi QR'],
         menuItems: const [
           DirectoryMenuItem(
             id: 'm1',
@@ -625,6 +630,12 @@ void main() {
       expect(listErr, isNull,
           reason: 'Overflow on DirectoryListScreen: ${captured.join('\n')}');
 
+      final origDetailErr = FlutterError.onError;
+      final detailCaptured = <String>[];
+      FlutterError.onError = (details) {
+        detailCaptured.add(details.toString());
+        origDetailErr?.call(details);
+      };
       await tester.pumpWidget(
         wrapScaled(
           DirectoryDetailScreen(
@@ -635,8 +646,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      FlutterError.onError = origDetailErr;
       expect(tester.takeException(), isNull,
-          reason: 'Overflow on DirectoryDetailScreen');
+          reason: 'Overflow on DirectoryDetailScreen: ${detailCaptured.join('\n')}');
 
       // Open Dish Detail Sheet on 320px width + 1.10x font scale
       await tester.drag(find.byType(NestedScrollView), const Offset(0, -300));

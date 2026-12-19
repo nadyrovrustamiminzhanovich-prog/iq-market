@@ -34,12 +34,21 @@ class DirectoryDishEditorSheet {
     'Фастфуд',
   ];
 
+  static const List<String> hotSpringsCategories = [
+    'Вход / Бассейн',
+    'Номера',
+    'Коттеджи',
+    'Баня / Сауна',
+    'Доп. услуги',
+  ];
+
   static Future<DirectoryDishDraft?> show(
     BuildContext context, {
     required String lang,
     DirectoryMenuItem? existingDish,
     File? existingLocalPhoto,
     bool focusDescription = false,
+    bool isHotSprings = false,
   }) async {
     final result = await showModalBottomSheet<DirectoryDishDraft>(
       context: context,
@@ -54,6 +63,7 @@ class DirectoryDishEditorSheet {
         existingDish: existingDish,
         existingLocalPhoto: existingLocalPhoto,
         focusDescription: focusDescription,
+        isHotSprings: isHotSprings,
       ),
     );
     return result;
@@ -65,12 +75,14 @@ class _DishEditorBody extends StatefulWidget {
   final DirectoryMenuItem? existingDish;
   final File? existingLocalPhoto;
   final bool focusDescription;
+  final bool isHotSprings;
 
   const _DishEditorBody({
     required this.lang,
     this.existingDish,
     this.existingLocalPhoto,
     this.focusDescription = false,
+    this.isHotSprings = false,
   });
 
   @override
@@ -103,7 +115,9 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
     _descCtrl = TextEditingController(text: dish?.description ?? '');
 
     final existingCat = dish?.category.trim() ?? '';
-    _categories = [...DirectoryDishEditorSheet.defaultCategories];
+    _categories = widget.isHotSprings
+        ? [...DirectoryDishEditorSheet.hotSpringsCategories]
+        : [...DirectoryDishEditorSheet.defaultCategories];
     if (existingCat.isNotEmpty && !_categories.contains(existingCat)) {
       _categories.add(existingCat);
     }
@@ -226,7 +240,11 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
             const SizedBox(height: 14),
             Text(
               TranslationService.t(
-                _isEdit ? 'dir_dish_edit_title' : 'dir_add_dish_title',
+                widget.isHotSprings
+                    ? (_isEdit
+                        ? 'dir_edit_price_title'
+                        : 'dir_add_price_title')
+                    : (_isEdit ? 'dir_dish_edit_title' : 'dir_add_dish_title'),
                 lang,
               ),
               style: GoogleFonts.inter(
@@ -352,8 +370,18 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
             TextField(
               controller: _nameCtrl,
               decoration: _deco(
-                TranslationService.t('dir_dish_name_label', lang),
-                TranslationService.t('dir_dish_name_hint', lang),
+                TranslationService.t(
+                  widget.isHotSprings
+                      ? 'dir_price_name_label'
+                      : 'dir_dish_name_label',
+                  lang,
+                ),
+                TranslationService.t(
+                  widget.isHotSprings
+                      ? 'dir_price_name_hint'
+                      : 'dir_dish_name_hint',
+                  lang,
+                ),
               ),
             ),
             const SizedBox(height: 10),
@@ -363,7 +391,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: _deco(
                 TranslationService.t('dir_dish_price_label', lang),
-                '1600',
+                widget.isHotSprings ? '15000' : '1600',
               ),
             ),
             const SizedBox(height: 10),
@@ -375,8 +403,18 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
               autofocus: widget.focusDescription,
               textInputAction: TextInputAction.newline,
               decoration: _deco(
-                TranslationService.t('dir_dish_desc_label', lang),
-                TranslationService.t('dir_dish_desc_hint', lang),
+                TranslationService.t(
+                  widget.isHotSprings
+                      ? 'dir_price_desc_label'
+                      : 'dir_dish_desc_label',
+                  lang,
+                ),
+                TranslationService.t(
+                  widget.isHotSprings
+                      ? 'dir_price_desc_hint'
+                      : 'dir_dish_desc_hint',
+                  lang,
+                ),
               ),
             ),
             const SizedBox(height: 10),

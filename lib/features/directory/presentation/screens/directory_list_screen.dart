@@ -150,6 +150,19 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
               item.tags.contains('Торты и выпечка') ||
               item.tags.contains('Выпечка');
           if (!matches) return false;
+        } else if (_selectedSubCategory == 'Массаж / Массажист') {
+          final matches = item.subCategory == 'Массаж / Массажист' ||
+              item.subCategory == 'Массаж' ||
+              item.tags.contains('Массаж / Массажист') ||
+              item.tags.contains('Массаж');
+          if (!matches) return false;
+        } else if (_selectedSubCategory == 'Грузоперевозки / Спецтехника') {
+          final matches =
+              item.subCategory == 'Грузоперевозки / Спецтехника' ||
+                  item.subCategory == 'Грузоперевозки' ||
+                  item.tags.contains('Грузоперевозки / Спецтехника') ||
+                  item.tags.contains('Грузоперевозки');
+          if (!matches) return false;
         } else if (item.subCategory != _selectedSubCategory &&
             !item.tags.contains(_selectedSubCategory)) {
           return false;
@@ -167,8 +180,11 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
         final localizedTags = item.tags
             .map((t) => TranslationService.translateDirectorySubCategory(t, lang))
             .join(' ');
+        final localizedPayments = item.paymentMethods
+            .map((p) => TranslationService.translateDirectorySubCategory(p, lang))
+            .join(' ');
         final hay =
-            '${item.title} ${item.subCategory} $localizedSub $deliveryLabel ${item.tags.join(' ')} $localizedTags ${item.description} ${item.address} ${item.city} $menuText';
+            '${item.title} ${item.subCategory} $localizedSub $deliveryLabel ${item.tags.join(' ')} $localizedTags ${item.paymentMethods.join(' ')} $localizedPayments ${item.description} ${item.address} ${item.city} $menuText';
         if (!FuzzyMatcher.isMatch(q, hay)) return false;
       }
       return true;
@@ -680,7 +696,9 @@ class _DirectoryItemCard extends StatelessWidget {
   });
 
   List<DirectoryMenuItem> get _matchingDishes {
-    if (searchQuery.isEmpty || item.section != DirectorySection.cafe) {
+    if (searchQuery.isEmpty ||
+        (item.section != DirectorySection.cafe &&
+            item.section != DirectorySection.hotSprings)) {
       return const [];
     }
     return item.menuItems
@@ -932,14 +950,19 @@ class _DirectoryItemCard extends StatelessWidget {
                                     ),
                                   ],
                                 ),
-                              if (item.section == DirectorySection.cafe &&
+                              if ((item.section == DirectorySection.cafe ||
+                                      item.section ==
+                                          DirectorySection.hotSprings) &&
                                   item.menuItems.isNotEmpty)
                                 Text(
-                                  '${TranslationService.t('dir_menu', lang)} (${item.menuItems.length})',
+                                  '${TranslationService.t(item.section == DirectorySection.hotSprings ? 'dir_price_list' : 'dir_menu', lang)} (${item.menuItems.length})',
                                   style: GoogleFonts.inter(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
-                                    color: const Color(0xFFEA580C),
+                                    color: item.section ==
+                                            DirectorySection.hotSprings
+                                        ? const Color(0xFF0891B2)
+                                        : const Color(0xFFEA580C),
                                   ),
                                 ),
                               if (item.deliveryType != 'none')
@@ -1008,6 +1031,39 @@ class _DirectoryItemCard extends StatelessWidget {
                                     ),
                                   )
                                   .toList(),
+                            ),
+                          ],
+                          if (item.paymentMethods.isNotEmpty) ...[
+                            const SizedBox(height: 5),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.payments_outlined,
+                                  size: 13.5,
+                                  color: Color(0xFF059669),
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    item.paymentMethods
+                                        .map(
+                                          (p) => TranslationService
+                                              .translateDirectorySubCategory(
+                                            p,
+                                            lang,
+                                          ),
+                                        )
+                                        .join(' • '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF047857),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                           if (item.address.isNotEmpty) ...[

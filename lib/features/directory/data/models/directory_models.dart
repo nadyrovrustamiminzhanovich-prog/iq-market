@@ -7,6 +7,7 @@ enum DirectorySection {
   medicine,
   masters,
   emergency,
+  hotSprings,
 }
 
 extension DirectorySectionX on DirectorySection {
@@ -20,6 +21,8 @@ extension DirectorySectionX on DirectorySection {
         return 'masters';
       case DirectorySection.emergency:
         return 'emergency';
+      case DirectorySection.hotSprings:
+        return 'hot_springs';
     }
   }
 
@@ -31,6 +34,8 @@ extension DirectorySectionX on DirectorySection {
         return DirectorySection.masters;
       case 'emergency':
         return DirectorySection.emergency;
+      case 'hot_springs':
+        return DirectorySection.hotSprings;
       case 'cafe':
       default:
         return DirectorySection.cafe;
@@ -47,6 +52,8 @@ extension DirectorySectionX on DirectorySection {
         return TranslationService.t('dir_masters_title', lang);
       case DirectorySection.emergency:
         return TranslationService.t('dir_emergency_title', lang);
+      case DirectorySection.hotSprings:
+        return TranslationService.t('dir_hotsprings_title', lang);
     }
   }
 
@@ -60,6 +67,8 @@ extension DirectorySectionX on DirectorySection {
         return TranslationService.t('dir_masters_title_flat', lang);
       case DirectorySection.emergency:
         return TranslationService.t('dir_emergency_title_flat', lang);
+      case DirectorySection.hotSprings:
+        return TranslationService.t('dir_hotsprings_title_flat', lang);
     }
   }
 
@@ -73,6 +82,8 @@ extension DirectorySectionX on DirectorySection {
         return TranslationService.t('dir_masters_sub', lang);
       case DirectorySection.emergency:
         return TranslationService.t('dir_emergency_sub', lang);
+      case DirectorySection.hotSprings:
+        return TranslationService.t('dir_hotsprings_sub', lang);
     }
   }
 
@@ -86,6 +97,8 @@ extension DirectorySectionX on DirectorySection {
         return 'assets/images/directory/masters_3d.png';
       case DirectorySection.emergency:
         return 'assets/images/directory/emergency_3d.png';
+      case DirectorySection.hotSprings:
+        return 'assets/images/directory/hot_springs_3d.png';
     }
   }
 
@@ -99,6 +112,8 @@ extension DirectorySectionX on DirectorySection {
         return Icons.build_rounded;
       case DirectorySection.emergency:
         return Icons.phone_in_talk_rounded;
+      case DirectorySection.hotSprings:
+        return Icons.hot_tub_rounded;
     }
   }
 
@@ -112,6 +127,8 @@ extension DirectorySectionX on DirectorySection {
         return const [Color(0xFFEDF5FF), Color(0xFFC6DFFF)];
       case DirectorySection.emergency:
         return const [Color(0xFFFFF0F2), Color(0xFFFFC9D2)];
+      case DirectorySection.hotSprings:
+        return const [Color(0xFFE0F7FA), Color(0xFFB2EBF2)];
     }
   }
 
@@ -125,6 +142,8 @@ extension DirectorySectionX on DirectorySection {
         return const Color(0xFFAED1FE);
       case DirectorySection.emergency:
         return const Color(0xFFFBB1BE);
+      case DirectorySection.hotSprings:
+        return const Color(0xFF80DEEA);
     }
   }
 
@@ -138,6 +157,8 @@ extension DirectorySectionX on DirectorySection {
         return const Color(0xFF2563EB);
       case DirectorySection.emergency:
         return const Color(0xFFE11D48);
+      case DirectorySection.hotSprings:
+        return const Color(0xFF0891B2);
     }
   }
 
@@ -154,6 +175,8 @@ extension DirectorySectionX on DirectorySection {
           'Домашняя еда / Полуфабрикаты',
           'Торты и выпечка',
           'Банкетный зал',
+          'Мясная лавка / Халяль',
+          'Другое',
         ];
       case DirectorySection.medicine:
         return const [
@@ -167,7 +190,8 @@ extension DirectorySectionX on DirectorySection {
           'Медсестра / Капельницы',
           'Оптика',
           'Ветеринар',
-          'Массаж',
+          'Массаж / Массажист',
+          'Другое',
         ];
       case DirectorySection.masters:
         return const [
@@ -175,6 +199,10 @@ extension DirectorySectionX on DirectorySection {
           'СТО и авто',
           'Шиномонтаж',
           'Автоэлектрик',
+          'Автострахование',
+          'Эвакуатор',
+          'Автомойка',
+          'Автозапчасти',
           'Холодильники',
           'Стиральные машины',
           'Кондиционеры',
@@ -183,12 +211,19 @@ extension DirectorySectionX on DirectorySection {
           'Сварщик',
           'Ремонт телефонов и ПК',
           'Мебельщик',
-          'Грузоперевозки',
+          'Грузоперевозки / Спецтехника',
           'Другое',
         ];
       case DirectorySection.emergency:
         return const [
           'Все',
+          'Отопление и котлы',
+          'Ассенизатор / Откачка',
+          'Окна, двери, потолки',
+          'Строительство и ремонт',
+          'Стирка ковров',
+          'Интернет',
+          'Нотариус / Юрист',
           'ГЭС / Свет',
           'Водоканал',
           'Газ',
@@ -197,6 +232,14 @@ extension DirectorySectionX on DirectorySection {
           'Акимат и ЦОН',
           'Казпочта',
           'Больница / Регистратура',
+          'Другое',
+        ];
+      case DirectorySection.hotSprings:
+        return const [
+          'Все',
+          'Горячие источники',
+          'Базы отдыха',
+          'Другое',
         ];
     }
   }
@@ -211,7 +254,6 @@ extension DirectorySectionX on DirectorySection {
           'Летняя терраса',
           'На вынос',
           'Круглосуточно',
-          'Kaspi QR',
           'Детская зона',
           'Wi-Fi',
           'Живая музыка',
@@ -225,7 +267,6 @@ extension DirectorySectionX on DirectorySection {
           'Выезд на дом',
           'Процедурный кабинет',
           'Без очереди',
-          'Kaspi QR',
           'По записи',
           'Льготные лекарства',
         ];
@@ -238,15 +279,20 @@ extension DirectorySectionX on DirectorySection {
           'Свои запчасти',
           'Без выходных',
           'Опыт 5+ лет',
-          'Kaspi QR',
         ];
       case DirectorySection.emergency:
+        return const [];
+      case DirectorySection.hotSprings:
         return const [
-          'Круглосуточно 24/7',
-          'Аварийная служба',
-          'Бесплатный звонок',
-          'Дежурный оператор',
-          'Онлайн-заявка',
+          'Открытый бассейн',
+          'Крытый бассейн',
+          'Детский бассейн',
+          'Коттеджи',
+          'Кафе на территории',
+          'Мангал и беседки',
+          'Баня / Сауна',
+          'Парковка',
+          'Wi-Fi',
         ];
     }
   }
@@ -313,6 +359,13 @@ class DirectoryMenuItem {
 }
 
 class DirectoryItemModel {
+  static const List<String> standardPaymentMethods = [
+    'Наличные',
+    'Kaspi QR',
+    'Перевод на карту',
+    'Банковская карта',
+  ];
+
   final String id;
   final DirectorySection section;
   final String subCategory;
@@ -331,6 +384,7 @@ class DirectoryItemModel {
   final String tiktokUrl;
   final List<String> photos;
   final List<String> tags;
+  final List<String> paymentMethods;
   final List<DirectoryMenuItem> menuItems;
   final String status; // pending | approved | rejected
   final String rejectionReason;
@@ -362,6 +416,7 @@ class DirectoryItemModel {
     this.tiktokUrl = '',
     this.photos = const [],
     this.tags = const [],
+    this.paymentMethods = const [],
     this.menuItems = const [],
     this.status = 'pending',
     this.rejectionReason = '',
@@ -394,6 +449,7 @@ class DirectoryItemModel {
     String? tiktokUrl,
     List<String>? photos,
     List<String>? tags,
+    List<String>? paymentMethods,
     List<DirectoryMenuItem>? menuItems,
     String? status,
     String? rejectionReason,
@@ -425,6 +481,7 @@ class DirectoryItemModel {
       tiktokUrl: tiktokUrl ?? this.tiktokUrl,
       photos: photos ?? this.photos,
       tags: tags ?? this.tags,
+      paymentMethods: paymentMethods ?? this.paymentMethods,
       menuItems: menuItems ?? this.menuItems,
       status: status ?? this.status,
       rejectionReason: rejectionReason ?? this.rejectionReason,
@@ -458,6 +515,7 @@ class DirectoryItemModel {
       'tiktokUrl': tiktokUrl,
       'photos': photos,
       'tags': tags,
+      'paymentMethods': paymentMethods,
       'menuItems': menuItems.map((m) => m.toMap()).toList(),
       'status': status,
       'rejectionReason': rejectionReason,
@@ -496,6 +554,7 @@ class DirectoryItemModel {
       'tiktokUrl': tiktokUrl,
       'photos': photos,
       'tags': tags,
+      'paymentMethods': paymentMethods,
       'menuItems': menuItems.map((m) => m.toMap()).toList(),
       'status': status,
       'rejectionReason': rejectionReason,
@@ -548,6 +607,9 @@ class DirectoryItemModel {
           : const [],
       tags: (map['tags'] is List)
           ? (map['tags'] as List).map((e) => e.toString()).toList()
+          : const [],
+      paymentMethods: (map['paymentMethods'] is List)
+          ? (map['paymentMethods'] as List).map((e) => e.toString()).toList()
           : const [],
       menuItems: parsedMenu,
       status: map['status']?.toString() ?? 'pending',

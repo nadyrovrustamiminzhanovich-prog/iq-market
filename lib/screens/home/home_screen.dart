@@ -711,30 +711,47 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
         slivers: [
           _buildAppBar(config),
           SliverToBoxAdapter(
-            child: UsefulNearbyHome(
-              onSectionTap: (section) => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => DirectoryListScreen(
-                    section: section,
-                    initialCity: config.city,
-                  ),
-                ),
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0F6FF),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: const Color(0xFFE0ECFF)),
               ),
-              onAddTap: () => _openDirectorySubmit(config),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  UsefulNearbyHome(
+                    embedded: true,
+                    onSectionTap: (section) => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => DirectoryListScreen(
+                          section: section,
+                          initialCity: config.city,
+                        ),
+                      ),
+                    ),
+                    onAddTap: () => _openDirectorySubmit(config),
+                  ),
+                  const SizedBox(height: 12),
+                  CategoriesHome(
+                    embedded: true,
+                    selectedCategoryId: _selectedCategory,
+                    onCategorySelected: (cat) => setState(() {
+                      _selectedCategory = cat;
+                      _selectedSubCategory = null;
+                      _subCategoryCounts = {};
+                      _categoryTotalCount = 0;
+                      _pagingController.refresh();
+                    }),
+                    onTaxiTap: () {},
+                  ),
+                ],
+              ),
             ),
           ),
-          SliverToBoxAdapter(child: CategoriesHome(
-            selectedCategoryId: _selectedCategory,
-            onCategorySelected: (cat) => setState(() {
-              _selectedCategory = cat;
-              _selectedSubCategory = null;
-              _subCategoryCounts = {};
-              _categoryTotalCount = 0;
-              _pagingController.refresh();
-            }),
-            onTaxiTap: () {},
-          )),
           SliverToBoxAdapter(child: _buildSubCategoryStrip(config)),
           SliverToBoxAdapter(child: _sectionHeader(TranslationService.t('new_ads', config.language))),
           _buildAdsGrid(config),

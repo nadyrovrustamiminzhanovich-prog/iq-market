@@ -77,6 +77,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   final List<String> _existingPhotoUrls = [];
   final List<File> _newPhotoFiles = [];
   final List<_MenuDraft> _menuDrafts = [];
+  final List<String> _paymentMethods = [];
 
   @override
   void initState() {
@@ -87,7 +88,13 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       final rawSub = existing.subCategory;
       final normalizedSub = rawSub == 'Фастфуд'
           ? 'Донер и фастфуд'
-          : (rawSub == 'Выпечка' ? 'Торты и выпечка' : rawSub);
+          : (rawSub == 'Выпечка'
+              ? 'Торты и выпечка'
+              : (rawSub == 'Массаж'
+                  ? 'Массаж / Массажист'
+                  : (rawSub == 'Грузоперевозки'
+                      ? 'Грузоперевозки / Спецтехника'
+                      : rawSub)));
       final validSubs = _section.subCategories.where((c) => c != 'Все');
       _subCategory = validSubs.contains(normalizedSub)
           ? normalizedSub
@@ -121,6 +128,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       _tagsController.text = existing.tags.join(', ');
       _descController.text = existing.description;
       _existingPhotoUrls.addAll(existing.photos);
+      _paymentMethods.addAll(existing.paymentMethods);
       for (final m in existing.menuItems) {
         _menuDrafts.add(_MenuDraft(item: m));
       }
@@ -208,6 +216,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         return TranslationService.t('dir_features_label_masters', lang);
       case DirectorySection.emergency:
         return TranslationService.t('dir_features_label_emerg', lang);
+      case DirectorySection.hotSprings:
+        return TranslationService.t('dir_features_label_hotsprings', lang);
     }
   }
 
@@ -221,6 +231,61 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         return TranslationService.t('dir_features_hint_masters', lang);
       case DirectorySection.emergency:
         return TranslationService.t('dir_features_hint_emerg', lang);
+      case DirectorySection.hotSprings:
+        return TranslationService.t('dir_features_hint_hotsprings', lang);
+    }
+  }
+
+  void _togglePaymentMethod(String method) {
+    setState(() {
+      if (_paymentMethods.contains(method)) {
+        _paymentMethods.remove(method);
+      } else {
+        _paymentMethods.add(method);
+      }
+    });
+  }
+
+  Future<void> _addCustomPaymentMethod(String lang) async {
+    final ctrl = TextEditingController();
+    final added = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(TranslationService.t('dir_payment_custom_title', lang)),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          maxLength: 40,
+          decoration: InputDecoration(
+            hintText: TranslationService.t('dir_payment_custom_hint', lang),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(TranslationService.t('cancel', lang)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF059669),
+              foregroundColor: Colors.white,
+            ),
+            child: Text(TranslationService.t('dir_add_btn', lang)),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (added != null && added.isNotEmpty && mounted) {
+      final exists = _paymentMethods
+          .any((m) => m.toLowerCase() == added.toLowerCase());
+      if (!exists) {
+        setState(() => _paymentMethods.add(added));
+      }
     }
   }
 
@@ -282,6 +347,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       lang: lang,
       existingDish: existing?.item,
       existingLocalPhoto: existing?.localPhoto,
+      isHotSprings: _section == DirectorySection.hotSprings,
     );
     if (draft == null || !mounted) return;
     final cleanedItem = (draft.photoRemoved && draft.localPhoto == null)
@@ -369,13 +435,19 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                   _section == DirectorySection.medicine)
               ? _deliveryType
               : 'none',
-          allowChat: _section == DirectorySection.emergency ? false : _allowChat,
+          allowChat: _isShortEmergencyNumber ? false : _allowChat,
           twoGisUrl: _twoGisController.text.trim(),
           instagramUrl: _instagramController.text.trim(),
           tiktokUrl: _tiktokController.text.trim(),
           photos: uploadedPhotos,
           tags: tags,
-          menuItems: _section == DirectorySection.cafe ? finalMenu : const [],
+          paymentMethods: _isShortEmergencyNumber
+              ? const []
+              : List<String>.from(_paymentMethods),
+          menuItems: (_section == DirectorySection.cafe ||
+                  _section == DirectorySection.hotSprings)
+              ? finalMenu
+              : const [],
           status: widget.isAdminMode ? widget.existingItem!.status : 'pending',
           rejectionReason: widget.isAdminMode
               ? widget.existingItem!.rejectionReason
@@ -404,13 +476,19 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                   _section == DirectorySection.medicine)
               ? _deliveryType
               : 'none',
-          allowChat: _section == DirectorySection.emergency ? false : _allowChat,
+          allowChat: _isShortEmergencyNumber ? false : _allowChat,
           twoGisUrl: _twoGisController.text.trim(),
           instagramUrl: _instagramController.text.trim(),
           tiktokUrl: _tiktokController.text.trim(),
           photos: uploadedPhotos,
           tags: tags,
-          menuItems: _section == DirectorySection.cafe ? finalMenu : const [],
+          paymentMethods: _isShortEmergencyNumber
+              ? const []
+              : List<String>.from(_paymentMethods),
+          menuItems: (_section == DirectorySection.cafe ||
+                  _section == DirectorySection.hotSprings)
+              ? finalMenu
+              : const [],
           status: widget.isAdminMode ? 'approved' : 'pending',
           authorId: uid,
           authorName: authorName,
@@ -652,7 +730,15 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                         ? TranslationService.t('dir_title_hint_med', lang)
                         : (_section == DirectorySection.emergency
                             ? TranslationService.t('dir_title_hint_emerg', lang)
-                            : TranslationService.t('dir_title_hint_masters', lang))),
+                            : (_section == DirectorySection.hotSprings
+                                ? TranslationService.t(
+                                    'dir_title_hint_hotsprings',
+                                    lang,
+                                  )
+                                : TranslationService.t(
+                                    'dir_title_hint_masters',
+                                    lang,
+                                  )))),
               ),
               validator: (v) => (v == null || v.trim().length < 2)
                   ? TranslationService.t('dir_title_err', lang)
@@ -860,18 +946,27 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                   ),
               ],
             ),
-            if (_section == DirectorySection.cafe) ...[
+            if (_section == DirectorySection.cafe ||
+                _section == DirectorySection.hotSprings) ...[
               const SizedBox(height: 20),
               Row(
                 children: [
                   Expanded(
                     child: _sectionLabel(
-                        '${TranslationService.t('dir_menu_header', lang)} (${_menuDrafts.length})'),
+                      '${TranslationService.t(_section == DirectorySection.hotSprings ? 'dir_price_header' : 'dir_menu_header', lang)} (${_menuDrafts.length})',
+                    ),
                   ),
                   TextButton.icon(
                     onPressed: () => _openMenuDishEditor(lang),
                     icon: const Icon(Icons.add_rounded),
-                    label: Text(TranslationService.t('dir_add_dish_btn', lang)),
+                    label: Text(
+                      TranslationService.t(
+                        _section == DirectorySection.hotSprings
+                            ? 'dir_add_price_btn'
+                            : 'dir_add_dish_btn',
+                        lang,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -884,7 +979,12 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                     border: Border.all(color: const Color(0xFFE2E8F0)),
                   ),
                   child: Text(
-                    TranslationService.t('dir_menu_empty_hint', lang),
+                    TranslationService.t(
+                      _section == DirectorySection.hotSprings
+                          ? 'dir_price_empty_hint'
+                          : 'dir_menu_empty_hint',
+                      lang,
+                    ),
                     style: GoogleFonts.inter(
                         fontSize: 12.5, color: const Color(0xFF64748B)),
                   ),
@@ -1006,6 +1106,10 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                   );
                 }),
             ],
+            if (!_isShortEmergencyNumber) ...[
+              const SizedBox(height: 18),
+              _buildPaymentMethodsSection(lang),
+            ],
             const SizedBox(height: 18),
             _buildOptionalCard(lang),
             const SizedBox(height: 20),
@@ -1049,6 +1153,104 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildPaymentMethodsSection(String lang) {
+    final allOptions = <String>[
+      ...DirectoryItemModel.standardPaymentMethods,
+      ..._paymentMethods.where(
+        (m) => !DirectoryItemModel.standardPaymentMethods.contains(m),
+      ),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.payments_outlined,
+                size: 18,
+                color: Color(0xFF059669),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  TranslationService.t('dir_payment_label', lang),
+                  style: GoogleFonts.inter(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF0F172A),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            TranslationService.t('dir_payment_helper', lang),
+            style: GoogleFonts.inter(
+              fontSize: 12,
+              color: const Color(0xFF64748B),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              ...allOptions.map((method) {
+                final selected = _paymentMethods.contains(method);
+                return FilterChip(
+                  selected: selected,
+                  label: Text(
+                    TranslationService.translateDirectorySubCategory(
+                      method,
+                      lang,
+                    ),
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color:
+                          selected ? Colors.white : const Color(0xFF334155),
+                    ),
+                  ),
+                  selectedColor: const Color(0xFF059669),
+                  checkmarkColor: Colors.white,
+                  backgroundColor: Colors.white,
+                  side: BorderSide(
+                    color: selected
+                        ? const Color(0xFF059669)
+                        : const Color(0xFFCBD5E1),
+                  ),
+                  onSelected: (_) => _togglePaymentMethod(method),
+                );
+              }),
+              ActionChip(
+                label: Text(
+                  TranslationService.t('dir_payment_add_custom', lang),
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF2563EB),
+                  ),
+                ),
+                backgroundColor: const Color(0xFFEFF6FF),
+                side: const BorderSide(color: Color(0xFFBFDBFE)),
+                onPressed: () => _addCustomPaymentMethod(lang),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -1160,45 +1362,47 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                     const SizedBox(height: 12),
                   ],
                   _sectionLabel(_featuresLabel(lang)),
-                  const SizedBox(height: 4),
-                  Text(
-                    TranslationService.t('dir_features_helper', lang),
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      color: const Color(0xFF64748B),
+                  if (_section.presetTags.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      TranslationService.t('dir_features_helper', lang),
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        color: const Color(0xFF64748B),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 7,
-                    runSpacing: 7,
-                    children: _section.presetTags.map((preset) {
-                      final selected = _hasTagSelected(preset, lang);
-                      return FilterChip(
-                        selected: selected,
-                        label: Text(
-                          TranslationService.translateDirectorySubCategory(
-                              preset, lang),
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: selected
-                                ? Colors.white
-                                : const Color(0xFF334155),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 7,
+                      children: _section.presetTags.map((preset) {
+                        final selected = _hasTagSelected(preset, lang);
+                        return FilterChip(
+                          selected: selected,
+                          label: Text(
+                            TranslationService.translateDirectorySubCategory(
+                                preset, lang),
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: selected
+                                  ? Colors.white
+                                  : const Color(0xFF334155),
+                            ),
                           ),
-                        ),
-                        selectedColor: const Color(0xFF2563EB),
-                        checkmarkColor: Colors.white,
-                        backgroundColor: Colors.white,
-                        side: BorderSide(
-                          color: selected
-                              ? const Color(0xFF2563EB)
-                              : const Color(0xFFCBD5E1),
-                        ),
-                        onSelected: (_) => _togglePresetTag(preset, lang),
-                      );
-                    }).toList(),
-                  ),
+                          selectedColor: const Color(0xFF2563EB),
+                          checkmarkColor: Colors.white,
+                          backgroundColor: Colors.white,
+                          side: BorderSide(
+                            color: selected
+                                ? const Color(0xFF2563EB)
+                                : const Color(0xFFCBD5E1),
+                          ),
+                          onSelected: (_) => _togglePresetTag(preset, lang),
+                        );
+                      }).toList(),
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   TextFormField(
                     controller: _tagsController,
@@ -1248,7 +1452,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                       TranslationService.t('dir_tiktok_hint', lang),
                     ),
                   ),
-                  if (_section != DirectorySection.emergency) ...[
+                  if (!_isShortEmergencyNumber) ...[
                     const SizedBox(height: 8),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,

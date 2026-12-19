@@ -20,7 +20,9 @@ function sectionLabel(sectionId) {
     case 'masters':
       return 'Мастера и СТО';
     case 'emergency':
-      return 'Важные номера';
+      return 'Справочник';
+    case 'hot_springs':
+      return 'Базы отдыха';
     default:
       return String(sectionId || 'Справочник');
   }
@@ -159,6 +161,9 @@ function detectDirectoryChanges(before, after) {
   if (JSON.stringify(before.tags || []) !== JSON.stringify(after.tags || [])) {
     changes.push('Особенности');
   }
+  if (JSON.stringify(before.paymentMethods || []) !== JSON.stringify(after.paymentMethods || [])) {
+    changes.push('Способы оплаты');
+  }
   if (before.twoGisUrl !== after.twoGisUrl ||
       before.instagramUrl !== after.instagramUrl ||
       before.tiktokUrl !== after.tiktokUrl) {
@@ -211,6 +216,8 @@ function buildNewDirectoryTelegramMessage({ itemId, item, timeStr, isEdit = fals
   if (phone) lines.push(`📞 <b>Телефон:</b> <code>${escapeHtml(phone)}</code>`);
   if (whatsapp && whatsapp !== phone) lines.push(`💬 <b>WhatsApp:</b> <code>${escapeHtml(whatsapp)}</code>`);
   if (delivery) lines.push(`🚚 <b>Доставка:</b> ${escapeHtml(delivery)}`);
+  const payments = Array.isArray(item.paymentMethods) ? item.paymentMethods.filter(Boolean) : [];
+  if (payments.length > 0) lines.push(`💳 <b>Оплата:</b> ${escapeHtml(payments.join(', '))}`);
   lines.push(`📊 <b>Статус:</b> ${escapeHtml(statusText)}`);
   lines.push(`👤 <b>Автор:</b> ${escapeHtml(authorName)}`);
   lines.push(`🖼 <b>Фото / Меню:</b> ${photosCount} фото${menuCount > 0 ? ` • ${menuCount} блюд` : ''}`);
