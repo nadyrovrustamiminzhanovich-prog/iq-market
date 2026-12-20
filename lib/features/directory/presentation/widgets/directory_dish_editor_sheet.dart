@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:iqmarket/features/directory/data/models/directory_models.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_action_helpers.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_photo_viewer.dart';
 import 'package:iqmarket/services/translation_service.dart';
 
@@ -137,6 +138,15 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
   InputDecoration _deco(String label, String hint) => InputDecoration(
         labelText: label,
         hintText: hint,
+        labelStyle: GoogleFonts.inter(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
+          color: const Color(0xFF64748B),
+        ),
+        hintStyle: GoogleFonts.inter(
+          fontSize: 13.5,
+          color: const Color(0xFF94A3B8),
+        ),
         filled: true,
         fillColor: const Color(0xFFF8FAFC),
         border: OutlineInputBorder(
@@ -176,7 +186,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
   }
 
   void _submit() {
-    final name = _nameCtrl.text.trim();
+    final name = DirectoryActionHelpers.capitalizeFirst(_nameCtrl.text);
     final price = int.tryParse(_priceCtrl.text.trim()) ?? 0;
     if (name.isEmpty || price <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -203,7 +213,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
           name: name,
           category: _category,
           price: price,
-          description: _descCtrl.text.trim(),
+          description: DirectoryActionHelpers.capitalizeFirst(_descCtrl.text),
           photoUrl: photoUrl,
         ),
         localPhoto: _localPhoto,
@@ -352,6 +362,10 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(
@@ -369,6 +383,14 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
             const SizedBox(height: 12),
             TextField(
               controller: _nameCtrl,
+              maxLength: 100,
+              textCapitalization: TextCapitalization.sentences,
+              inputFormatters: const [CapitalizeFirstLetterFormatter()],
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: const Color(0xFF0F172A),
+              ),
               decoration: _deco(
                 TranslationService.t(
                   widget.isHotSprings
@@ -389,6 +411,11 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
               controller: _priceCtrl,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: const Color(0xFF0F172A),
+              ),
               decoration: _deco(
                 TranslationService.t('dir_dish_price_label', lang),
                 widget.isHotSprings ? '15000' : '1600',
@@ -398,10 +425,17 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
             TextField(
               controller: _descCtrl,
               minLines: 2,
-              maxLines: 4,
-              maxLength: 500,
+              maxLines: 6,
+              maxLength: 2000,
               autofocus: widget.focusDescription,
+              textCapitalization: TextCapitalization.sentences,
+              inputFormatters: const [CapitalizeFirstLetterFormatter()],
               textInputAction: TextInputAction.newline,
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: const Color(0xFF0F172A),
+              ),
               decoration: _deco(
                 TranslationService.t(
                   widget.isHotSprings

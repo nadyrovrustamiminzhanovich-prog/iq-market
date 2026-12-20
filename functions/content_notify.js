@@ -30,8 +30,6 @@ function sectionLabel(sectionId) {
 
 function deliveryLabel(type) {
   switch (type) {
-    case 'own':
-      return 'Своя доставка';
     case 'courier':
       return 'Через курьера';
     case 'free':
@@ -105,6 +103,31 @@ async function notifyAdminsInApp(db, { authorId, title, body, type, data }) {
   } catch (err) {
     console.error(`[content_notify] Admin push/in-app error (${type}):`, err);
   }
+}
+
+function collectDirectoryPhotos(item) {
+  const result = [];
+  const seen = new Set();
+  const pushUrl = (raw) => {
+    const url = typeof raw === 'string' ? raw.trim() : '';
+    if ((url.startsWith('http://') || url.startsWith('https://')) && !seen.has(url)) {
+      seen.add(url);
+      result.push(url);
+    }
+  };
+  if (Array.isArray(item.photos)) {
+    for (const p of item.photos) {
+      pushUrl(p);
+      if (result.length >= 10) return result;
+    }
+  }
+  if (Array.isArray(item.menuItems)) {
+    for (const m of item.menuItems) {
+      if (m && m.photoUrl) pushUrl(m.photoUrl);
+      if (result.length >= 10) return result;
+    }
+  }
+  return result;
 }
 
 function buildNewAdTelegramMessage({ adId, ad, timeStr }) {
@@ -263,8 +286,9 @@ exports.onNewAdCreated = onDocumentCreated('ads/{adId}', async (event) => {
     const timeStr = new Date().toLocaleString('ru-RU', { timeZone: 'Asia/Almaty' });
     const telegramText = buildNewAdTelegramMessage({ adId, ad, timeStr });
     const telegramBot = require('./telegram_bot');
-    await telegramBot.tgSend(adminChatId, telegramText);
-    console.log(`[onNewAdCreated] Telegram sent for ad ${adId}`);
+    const adPhotos = Array.isArray(ad.images) ? ad.images : [];
+    await telegramBot.tgSendWithPhotos(adminChatId, telegramText, adPhotos);
+    console.log(`[onNewAdCreated] Telegram sent for ad ${adId} (photos=${adPhotos.length})`);
   } catch (err) {
     console.error('[onNewAdCreated] Telegram send error (fail-silent):', err);
   }
@@ -305,8 +329,9 @@ exports.onNewDirectoryItemCreated = onDocumentCreated('directory_items/{itemId}'
     const timeStr = new Date().toLocaleString('ru-RU', { timeZone: 'Asia/Almaty' });
     const telegramText = buildNewDirectoryTelegramMessage({ itemId, item, timeStr });
     const telegramBot = require('./telegram_bot');
-    await telegramBot.tgSend(adminChatId, telegramText);
-    console.log(`[onNewDirectoryItemCreated] Telegram sent for directory item ${itemId}`);
+    const photos = collectDirectoryPhotos(item);
+    await telegramBot.tgSendWithPhotos(adminChatId, telegramText, photos);
+    console.log(`[onNewDirectoryItemCreated] Telegram sent for directory item ${itemId} (photos=${photos.length})`);
   } catch (err) {
     console.error('[onNewDirectoryItemCreated] Telegram send error (fail-silent):', err);
   }
@@ -357,8 +382,9 @@ exports.onDirectoryItemUpdated = onDocumentUpdated('directory_items/{itemId}', a
       changes,
     });
     const telegramBot = require('./telegram_bot');
-    await telegramBot.tgSend(adminChatId, telegramText);
-    console.log(`[onDirectoryItemUpdated] Telegram sent for directory item ${itemId}`);
+    const photos = collectDirectoryPhotos(after);
+    await telegramBot.tgSendWithPhotos(adminChatId, telegramText, photos);
+    console.log(`[onDirectoryItemUpdated] Telegram sent for directory item ${itemId} (photos=${photos.length})`);
   } catch (err) {
     console.error('[onDirectoryItemUpdated] Telegram send error (fail-silent):', err);
   }

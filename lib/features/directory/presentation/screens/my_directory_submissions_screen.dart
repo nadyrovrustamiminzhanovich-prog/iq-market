@@ -4,6 +4,7 @@ import 'package:iqmarket/features/directory/data/directory_service.dart';
 import 'package:iqmarket/features/directory/data/models/directory_models.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_detail_screen.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_submit_screen.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_action_helpers.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/translation_service.dart';
 import 'package:iqmarket/services/user_service.dart';
@@ -224,7 +225,7 @@ class _MyDirectorySubmissionsScreenState
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          item.title,
+                          DirectoryActionHelpers.capitalizeFirst(item.title),
                           style: GoogleFonts.inter(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
@@ -233,7 +234,7 @@ class _MyDirectorySubmissionsScreenState
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${item.city}${item.address.isNotEmpty ? ' • ${item.address}' : ''}',
+                          '${item.city}${item.address.isNotEmpty ? ' • ${DirectoryActionHelpers.capitalizeFirst(item.address)}' : ''}',
                           style: GoogleFonts.inter(
                             fontSize: 13,
                             color: const Color(0xFF64748B),

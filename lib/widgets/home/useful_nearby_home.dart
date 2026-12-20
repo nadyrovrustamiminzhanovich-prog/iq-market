@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iqmarket/features/directory/data/models/directory_models.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_section_icon.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/translation_service.dart';
 import 'package:iqmarket/theme/app_colors.dart';
@@ -133,49 +134,70 @@ class UsefulNearbyHome extends StatelessWidget {
               ),
               const SizedBox(width: 9),
               Expanded(
-                child: Text(
-                  TranslationService.t('useful_nearby', lang),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    color: const Color(0xFF0F172A),
-                    letterSpacing: -0.3,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      TranslationService.t('useful_nearby', lang),
+                      maxLines: 1,
+                      style: GoogleFonts.inter(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: const Color(0xFF0F172A),
+                        letterSpacing: -0.3,
+                      ),
+                    ),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              Material(
-                color: const Color(0xFFEBF3FF),
-                borderRadius: BorderRadius.circular(20),
-                child: InkWell(
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
-                  onTap: () {
-                    AppHaptics.light();
-                    onAddTap();
-                  },
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.add_rounded,
-                          size: 16,
-                          color: Color(0xFF2563EB),
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          TranslationService.t('dir_add_btn', lang),
-                          style: GoogleFonts.inter(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF2563EB),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF1E3A8A).withValues(alpha: 0.06),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(20),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () {
+                      AppHaptics.light();
+                      onAddTap();
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.add_rounded,
+                            size: 16,
+                            color: Color(0xFF2563EB),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 3),
+                          Text(
+                            TranslationService.t('dir_add_btn', lang),
+                            style: GoogleFonts.inter(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF2563EB),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -289,8 +311,6 @@ class _AllSectionSheetTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tileGradient = _tileGradientFor(section);
-    final iconGradient = _iconGradientFor(section);
-    final icon = _tileIconFor(section);
 
     return Container(
       decoration: BoxDecoration(
@@ -326,13 +346,10 @@ class _AllSectionSheetTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Center(
-                    child: section == DirectorySection.medicine
-                        ? const _GlossyMedicalCross(size: 24)
-                        : _GlossyGradientIcon(
-                            icon: icon,
-                            size: 24,
-                            gradientColors: iconGradient,
-                          ),
+                    child: DirectorySectionIcon(
+                      section: section,
+                      size: 24,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -396,36 +413,6 @@ List<Color> _tileGradientFor(DirectorySection section) {
   }
 }
 
-List<Color> _iconGradientFor(DirectorySection section) {
-  switch (section) {
-    case DirectorySection.cafe:
-      return const [Color(0xFFFFB454), Color(0xFFF97316)];
-    case DirectorySection.medicine:
-      return const [Color(0xFF4ADE80), Color(0xFF16A34A)];
-    case DirectorySection.masters:
-      return const [Color(0xFF60A5FA), Color(0xFF2563EB)];
-    case DirectorySection.emergency:
-      return const [Color(0xFFFB7185), Color(0xFFEF4444)];
-    case DirectorySection.hotSprings:
-      return const [Color(0xFF22D3EE), Color(0xFF0891B2)];
-  }
-}
-
-IconData _tileIconFor(DirectorySection section) {
-  switch (section) {
-    case DirectorySection.cafe:
-      return Icons.restaurant_rounded;
-    case DirectorySection.medicine:
-      return Icons.local_hospital_rounded;
-    case DirectorySection.masters:
-      return Icons.handyman_rounded;
-    case DirectorySection.emergency:
-      return Icons.call_rounded;
-    case DirectorySection.hotSprings:
-      return Icons.hot_tub_rounded;
-  }
-}
-
 class _DirectoryCompactTile extends StatelessWidget {
   final DirectorySection section;
   final String lang;
@@ -440,8 +427,6 @@ class _DirectoryCompactTile extends StatelessWidget {
   });
 
   List<Color> get _tileGradient => _tileGradientFor(section);
-  List<Color> get _iconGradient => _iconGradientFor(section);
-  IconData get _tileIcon => _tileIconFor(section);
 
   @override
   Widget build(BuildContext context) {
@@ -487,14 +472,10 @@ class _DirectoryCompactTile extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (section == DirectorySection.medicine)
-                  _GlossyMedicalCross(size: iconSize)
-                else
-                  _GlossyGradientIcon(
-                    icon: _tileIcon,
-                    size: iconSize,
-                    gradientColors: _iconGradient,
-                  ),
+                DirectorySectionIcon(
+                  section: section,
+                  size: iconSize,
+                ),
                 const SizedBox(height: 6),
                 if (isSingleLineTitle)
                   FittedBox(
@@ -528,86 +509,6 @@ class _DirectoryCompactTile extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _GlossyGradientIcon extends StatelessWidget {
-  final IconData icon;
-  final double size;
-  final List<Color> gradientColors;
-
-  const _GlossyGradientIcon({
-    required this.icon,
-    required this.size,
-    required this.gradientColors,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ShaderMask(
-      blendMode: BlendMode.srcIn,
-      shaderCallback: (bounds) => LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: gradientColors,
-      ).createShader(bounds),
-      child: Icon(
-        icon,
-        size: size,
-        color: Colors.white,
-      ),
-    );
-  }
-}
-
-class _GlossyMedicalCross extends StatelessWidget {
-  final double size;
-
-  const _GlossyMedicalCross({required this.size});
-
-  @override
-  Widget build(BuildContext context) {
-    final double armThickness = size * 0.38;
-    final double radius = armThickness * 0.42;
-
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: armThickness,
-            height: size * 0.88,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF4ADE80), Color(0xFF16A34A)],
-              ),
-              borderRadius: BorderRadius.circular(radius),
-            ),
-          ),
-          Container(
-            width: size * 0.88,
-            height: armThickness,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF4ADE80), Color(0xFF16A34A)],
-              ),
-              borderRadius: BorderRadius.circular(radius),
-            ),
-          ),
-          Icon(
-            Icons.add_rounded,
-            size: size * 0.42,
-            color: Colors.white.withValues(alpha: 0.92),
-          ),
-        ],
       ),
     );
   }
@@ -670,10 +571,9 @@ class _HotSpringsBannerCard extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: const Center(
-                    child: _GlossyGradientIcon(
-                      icon: Icons.hot_tub_rounded,
+                    child: DirectorySectionIcon(
+                      section: DirectorySection.hotSprings,
                       size: 24,
-                      gradientColors: [Color(0xFF22D3EE), Color(0xFF0891B2)],
                     ),
                   ),
                 ),

@@ -10,7 +10,56 @@ enum DirectorySection {
   hotSprings,
 }
 
+class DirectorySubCategoryGroup {
+  final String id;
+  final String titleKey;
+  final IconData icon;
+  final List<String> subCategories;
+
+  const DirectorySubCategoryGroup({
+    required this.id,
+    required this.titleKey,
+    required this.icon,
+    required this.subCategories,
+  });
+}
+
 extension DirectorySectionX on DirectorySection {
+  static const List<DirectorySubCategoryGroup> mastersGroups = [
+    DirectorySubCategoryGroup(
+      id: 'auto',
+      titleKey: 'dir_masters_group_auto',
+      icon: Icons.directions_car_rounded,
+      subCategories: [
+        'СТО и авто',
+        'Автоэлектрик',
+        'Автострахование',
+        'Эвакуатор',
+        'Автозапчасти',
+      ],
+    ),
+    DirectorySubCategoryGroup(
+      id: 'tech',
+      titleKey: 'dir_masters_group_tech',
+      icon: Icons.devices_other_rounded,
+      subCategories: [
+        'Бытовая техника',
+        'Телефоны и ПК',
+      ],
+    ),
+    DirectorySubCategoryGroup(
+      id: 'home',
+      titleKey: 'dir_masters_group_home',
+      icon: Icons.home_repair_service_rounded,
+      subCategories: [
+        'Электрик',
+        'Сантехник',
+        'Сварщик',
+        'Грузоперевозки / Спецтехника',
+        'Другое',
+      ],
+    ),
+  ];
   String get id {
     switch (this) {
       case DirectorySection.cafe:
@@ -181,36 +230,29 @@ extension DirectorySectionX on DirectorySection {
       case DirectorySection.medicine:
         return const [
           'Все',
-          'Аптека 24/7',
           'Аптека',
           'Частная клиника',
-          'УЗИ и анализы',
-          'Стоматология',
           'Лаборатория',
+          'Стоматология',
           'Медсестра / Капельницы',
           'Оптика',
           'Ветеринар',
-          'Массаж / Массажист',
+          'Массаж',
           'Другое',
         ];
       case DirectorySection.masters:
         return const [
           'Все',
           'СТО и авто',
-          'Шиномонтаж',
           'Автоэлектрик',
           'Автострахование',
           'Эвакуатор',
-          'Автомойка',
           'Автозапчасти',
-          'Холодильники',
-          'Стиральные машины',
-          'Кондиционеры',
+          'Бытовая техника',
+          'Телефоны и ПК',
           'Электрик',
           'Сантехник',
           'Сварщик',
-          'Ремонт телефонов и ПК',
-          'Мебельщик',
           'Грузоперевозки / Спецтехника',
           'Другое',
         ];
@@ -237,8 +279,7 @@ extension DirectorySectionX on DirectorySection {
       case DirectorySection.hotSprings:
         return const [
           'Все',
-          'Горячие источники',
-          'Базы отдыха',
+          'Горячие источники и базы отдыха',
           'Другое',
         ];
     }
@@ -377,8 +418,13 @@ class DirectoryItemModel {
   final String whatsapp;
   final String workingHours;
   final bool is24Hours;
-  final String deliveryType; // 'none' | 'own' | 'courier' | 'free'
+  final String deliveryType; // 'none' | 'courier' | 'free'
   final bool allowChat;
+
+  bool get hasDelivery => deliveryType == 'free' || deliveryType == 'courier';
+
+  static String _normalizeDeliveryType(String? raw) =>
+      (raw == 'free' || raw == 'courier') ? raw! : 'none';
   final String twoGisUrl;
   final String instagramUrl;
   final String tiktokUrl;
@@ -597,7 +643,7 @@ class DirectoryItemModel {
       whatsapp: map['whatsapp']?.toString() ?? '',
       workingHours: map['workingHours']?.toString() ?? '',
       is24Hours: map['is24Hours'] == true,
-      deliveryType: map['deliveryType']?.toString() ?? 'none',
+      deliveryType: _normalizeDeliveryType(map['deliveryType']?.toString()),
       allowChat: map['allowChat'] != false,
       twoGisUrl: map['twoGisUrl']?.toString() ?? '',
       instagramUrl: map['instagramUrl']?.toString() ?? '',

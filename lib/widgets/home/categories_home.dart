@@ -116,15 +116,12 @@ class CategoriesHome extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.all(13),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               decoration: BoxDecoration(
                 color: isSelected
                     ? const Color(0xFF2563EB)
-                    : (embedded ? Colors.white : const Color(0xFFDBEAFE)),
-                borderRadius: BorderRadius.circular(20),
-                border: (!isSelected && embedded)
-                    ? Border.all(color: const Color(0xFFDCEBFF))
-                    : null,
+                    : (embedded ? const Color(0xFFDDEAFF) : const Color(0xFFDBEAFE)),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(
                 icon,

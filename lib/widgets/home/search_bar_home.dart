@@ -26,32 +26,31 @@ class SearchBarHome extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      height: 48,
+      height: 50,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFE8EEF7)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02), 
-            blurRadius: 10, 
-            offset: const Offset(0, 4)
+            color: const Color(0xFF1E3A8A).withValues(alpha: 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
           ),
         ],
-
       ),
       child: Row(
         children: [
-          const Icon(Icons.search, color: Color(0xFF94A3B8), size: 20),
+          const Icon(Icons.search_rounded, color: Color(0xFF64748B), size: 22),
           const SizedBox(width: 12),
           Expanded(
             child: TextField(
               controller: controller,
-              style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF1E293B)),
+              style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF0F172A)),
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: TranslationService.t('searchGlobalHint', Provider.of<AppConfigProvider>(context, listen: false).language),
-                hintStyle: GoogleFonts.inter(color: const Color(0xFF94A3B8), fontSize: 13),
+                hintStyle: GoogleFonts.inter(color: const Color(0xFF94A3B8), fontSize: 14),
                 border: InputBorder.none,
                 isDense: true,
               ),
@@ -87,22 +86,22 @@ class SearchBarHome extends StatelessWidget {
           ),
           IconButton(
             onPressed: onMicTap,
-            icon: Icon(
-              Icons.mic_none_rounded, 
-              color: const Color(0xFF4A80F0).withValues(alpha: 0.7), 
-              size: 20
+            icon: const Icon(
+              Icons.mic_none_rounded,
+              color: Color(0xFF64748B),
+              size: 21,
             ),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
           ),
-          const SizedBox(width: 4), // Меньше отступ
+          const SizedBox(width: 8),
           IconButton(
             onPressed: onFilterTap,
-            icon: const Icon(Icons.tune_rounded, color: Color(0xFF4A80F0), size: 18),
+            icon: const Icon(Icons.tune_rounded, color: Color(0xFF2563EB), size: 21),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
           ),
-          const SizedBox(width: 4), // Отступ от края
+          const SizedBox(width: 2),
         ],
       ),
     );

@@ -58,6 +58,97 @@ async function tgSend(chatId, text, extra = {}, parse_mode = 'HTML') {
   }
 }
 
+async function tgSendPhoto(chatId, photoUrl, caption = '', extra = {}, parse_mode = 'HTML') {
+  console.log(`[tgSendPhoto] → chatId=${chatId}`);
+  if (!TOKEN || !photoUrl) return null;
+  try {
+    const payload = { chat_id: chatId, photo: photoUrl, ...extra };
+    if (caption) {
+      payload.caption = caption;
+      payload.parse_mode = parse_mode;
+    }
+    const response = await fetch(`${API}/sendPhoto`, {
+      method : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body   : JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      console.error('[tgSendPhoto] Telegram API Error:', JSON.stringify(errData));
+    }
+    return response;
+  } catch (error) {
+    console.error('[tgSendPhoto] Network Error:', error);
+    return null;
+  }
+}
+
+async function tgSendMediaGroup(chatId, photoUrls, caption = '', parse_mode = 'HTML') {
+  console.log(`[tgSendMediaGroup] → chatId=${chatId}, count=${photoUrls.length}`);
+  if (!TOKEN || !Array.isArray(photoUrls) || photoUrls.length === 0) return null;
+  try {
+    const media = photoUrls.slice(0, 10).map((url, idx) => {
+      const item = { type: 'photo', media: url };
+      if (idx === 0 && caption && caption.length <= 1024) {
+        item.caption = caption;
+        item.parse_mode = parse_mode;
+      }
+      return item;
+    });
+    const response = await fetch(`${API}/sendMediaGroup`, {
+      method : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body   : JSON.stringify({ chat_id: chatId, media }),
+    });
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      console.error('[tgSendMediaGroup] Telegram API Error:', JSON.stringify(errData));
+    }
+    return response;
+  } catch (error) {
+    console.error('[tgSendMediaGroup] Network Error:', error);
+    return null;
+  }
+}
+
+async function tgSendWithPhotos(chatId, text, photoUrls = [], parse_mode = 'HTML') {
+  const validPhotos = [];
+  const seen = new Set();
+  if (Array.isArray(photoUrls)) {
+    for (const raw of photoUrls) {
+      const url = typeof raw === 'string' ? raw.trim() : '';
+      if ((url.startsWith('http://') || url.startsWith('https://')) && !seen.has(url)) {
+        seen.add(url);
+        validPhotos.push(url);
+        if (validPhotos.length >= 10) break;
+      }
+    }
+  }
+
+  if (validPhotos.length === 0) {
+    return tgSend(chatId, text, {}, parse_mode);
+  }
+
+  const fitsCaption = typeof text === 'string' && text.length <= 1024;
+  if (validPhotos.length === 1) {
+    if (fitsCaption) {
+      const res = await tgSendPhoto(chatId, validPhotos[0], text, {}, parse_mode);
+      if (res && res.ok) return res;
+      return tgSend(chatId, text, {}, parse_mode);
+    }
+    await tgSendPhoto(chatId, validPhotos[0], '', {}, parse_mode);
+    return tgSend(chatId, text, {}, parse_mode);
+  }
+
+  if (fitsCaption) {
+    const res = await tgSendMediaGroup(chatId, validPhotos, text, parse_mode);
+    if (res && res.ok) return res;
+    return tgSend(chatId, text, {}, parse_mode);
+  }
+  await tgSendMediaGroup(chatId, validPhotos, '', parse_mode);
+  return tgSend(chatId, text, {}, parse_mode);
+}
+
 // ─── Register Webhook ─────────────────────────────────────────────────────────
 exports.registerWebhook = functions.https.onRequest(async (req, res) => {
   // P2: Admin-only endpoint
@@ -792,4 +883,7 @@ exports.verifyTelegramOtp = functions.https.onCall(async (data, context) => {
 });
 
 exports.tgSend = tgSend;
+exports.tgSendPhoto = tgSendPhoto;
+exports.tgSendMediaGroup = tgSendMediaGroup;
+exports.tgSendWithPhotos = tgSendWithPhotos;
 

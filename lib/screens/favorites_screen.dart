@@ -7,6 +7,7 @@ import 'package:iqmarket/features/directory/data/models/directory_models.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_detail_screen.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_action_helpers.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_photo_viewer.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_section_icon.dart';
 import 'package:iqmarket/models/ad_model.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/ad_service.dart';
@@ -371,13 +372,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            item.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            DirectoryActionHelpers.capitalizeFirst(item.title),
                             style: GoogleFonts.inter(
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
                               color: _txtColor,
+                              height: 1.2,
                             ),
                           ),
                           const SizedBox(height: 3),
@@ -444,12 +444,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         gradient: LinearGradient(colors: item.section.gradientColors),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Image.asset(
-        item.section.assetPath,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => Icon(
-          item.section.fallbackIcon,
-          color: item.section.accentColor,
+      child: Center(
+        child: DirectorySectionIcon(
+          section: item.section,
+          size: 28,
         ),
       ),
     );
@@ -527,9 +525,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final screenWidth = MediaQuery.of(context).size.width;
     const double gridPadding = 16 * 2;
     const double crossAxisSpacing = 12;
-    const double infoBlockHeight = 84;
+    const double infoBlockHeight = 92;
     final cellWidth = (screenWidth - gridPadding - crossAxisSpacing) / 2;
-    final mainAxisExtent = cellWidth * 5 / 4 + infoBlockHeight;
+    final mainAxisExtent = cellWidth * 0.80 + infoBlockHeight;
 
     return GridView.builder(
       padding: const EdgeInsets.all(16),

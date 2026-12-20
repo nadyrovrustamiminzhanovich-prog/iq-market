@@ -64,25 +64,23 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
     return RepaintBoundary(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // Единый шаблон карточки: превью 4:5 (портрет) + инфо-блок под ним.
-          // Высота превью считается от реальной ширины ячейки грида, а не
-          // фиксируется во всём Column — так карточка не переполняется, даже
-          // если childAspectRatio/mainAxisExtent грида чуть разойдётся с этим
-          // расчётом на другом экране.
+          // Единый шаблон карточки: превью 5:4 (альбомное, ~0.80 высоты от
+          // ширины) + инфо-блок под ним. Высота превью считается от реальной
+          // ширины ячейки грида.
           final cardWidth = constraints.maxWidth.isFinite ? constraints.maxWidth : (widget.width ?? 180);
-          final photoHeight = cardWidth * 5 / 4;
+          final photoHeight = cardWidth * 0.80;
 
           return Container(
             width: widget.width,
-            margin: const EdgeInsets.only(bottom: 4),
+            margin: const EdgeInsets.only(bottom: 2),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.grey.withValues(alpha: 0.15), width: 1),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFEFF3F9), width: 1),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 8,
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                  blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
               ],
@@ -162,26 +160,31 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                           )),
                         ),
 
-                      // Бейдж "В АРХИВЕ" / "НОВОЕ" — компактнее, меньше паддинг
+                      // Бейдж "В архиве" / "Новое" — гладкая пилюля
                       if (isArchived)
                         Positioned(
                           top: 8, left: 8,
                           child: IgnorePointer(child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
                                 colors: [Color(0xFFF97316), Color(0xFFEA580C)],
                               ),
-                              borderRadius: BorderRadius.circular(7),
+                              borderRadius: BorderRadius.circular(20),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.archive_rounded, color: Colors.white, size: 10),
+                                const Icon(Icons.archive_rounded, color: Colors.white, size: 11),
                                 const SizedBox(width: 3),
                                 Text(
                                   TranslationService.t('in_archive', lang),
-                                  style: GoogleFonts.inter(color: Colors.white, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 0.4),
+                                  style: GoogleFonts.inter(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.1,
+                                  ),
                                 ),
                               ],
                             ),
@@ -191,14 +194,19 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                         Positioned(
                           top: 8, left: 8,
                           child: IgnorePointer(child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF4A80F0),
-                              borderRadius: BorderRadius.circular(7),
+                              color: const Color(0xFF3B82F6),
+                              borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
-                              TranslationService.t('new_badge', lang).toUpperCase(),
-                              style: GoogleFonts.inter(color: Colors.white, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 0.4),
+                              TranslationService.t('new_badge', lang),
+                              style: GoogleFonts.inter(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                height: 1.1,
+                              ),
                             ),
                           )),
                         ),
@@ -234,7 +242,7 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                         ),
 
                       Positioned(
-                        top: 6, right: 6,
+                        top: 8, right: 8,
                         child: GestureDetector(
                           onTap: () async {
                             HapticFeedback.mediumImpact();
@@ -248,16 +256,23 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                             }
                           },
                           child: Container(
-                            padding: const EdgeInsets.all(5),
+                            width: 30,
+                            height: 30,
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.9),
+                              color: Colors.white,
                               shape: BoxShape.circle,
-                              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 4)],
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.12),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
                             ),
                             child: Icon(
-                              widget.isFavorite ? Icons.favorite_rounded : Icons.favorite_outline_rounded,
-                              color: widget.isFavorite ? const Color(0xFFEF4444) : const Color(0xFF0F172A),
-                              size: 18,
+                              widget.isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                              color: widget.isFavorite ? const Color(0xFFEF4444) : const Color(0xFF1E293B),
+                              size: 17,
                             ),
                           ),
                         ),
@@ -291,7 +306,7 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                       behavior: HitTestBehavior.opaque,
                       child: Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
                         color: Colors.white,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -309,11 +324,11 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.inter(
                                 fontSize: isLostFound && ad.price <= 0.0 ? 15 : 17,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w800,
                                 height: 1.2,
                                 color: isLostFound && ad.price <= 0.0
                                     ? const Color(0xFFF59E0B)
-                                    : (isFree ? const Color(0xFF10B981) : const Color(0xFF4A80F0)),
+                                    : (isFree ? const Color(0xFF10B981) : const Color(0xFF2563EB)),
                               ),
                             ),
                             const SizedBox(height: 3),
@@ -321,18 +336,40 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                               ad.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF1E293B), height: 1.2),
+                              style: GoogleFonts.inter(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF0F172A),
+                                height: 1.2,
+                              ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 5),
                             // Время идёт первым намеренно: если строка не влезает,
                             // Text с ellipsis обрезает КОНЕЦ строки — обрежется
                             // длинное название города, а не время (сигнал
                             // свежести объявления, он важнее и не должен пропадать).
-                            Text(
-                              '${_formatDateTimeShort(ad.timestamp, lang)} · ${ad.location.isEmpty || ad.location == 'Шонжы' ? 'Чунджа' : ad.location}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(fontSize: 10.5, color: const Color(0xFF64748B), fontWeight: FontWeight.w600, height: 1.2),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.location_on_rounded,
+                                  size: 13,
+                                  color: Color(0xFF64748B),
+                                ),
+                                const SizedBox(width: 3),
+                                Expanded(
+                                  child: Text(
+                                    '${_formatDateTimeShort(ad.timestamp, lang)} • ${ad.location.isEmpty || ad.location == 'Шонжы' ? 'Чунджа' : ad.location}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 11,
+                                      color: const Color(0xFF64748B),
+                                      fontWeight: FontWeight.w500,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -530,12 +567,12 @@ class ProductCardSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
       final cardWidth = constraints.maxWidth.isFinite ? constraints.maxWidth : (width ?? 180);
-      final photoHeight = cardWidth * 5 / 4;
+      final photoHeight = cardWidth * 0.80;
       return Container(
         width: width,
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: Shimmer.fromColors(
           baseColor: const Color(0xFFF1F5F9),
@@ -548,7 +585,7 @@ class ProductCardSkeleton extends StatelessWidget {
                 width: double.infinity,
                 decoration: const BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
                 ),
               ),
               Expanded(

@@ -652,7 +652,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
         if (!didPop && _currentIndex != 0) setState(() => _currentIndex = 0);
       },
       child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        backgroundColor: const Color(0xFFF4F7FC),
         body: SafeArea(
           child: IndexedStack(
             index: safeIndex,
@@ -753,7 +753,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
             ),
           ),
           SliverToBoxAdapter(child: _buildSubCategoryStrip(config)),
-          SliverToBoxAdapter(child: _sectionHeader(TranslationService.t('new_ads', config.language))),
+          SliverToBoxAdapter(child: _sectionHeader(TranslationService.t('new_ads', config.language), config)),
           _buildAdsGrid(config),
           const SliverPadding(padding: EdgeInsets.only(bottom: 100)),
         ],
@@ -762,15 +762,20 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
   }
 
   Widget _buildAppBar(AppConfigProvider config) => SliverAppBar(
-    floating: true, pinned: false, automaticallyImplyLeading: false, backgroundColor: Theme.of(context).colorScheme.surface,
+    floating: true,
+    pinned: false,
+    automaticallyImplyLeading: false,
+    backgroundColor: const Color(0xFFF4F7FC),
+    surfaceTintColor: Colors.transparent,
+    elevation: 0,
     title: Row(children: [
       Expanded(child: _citySelector(config)),
       _langToggle(config),
-      const SizedBox(width: 8),
+      const SizedBox(width: 6),
       _notifBell(config),
     ]),
     bottom: PreferredSize(
-      preferredSize: const Size.fromHeight(64),
+      preferredSize: const Size.fromHeight(66),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: SearchBarHome(
@@ -824,13 +829,10 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
     // с тем, как ProductCard сам считает высоту превью через LayoutBuilder.
     const double gridHorizontalPadding = 12 * 2;
     const double crossAxisSpacing = 10;
-    // 3 строки (цена/название/время·город) с height:1.2 в стиле + паддинг
-    // 8+8 дают ~70px при textScaleFactor 1.0 и ~80px на клампленном в
-    // ProductCard максимуме масштаба текста 1.2× — 84 оставляет запас,
-    // не задирая карточку выше, чем нужно.
-    const double infoBlockHeight = 84;
+    // 3 строки (цена/название/локация·время) + паддинг 9+9
+    const double infoBlockHeight = 92;
     final cellWidth = (screenWidth - gridHorizontalPadding - crossAxisSpacing * (crossAxisCount - 1)) / crossAxisCount;
-    final mainAxisExtent = cellWidth * 5 / 4 + infoBlockHeight;
+    final mainAxisExtent = cellWidth * 0.80 + infoBlockHeight;
 
     return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -902,7 +904,10 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
                       _pagingController.refresh();
                     },
                     icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(TranslationService.t('reset_and_refresh', config.language), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                    label: Text(
+                      TranslationService.t('reset_and_refresh', config.language),
+                      style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 13),
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF4A80F0),
                       foregroundColor: Colors.white,
@@ -1058,13 +1063,28 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
 
   // --- UI Helpers ---
   Widget _citySelector(AppConfigProvider config) => GestureDetector(
-    onTap: () => _showLocationDialog(config), 
-    child: Row(children: [
-      const Icon(Icons.location_on_rounded, color: Color(0xFF4A80F0), size: 18),
-      const SizedBox(width: 4),
-      Text(config.city == 'Все' ? TranslationService.t('all_cities', config.language) : config.city, style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600)),
-      const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
-    ]),
+    onTap: () => _showLocationDialog(config),
+    behavior: HitTestBehavior.opaque,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.location_on_rounded, color: Color(0xFF2563EB), size: 20),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            config.city == 'Все' ? TranslationService.t('all_cities', config.language) : config.city,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.inter(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF0F172A),
+            ),
+          ),
+        ),
+        const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: Color(0xFF334155)),
+      ],
+    ),
   );
 
   void _showLocationDialog(AppConfigProvider config) {
@@ -1160,9 +1180,26 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
       );
     }, 
     child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), 
-      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)), 
-      child: Text(config.language.substring(0, 3).toUpperCase(), style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w900, color: const Color(0xFF4A80F0)))
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF1E3A8A).withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Text(
+        config.language.substring(0, 3).toUpperCase(),
+        style: GoogleFonts.inter(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w800,
+          color: const Color(0xFF2563EB),
+        ),
+      ),
     ),
   );
 
@@ -1187,11 +1224,106 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
       },
     );
   }
-  Widget _sectionHeader(String title) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 10, 16, 12), 
-    child: Text(
-      title, 
-      style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w900),
+  Widget _sectionHeader(String title, AppConfigProvider config) => Padding(
+    padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+    child: Row(
+      children: [
+        ShaderMask(
+          blendMode: BlendMode.srcIn,
+          shaderCallback: (bounds) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFF8A00), Color(0xFFEF4444)],
+          ).createShader(bounds),
+          child: const Icon(
+            Icons.local_fire_department_rounded,
+            size: 22,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                title,
+                maxLines: 1,
+                style: GoogleFonts.inter(
+                  fontSize: 18.5,
+                  fontWeight: FontWeight.w900,
+                  color: const Color(0xFF0F172A),
+                  letterSpacing: -0.3,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Material(
+          color: const Color(0xFFEAF2FF),
+          borderRadius: BorderRadius.circular(20),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () {
+              final hasFilters = _selectedCategory != 'Все' ||
+                  _selectedSubCategory != null ||
+                  _searchQuery.trim().isNotEmpty ||
+                  _minPrice != null ||
+                  _maxPrice != null ||
+                  _selectedCondition != 'Все';
+              if (hasFilters) {
+                setState(() {
+                  _selectedCategory = 'Все';
+                  _selectedSubCategory = null;
+                  _subCategoryCounts = {};
+                  _categoryTotalCount = 0;
+                  _searchQuery = '';
+                  _searchController.clear();
+                  _minPrice = null;
+                  _maxPrice = null;
+                  _selectedCondition = 'Все';
+                });
+                _pagingController.refresh();
+              } else if (_scrollController.hasClients) {
+                final target = (_scrollController.offset + 320).clamp(
+                  0.0,
+                  _scrollController.position.maxScrollExtent,
+                );
+                _scrollController.animateTo(
+                  target,
+                  duration: const Duration(milliseconds: 350),
+                  curve: Curves.easeOutCubic,
+                );
+              }
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    TranslationService.t('view_all', config.language),
+                    style: GoogleFonts.inter(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF2563EB),
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 16,
+                    color: Color(0xFF2563EB),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     ),
   );
   
@@ -1258,105 +1390,227 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
     }
   );
 
+  Future<void> _onBottomNavTap(int i) async {
+    if (i == 2) {
+      final config = Provider.of<AppConfigProvider>(context, listen: false);
+      // Гость раньше проходил весь экран публикации (фото, видео, цена,
+      // описание) и только на "Опубликовать" получал необработанное
+      // исключение с русским текстом — AdService.uploadAndPublishAd
+      // требует авторизованного пользователя. Гейт здесь, на входе,
+      // как уже сделано для избранного/чата/звонка.
+      if (UserService.currentUid == null) {
+        await AuthGateBottomSheet.show(
+          context,
+          message: TranslationService.t('auth_post_ad_prompt', config.language),
+        );
+        return;
+      }
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => PostAdScreen(lang: config.language)));
+      if (mounted) {
+        _revalidateFeed();
+      }
+    } else if (i == 4) {
+      final config = Provider.of<AppConfigProvider>(context, listen: false);
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => ProfileScreen(
+        allAds: const [],
+        favoriteAds: const [],
+        onDeleteAd: (_){},
+        onApproveAd: (_){},
+        onUpdateAd: (_,__){},
+        onUpdateProfile: (a,b,c,d,e){},
+        currentName: _cachedUser?.name ?? TranslationService.t('guest', config.language),
+        isBioEnabled: false,
+        accType: _cachedUser?.accountType ?? 'user',
+        lang: config.language,
+        onToggleFavorite: (id) => config.toggleFavorite(id),
+        onShowProductDetails: _showDetails,
+        currentTheme: 'Light',
+        themes: AppTheme.homeThemes,
+        onThemeChanged: (t){},
+        isGuest: _cachedUser == null,
+        isVerified: _cachedUser?.isVerified ?? false,
+      )));
+      if (mounted) {
+        _revalidateFeed();
+      }
+    } else {
+      final prevIndex = _currentIndex;
+      setState(() => _currentIndex = i);
+      if (i == 0 && prevIndex != 0) {
+        _revalidateFeed();
+      }
+    }
+  }
+
+  Widget _buildNavTabItem({
+    required int index,
+    required int activeIndex,
+    required IconData activeIcon,
+    required IconData inactiveIcon,
+    required String label,
+    Widget? customIcon,
+  }) {
+    final isSelected = activeIndex == index;
+    const activeColor = Color(0xFF2563EB);
+    const inactiveColor = Color(0xFF64748B);
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _onBottomNavTap(index),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              customIcon ??
+                  Icon(
+                    isSelected ? activeIcon : inactiveIcon,
+                    size: 23,
+                    color: isSelected ? activeColor : inactiveColor,
+                  ),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: GoogleFonts.inter(
+                    fontSize: 11,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected ? activeColor : inactiveColor,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 3),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: isSelected ? 24 : 0,
+                height: 2.5,
+                decoration: BoxDecoration(
+                  color: activeColor,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildBottomNav() {
     // ✅ Используем кэш вместо StreamBuilder — нет постоянного Firestore listener-а в BottomNav
     final isAdmin = _isAdmin;
-    final navTheme = Theme.of(context);
     final config = Provider.of<AppConfigProvider>(context);
     final lang = config.language;
+    final activeIndex = _currentIndex > 4 && !isAdmin ? 0 : (_currentIndex > 5 ? 0 : _currentIndex);
+
     return Container(
       decoration: BoxDecoration(
-        color: navTheme.colorScheme.surface,
-        border: Border(top: BorderSide(color: Colors.grey.withValues(alpha: 0.1), width: 1)),
+        color: Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, -5))
+          BoxShadow(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
         ],
       ),
-      child: BottomNavigationBar(
-        currentIndex: _currentIndex > 4 && !isAdmin ? 0 : (_currentIndex > 5 ? 0 : _currentIndex),
-        onTap: (i) async {
-          if (i == 2) {
-            final config = Provider.of<AppConfigProvider>(context, listen: false);
-            // Гость раньше проходил весь экран публикации (фото, видео, цена,
-            // описание) и только на "Опубликовать" получал необработанное
-            // исключение с русским текстом — AdService.uploadAndPublishAd
-            // требует авторизованного пользователя. Гейт здесь, на входе,
-            // как уже сделано для избранного/чата/звонка.
-            if (UserService.currentUid == null) {
-              await AuthGateBottomSheet.show(
-                context,
-                message: TranslationService.t('auth_post_ad_prompt', config.language),
-              );
-              return;
-            }
-            await Navigator.push(context, MaterialPageRoute(builder: (_) => PostAdScreen(lang: config.language)));
-            if (mounted) {
-              _revalidateFeed();
-            }
-          } else if (i == 4) {
-            final config = Provider.of<AppConfigProvider>(context, listen: false);
-            await Navigator.push(context, MaterialPageRoute(builder: (_) => ProfileScreen(
-              allAds: const [], 
-              favoriteAds: const [], 
-              onDeleteAd: (_){}, 
-              onApproveAd: (_){}, 
-              onUpdateAd: (_,__){}, 
-              onUpdateProfile: (a,b,c,d,e){}, 
-              currentName: _cachedUser?.name ?? TranslationService.t('guest', config.language), 
-              isBioEnabled: false, 
-              accType: _cachedUser?.accountType ?? 'user', 
-              lang: config.language, 
-              onToggleFavorite: (id) => config.toggleFavorite(id), 
-              onShowProductDetails: _showDetails, 
-              currentTheme: 'Light', 
-              themes: AppTheme.homeThemes, 
-              onThemeChanged: (t){},
-              isGuest: _cachedUser == null,
-              isVerified: _cachedUser?.isVerified ?? false,
-            )));
-            if (mounted) {
-              _revalidateFeed();
-            }
-          } else {
-            final prevIndex = _currentIndex;
-            setState(() => _currentIndex = i);
-            if (i == 0 && prevIndex != 0) {
-              _revalidateFeed();
-            }
-          }
-        },
-        type: BottomNavigationBarType.fixed,
-        selectedFontSize: 11,
-        unselectedFontSize: 11,
-        selectedLabelStyle: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 11),
-        unselectedLabelStyle: GoogleFonts.inter(fontWeight: FontWeight.w500, fontSize: 11),
-        selectedItemColor: navTheme.colorScheme.primary,
-        unselectedItemColor: navTheme.colorScheme.onSurface.withValues(alpha: 0.4),
-        elevation: 0,
-        backgroundColor: navTheme.colorScheme.surface,
-        items: [
-          BottomNavigationBarItem(icon: const Icon(Icons.home_rounded), label: TranslationService.t('home', lang)),
-          BottomNavigationBarItem(
-            icon: StreamBuilder<int>(
-              stream: _unreadMessagesStream,
-              builder: (context, snapshot) {
-                final count = snapshot.data ?? 0;
-                return Badge(
-                  label: Text(count > 99 ? '99+' : '$count'),
-                  isLabelVisible: count > 0,
-                  backgroundColor: Colors.red,
-                  textColor: Colors.white,
-                  child: const Icon(Icons.chat_bubble_outline),
-                );
-              },
-            ),
-            label: TranslationService.t('chats', lang),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
+          child: Row(
+            children: [
+              _buildNavTabItem(
+                index: 0,
+                activeIndex: activeIndex,
+                activeIcon: Icons.home_rounded,
+                inactiveIcon: Icons.home_outlined,
+                label: TranslationService.t('home', lang),
+              ),
+              _buildNavTabItem(
+                index: 1,
+                activeIndex: activeIndex,
+                activeIcon: Icons.chat_bubble_rounded,
+                inactiveIcon: Icons.chat_bubble_outline_rounded,
+                label: TranslationService.t('chats', lang),
+                customIcon: StreamBuilder<int>(
+                  stream: _unreadMessagesStream,
+                  builder: (context, snapshot) {
+                    final count = snapshot.data ?? 0;
+                    final isSelected = activeIndex == 1;
+                    return Badge(
+                      label: Text(count > 99 ? '99+' : '$count'),
+                      isLabelVisible: count > 0,
+                      backgroundColor: Colors.red,
+                      textColor: Colors.white,
+                      child: Icon(
+                        isSelected
+                            ? Icons.chat_bubble_rounded
+                            : Icons.chat_bubble_outline_rounded,
+                        size: 22,
+                        color: isSelected
+                            ? const Color(0xFF2563EB)
+                            : const Color(0xFF64748B),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: GestureDetector(
+                    onTap: () => _onBottomNavTap(2),
+                    child: Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF2563EB),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF2563EB).withValues(alpha: 0.30),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.add_rounded,
+                        size: 28,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              _buildNavTabItem(
+                index: 3,
+                activeIndex: activeIndex,
+                activeIcon: Icons.favorite_rounded,
+                inactiveIcon: Icons.favorite_border_rounded,
+                label: TranslationService.t('favorites', lang),
+              ),
+              _buildNavTabItem(
+                index: 4,
+                activeIndex: activeIndex,
+                activeIcon: Icons.person_rounded,
+                inactiveIcon: Icons.person_outline_rounded,
+                label: TranslationService.t('profile', lang),
+              ),
+              if (isAdmin)
+                _buildNavTabItem(
+                  index: 5,
+                  activeIndex: activeIndex,
+                  activeIcon: Icons.admin_panel_settings_rounded,
+                  inactiveIcon: Icons.admin_panel_settings_outlined,
+                  label: TranslationService.t('acc_admin', lang),
+                ),
+            ],
           ),
-          BottomNavigationBarItem(icon: Icon(Icons.add_circle, size: 40, color: navTheme.colorScheme.primary), label: ''),
-          BottomNavigationBarItem(icon: const Icon(Icons.favorite_outline), label: TranslationService.t('favorites', lang)),
-          BottomNavigationBarItem(icon: const Icon(Icons.person_outline), label: TranslationService.t('profile', lang)),
-          if (isAdmin) BottomNavigationBarItem(icon: const Icon(Icons.admin_panel_settings_outlined), label: TranslationService.t('acc_admin', lang)),
-        ],
+        ),
       ),
     );
   }
@@ -1374,10 +1628,10 @@ class ProductCardSkeleton extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: skelTheme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
         ),
-        margin: const EdgeInsets.only(bottom: 16),
-        height: 300, // Ориентир под новую высоту карточки (превью 4:5 + инфо-блок)
+        margin: const EdgeInsets.only(bottom: 12),
+        height: 235,
       ),
     );
   }

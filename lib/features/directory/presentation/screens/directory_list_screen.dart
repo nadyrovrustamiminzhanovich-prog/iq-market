@@ -8,6 +8,7 @@ import 'package:iqmarket/features/directory/presentation/screens/directory_submi
 import 'package:iqmarket/features/directory/presentation/screens/my_directory_submissions_screen.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_action_helpers.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_photo_viewer.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_section_icon.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/storage_service.dart';
 import 'package:iqmarket/services/translation_service.dart';
@@ -37,9 +38,16 @@ class DirectoryListScreen extends StatefulWidget {
 }
 
 class _DirectoryListScreenState extends State<DirectoryListScreen> {
+  static const List<List<String>> _applianceConceptGroups = [
+    ['холодильник', 'морозильник', 'тоңазытқыш', 'тоңлатқу', 'fridge'],
+    ['стиралк', 'стиральн', 'кір жуғыш', 'кир ююш', 'washing'],
+    ['кондиционер', 'кондер', 'кондёр', 'сплит', 'фреон'],
+  ];
+
   final TextEditingController _searchController = TextEditingController();
   late final stt.SpeechToText _speech = stt.SpeechToText();
   String _selectedSubCategory = 'Все';
+  String? _selectedMastersGroup;
   String _searchQuery = '';
   bool _onlyFavorites = false;
   bool _isLoading = true;
@@ -127,6 +135,139 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
     }
   }
 
+  bool _matchesSubCategory(DirectoryItemModel item, String subCat) {
+    if (subCat == 'Аптека') {
+      return item.subCategory == 'Аптека' ||
+          item.subCategory == 'Аптека 24/7' ||
+          item.tags.contains('Аптека') ||
+          item.tags.contains('Аптека 24/7');
+    } else if (subCat == 'Лаборатория') {
+      const labSet = {
+        'Лаборатория',
+        'Анализы / Лаборатория',
+        'УЗИ и анализы',
+        'УЗИ',
+        'Анализы',
+      };
+      return labSet.contains(item.subCategory) ||
+          item.tags.any(labSet.contains);
+    } else if (subCat == 'Донер и фастфуд') {
+      return item.subCategory == 'Донер и фастфуд' ||
+          item.subCategory == 'Фастфуд' ||
+          item.tags.contains('Донер и фастфуд') ||
+          item.tags.contains('Фастфуд');
+    } else if (subCat == 'Торты и выпечка') {
+      return item.subCategory == 'Торты и выпечка' ||
+          item.subCategory == 'Выпечка' ||
+          item.tags.contains('Торты и выпечка') ||
+          item.tags.contains('Выпечка');
+    } else if (subCat == 'Массаж') {
+      return item.subCategory == 'Массаж' ||
+          item.subCategory == 'Массаж / Массажист' ||
+          item.tags.contains('Массаж') ||
+          item.tags.contains('Массаж / Массажист');
+    } else if (subCat == 'СТО и авто') {
+      const autoSet = {
+        'СТО и авто',
+        'Шиномонтаж',
+        'Автомойка',
+      };
+      return autoSet.contains(item.subCategory) ||
+          item.tags.any(autoSet.contains);
+    } else if (subCat == 'Грузоперевозки / Спецтехника') {
+      return item.subCategory == 'Грузоперевозки / Спецтехника' ||
+          item.subCategory == 'Грузоперевозки' ||
+          item.tags.contains('Грузоперевозки / Спецтехника') ||
+          item.tags.contains('Грузоперевозки');
+    } else if (subCat == 'Горячие источники и базы отдыха') {
+      const mergedSet = {
+        'Горячие источники и базы отдыха',
+        'Горячие источники',
+        'Базы отдыха',
+      };
+      return mergedSet.contains(item.subCategory) ||
+          item.tags.any(mergedSet.contains);
+    } else if (subCat == 'Бытовая техника') {
+      const applianceSet = {
+        'Бытовая техника',
+        'Холодильники',
+        'Стиральные машины',
+        'Кондиционеры',
+      };
+      return applianceSet.contains(item.subCategory) ||
+          item.tags.any(applianceSet.contains);
+    } else if (subCat == 'Телефоны и ПК') {
+      const phonePcSet = {
+        'Телефоны и ПК',
+        'Ремонт телефонов и ПК',
+      };
+      return phonePcSet.contains(item.subCategory) ||
+          item.tags.any(phonePcSet.contains);
+    }
+    return item.subCategory == subCat || item.tags.contains(subCat);
+  }
+
+  List<String>? _matchedApplianceGroup(String rawToken) {
+    final token = rawToken.toLowerCase().replaceAll('ё', 'е');
+    if (token.length < 3) return null;
+    for (final group in _applianceConceptGroups) {
+      for (final stem in group) {
+        final normStem = stem.replaceAll('ё', 'е');
+        if (token.startsWith(normStem) || normStem.startsWith(token)) {
+          return group;
+        }
+      }
+    }
+    return null;
+  }
+
+  bool _isApplianceDescriptionHit(String query, DirectoryItemModel item) {
+    final target =
+        '${item.description} ${item.title} ${item.tags.join(' ')} ${item.subCategory}'
+            .toLowerCase()
+            .replaceAll('ё', 'е');
+    final tokens = query
+        .toLowerCase()
+        .split(RegExp(r'[^a-z0-9а-яёәғқңөұүһіҗ]+'))
+        .where((t) => t.length >= 3)
+        .toList();
+    if (tokens.isEmpty) return false;
+    return tokens.any((token) {
+      final group = _matchedApplianceGroup(token);
+      if (group == null) return false;
+      return group.any((stem) => target.contains(stem.replaceAll('ё', 'е')));
+    });
+  }
+
+  bool _matchesApplianceSmartQuery(
+    String query,
+    String hay,
+    DirectoryItemModel item,
+  ) {
+    final tokens = query
+        .toLowerCase()
+        .split(RegExp(r'[^a-z0-9а-яёәғқңөұүһіҗ]+'))
+        .where((t) => t.isNotEmpty)
+        .toList();
+    if (tokens.isEmpty) return false;
+    final target =
+        '${item.description} ${item.title} ${item.tags.join(' ')} ${item.subCategory}'
+            .toLowerCase()
+            .replaceAll('ё', 'е');
+    bool anyApplianceHit = false;
+    final allMatched = tokens.every((token) {
+      if (FuzzyMatcher.isMatch(token, hay)) return true;
+      final group = _matchedApplianceGroup(token);
+      if (group != null &&
+          group.any((stem) => target.contains(stem.replaceAll('ё', 'е')))) {
+        anyApplianceHit = true;
+        return true;
+      }
+      return false;
+    });
+    return allMatched && anyApplianceHit;
+  }
+
   List<DirectoryItemModel> _filteredItems(
       String lang, Set<String> favoriteDirIds) {
     final q = _searchQuery.trim();
@@ -134,39 +275,21 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
       if (_onlyFavorites && !favoriteDirIds.contains(item.id)) {
         return false;
       }
-      if (_selectedSubCategory != 'Все') {
-        if (_selectedSubCategory == 'Аптека 24/7') {
-          final is24 = item.is24Hours || item.subCategory == 'Аптека 24/7';
-          if (!is24) return false;
-        } else if (_selectedSubCategory == 'Донер и фастфуд') {
-          final matches = item.subCategory == 'Донер и фастфуд' ||
-              item.subCategory == 'Фастфуд' ||
-              item.tags.contains('Донер и фастфуд') ||
-              item.tags.contains('Фастфуд');
-          if (!matches) return false;
-        } else if (_selectedSubCategory == 'Торты и выпечка') {
-          final matches = item.subCategory == 'Торты и выпечка' ||
-              item.subCategory == 'Выпечка' ||
-              item.tags.contains('Торты и выпечка') ||
-              item.tags.contains('Выпечка');
-          if (!matches) return false;
-        } else if (_selectedSubCategory == 'Массаж / Массажист') {
-          final matches = item.subCategory == 'Массаж / Массажист' ||
-              item.subCategory == 'Массаж' ||
-              item.tags.contains('Массаж / Массажист') ||
-              item.tags.contains('Массаж');
-          if (!matches) return false;
-        } else if (_selectedSubCategory == 'Грузоперевозки / Спецтехника') {
-          final matches =
-              item.subCategory == 'Грузоперевозки / Спецтехника' ||
-                  item.subCategory == 'Грузоперевозки' ||
-                  item.tags.contains('Грузоперевозки / Спецтехника') ||
-                  item.tags.contains('Грузоперевозки');
-          if (!matches) return false;
-        } else if (item.subCategory != _selectedSubCategory &&
-            !item.tags.contains(_selectedSubCategory)) {
-          return false;
+      if (widget.section == DirectorySection.masters) {
+        if (_selectedSubCategory != 'Все') {
+          if (!_matchesSubCategory(item, _selectedSubCategory)) return false;
+        } else if (_selectedMastersGroup != null) {
+          final group = DirectorySectionX.mastersGroups
+              .where((g) => g.id == _selectedMastersGroup)
+              .firstOrNull;
+          if (group != null &&
+              !group.subCategories
+                  .any((cat) => _matchesSubCategory(item, cat))) {
+            return false;
+          }
         }
+      } else if (_selectedSubCategory != 'Все') {
+        if (!_matchesSubCategory(item, _selectedSubCategory)) return false;
       }
       if (q.isNotEmpty) {
         final menuText = item.menuItems
@@ -174,7 +297,7 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
             .join(' ');
         final localizedSub =
             TranslationService.translateDirectorySubCategory(item.subCategory, lang);
-        final deliveryLabel = item.deliveryType != 'none'
+        final deliveryLabel = item.hasDelivery
             ? TranslationService.translateDeliveryLabel(item.deliveryType, lang)
             : '';
         final localizedTags = item.tags
@@ -185,7 +308,10 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
             .join(' ');
         final hay =
             '${item.title} ${item.subCategory} $localizedSub $deliveryLabel ${item.tags.join(' ')} $localizedTags ${item.paymentMethods.join(' ')} $localizedPayments ${item.description} ${item.address} ${item.city} $menuText';
-        if (!FuzzyMatcher.isMatch(q, hay)) return false;
+        if (!FuzzyMatcher.isMatch(q, hay) &&
+            !_matchesApplianceSmartQuery(q, hay, item)) {
+          return false;
+        }
       }
       return true;
     }).toList();
@@ -198,7 +324,7 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
         final menuB = b.menuItems
             .map((m) => '${m.name} ${m.category} ${m.description}')
             .join(' ');
-        final scoreA = FuzzyMatcher.scoreMatch(
+        int scoreA = FuzzyMatcher.scoreMatch(
           query: q,
           title: a.title,
           description: a.description,
@@ -206,7 +332,7 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
           location: '${a.city} ${a.address}',
           extraText: '${a.tags.join(' ')} $menuA',
         );
-        final scoreB = FuzzyMatcher.scoreMatch(
+        int scoreB = FuzzyMatcher.scoreMatch(
           query: q,
           title: b.title,
           description: b.description,
@@ -214,11 +340,173 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
           location: '${b.city} ${b.address}',
           extraText: '${b.tags.join(' ')} $menuB',
         );
+        if (_matchesSubCategory(a, 'Бытовая техника') &&
+            _isApplianceDescriptionHit(q, a)) {
+          scoreA += 80;
+        }
+        if (_matchesSubCategory(b, 'Бытовая техника') &&
+            _isApplianceDescriptionHit(q, b)) {
+          scoreB += 80;
+        }
         return scoreB.compareTo(scoreA);
       });
     }
 
     return filtered;
+  }
+
+  Widget _buildMastersGroupedFilters(String lang) {
+    final activeGroup = _selectedMastersGroup == null
+        ? null
+        : DirectorySectionX.mastersGroups
+            .where((g) => g.id == _selectedMastersGroup)
+            .firstOrNull;
+    final subCats =
+        activeGroup == null ? const <String>[] : ['Все', ...activeGroup.subCategories];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 40,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: DirectorySectionX.mastersGroups.length + 1,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                final selected = _selectedMastersGroup == null;
+                return GestureDetector(
+                  onTap: () => setState(() {
+                    _selectedMastersGroup = null;
+                    _selectedSubCategory = 'Все';
+                  }),
+                  child: Container(
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selected ? const Color(0xFF2563EB) : Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: selected
+                            ? const Color(0xFF2563EB)
+                            : const Color(0xFFE2E8F0),
+                      ),
+                    ),
+                    child: Text(
+                      TranslationService.translateDirectorySubCategory('Все', lang),
+                      style: GoogleFonts.inter(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: selected ? Colors.white : const Color(0xFF334155),
+                      ),
+                    ),
+                  ),
+                );
+              }
+
+              final group = DirectorySectionX.mastersGroups[index - 1];
+              final selected = _selectedMastersGroup == group.id;
+              return GestureDetector(
+                onTap: () => setState(() {
+                  _selectedMastersGroup = group.id;
+                  _selectedSubCategory = 'Все';
+                }),
+                child: Container(
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 13,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected ? const Color(0xFF2563EB) : Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: selected
+                          ? const Color(0xFF2563EB)
+                          : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        group.icon,
+                        size: 16,
+                        color: selected ? Colors.white : const Color(0xFF2563EB),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        TranslationService.t(group.titleKey, lang),
+                        style: GoogleFonts.inter(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: selected
+                              ? Colors.white
+                              : const Color(0xFF334155),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        if (activeGroup != null) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 36,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: subCats.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final cat = subCats[index];
+                final selected = cat == _selectedSubCategory;
+                return GestureDetector(
+                  onTap: () => setState(() => _selectedSubCategory = cat),
+                  child: Container(
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? const Color(0xFFEAF2FF)
+                          : const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: selected
+                            ? const Color(0xFF2563EB)
+                            : const Color(0xFFE2E8F0),
+                      ),
+                    ),
+                    child: Text(
+                      TranslationService.translateDirectorySubCategory(
+                        cat,
+                        lang,
+                      ),
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: selected
+                            ? const Color(0xFF2563EB)
+                            : const Color(0xFF475569),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ],
+    );
   }
 
   Future<void> _openSubmit(String lang) async {
@@ -386,67 +674,54 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                SizedBox(
-                  height: 40,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: subCats.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final cat = subCats[index];
-                      final selected = cat == _selectedSubCategory;
-                      final is24 = cat == 'Аптека 24/7';
-                      return GestureDetector(
-                        onTap: () =>
-                            setState(() => _selectedSubCategory = cat),
-                        child: Container(
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 13, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? const Color(0xFF2563EB)
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
+                if (widget.section == DirectorySection.masters)
+                  _buildMastersGroupedFilters(lang)
+                else
+                  SizedBox(
+                    height: 40,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: subCats.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      itemBuilder: (context, index) {
+                        final cat = subCats[index];
+                        final selected = cat == _selectedSubCategory;
+                        return GestureDetector(
+                          onTap: () =>
+                              setState(() => _selectedSubCategory = cat),
+                          child: Container(
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 13, vertical: 6),
+                            decoration: BoxDecoration(
                               color: selected
                                   ? const Color(0xFF2563EB)
-                                  : const Color(0xFFE2E8F0),
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: selected
+                                    ? const Color(0xFF2563EB)
+                                    : const Color(0xFFE2E8F0),
+                              ),
+                            ),
+                            child: Text(
+                              TranslationService.translateDirectorySubCategory(
+                                cat,
+                                lang,
+                              ),
+                              style: GoogleFonts.inter(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: selected
+                                    ? Colors.white
+                                    : const Color(0xFF334155),
+                              ),
                             ),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (is24) ...[
-                                Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: BoxDecoration(
-                                    color: selected
-                                        ? Colors.white
-                                        : const Color(0xFF10B981),
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                              ],
-                              Text(
-                                TranslationService.translateDirectorySubCategory(cat, lang),
-                                style: GoogleFonts.inter(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: selected
-                                      ? Colors.white
-                                      : const Color(0xFF334155),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -511,13 +786,22 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
             ),
             child: Column(
               children: [
-                Image.asset(
-                  widget.section.assetPath,
-                  height: 78,
-                  errorBuilder: (_, __, ___) => Icon(
-                    widget.section.fallbackIcon,
-                    size: 54,
-                    color: widget.section.accentColor,
+                Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: widget.section.gradientColors,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Center(
+                    child: DirectorySectionIcon(
+                      section: widget.section,
+                      size: 42,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -559,25 +843,21 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
                 },
               )),
         const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          decoration: BoxDecoration(
-            color: const Color(0xFFEFF6FF),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFDBEAFE)),
-          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           child: Row(
             children: [
-              const Icon(Icons.verified_user_outlined,
-                  size: 18, color: Color(0xFF10B981)),
-              const SizedBox(width: 8),
+              const Icon(Icons.check_circle_rounded,
+                  size: 14, color: Color(0xFF10B981)),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   TranslationService.t('dir_moderation_notice', lang),
                   style: GoogleFonts.inter(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF334155),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFF64748B),
+                    height: 1.25,
                   ),
                 ),
               ),
@@ -604,15 +884,19 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
               const Icon(Icons.bolt_rounded,
                   size: 18, color: Color(0xFFF59E0B)),
               const SizedBox(width: 4),
-              Text(
-                TranslationService.t('dir_important_strip_title', lang),
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF0F172A),
+              Expanded(
+                child: Text(
+                  TranslationService.t('dir_important_strip_title', lang),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFF0F172A),
+                  ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               GestureDetector(
                 onTap: () {
                   Navigator.push(
@@ -658,12 +942,16 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            e.title,
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFF0F172A),
+                          Flexible(
+                            child: Text(
+                              e.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF0F172A),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 5),
@@ -805,13 +1093,14 @@ class _DirectoryItemCard extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: Text(
-                                  item.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                                  DirectoryActionHelpers.capitalizeFirst(
+                                    item.title,
+                                  ),
                                   style: GoogleFonts.inter(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w800,
                                     color: const Color(0xFF0F172A),
+                                    height: 1.2,
                                   ),
                                 ),
                               ),
@@ -860,6 +1149,21 @@ class _DirectoryItemCard extends StatelessWidget {
                               ),
                             ],
                           ),
+                          if (item.description.trim().isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              DirectoryActionHelpers.capitalizeFirst(
+                                item.description,
+                              ),
+                              maxLines: 4,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.inter(
+                                fontSize: 12.5,
+                                color: const Color(0xFF64748B),
+                                height: 1.32,
+                              ),
+                            ),
+                          ],
                           if (item.tags.isNotEmpty) ...[
                             const SizedBox(height: 5),
                             Wrap(
@@ -888,17 +1192,6 @@ class _DirectoryItemCard extends StatelessWidget {
                                     ),
                                   )
                                   .toList(),
-                            ),
-                          ] else if (item.description.isNotEmpty) ...[
-                            const SizedBox(height: 3),
-                            Text(
-                              item.description,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                fontSize: 12.5,
-                                color: const Color(0xFF64748B),
-                              ),
                             ),
                           ],
                           const SizedBox(height: 6),
@@ -965,7 +1258,7 @@ class _DirectoryItemCard extends StatelessWidget {
                                         : const Color(0xFFEA580C),
                                   ),
                                 ),
-                              if (item.deliveryType != 'none')
+                              if (item.hasDelivery)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 7, vertical: 2),
@@ -1021,7 +1314,7 @@ class _DirectoryItemCard extends StatelessWidget {
                                             color: const Color(0xFFFED7AA)),
                                       ),
                                       child: Text(
-                                        '${dish.name} • ${DirectoryActionHelpers.formatTenge(dish.price)}',
+                                        '${DirectoryActionHelpers.capitalizeFirst(dish.name)} • ${DirectoryActionHelpers.formatTenge(dish.price)}',
                                         style: GoogleFonts.inter(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
@@ -1075,8 +1368,8 @@ class _DirectoryItemCard extends StatelessWidget {
                                 const SizedBox(width: 3),
                                 Expanded(
                                   child: Text(
-                                    '${item.address} • ${item.city}',
-                                    maxLines: 1,
+                                    '${DirectoryActionHelpers.capitalizeFirst(item.address)} • ${item.city}',
+                                    maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.inter(
                                       fontSize: 12,
@@ -1167,13 +1460,10 @@ class _DirectoryItemCard extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Image.asset(
-        item.section.assetPath,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => Icon(
-          item.section.fallbackIcon,
-          color: item.section.accentColor,
-          size: 28,
+      child: Center(
+        child: DirectorySectionIcon(
+          section: item.section,
+          size: 30,
         ),
       ),
     );
@@ -1200,14 +1490,16 @@ class _DirectoryItemCard extends StatelessWidget {
               Icon(icon, size: 15, color: fg),
               const SizedBox(width: 4),
               Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: fg,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: fg,
+                    ),
                   ),
                 ),
               ),

@@ -10,6 +10,7 @@ import 'package:iqmarket/features/directory/data/models/directory_models.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_action_helpers.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_dish_editor_sheet.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_photo_viewer.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_section_icon.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/storage_service.dart';
 import 'package:iqmarket/services/translation_service.dart';
@@ -79,6 +80,10 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   final List<_MenuDraft> _menuDrafts = [];
   final List<String> _paymentMethods = [];
 
+  bool get _supportsDelivery =>
+      _section == DirectorySection.cafe ||
+      (_section == DirectorySection.medicine && _subCategory == 'Аптека');
+
   @override
   void initState() {
     super.initState();
@@ -86,22 +91,31 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
     if (existing != null) {
       _section = existing.section;
       final rawSub = existing.subCategory;
-      final normalizedSub = rawSub == 'Фастфуд'
-          ? 'Донер и фастфуд'
-          : (rawSub == 'Выпечка'
-              ? 'Торты и выпечка'
-              : (rawSub == 'Массаж'
-                  ? 'Массаж / Массажист'
-                  : (rawSub == 'Грузоперевозки'
-                      ? 'Грузоперевозки / Спецтехника'
-                      : rawSub)));
+      final normalizedSub = switch (rawSub) {
+        'Фастфуд' => 'Донер и фастфуд',
+        'Выпечка' => 'Торты и выпечка',
+        'Массаж / Массажист' => 'Массаж',
+        'Грузоперевозки' => 'Грузоперевозки / Спецтехника',
+        'Горячие источники' || 'Базы отдыха' => 'Горячие источники и базы отдыха',
+        'Аптека 24/7' => 'Аптека',
+        'УЗИ и анализы' || 'УЗИ' || 'Анализы / Лаборатория' => 'Лаборатория',
+        'Шиномонтаж' || 'Автомойка' => 'СТО и авто',
+        'Мебельщик' => 'Другое',
+        'Холодильники' || 'Стиральные машины' || 'Кондиционеры' => 'Бытовая техника',
+        'Ремонт телефонов и ПК' => 'Телефоны и ПК',
+        _ => rawSub,
+      };
       final validSubs = _section.subCategories.where((c) => c != 'Все');
       _subCategory = validSubs.contains(normalizedSub)
           ? normalizedSub
           : _defaultSubCategory(_section);
       _city = existing.city;
-      _is24Hours = existing.is24Hours;
-      _deliveryType = existing.deliveryType;
+      _is24Hours = existing.is24Hours || rawSub == 'Аптека 24/7';
+      _deliveryType = (_supportsDelivery &&
+              (existing.deliveryType == 'free' ||
+                  existing.deliveryType == 'courier'))
+          ? existing.deliveryType
+          : 'none';
       _allowChat = existing.allowChat;
       _titleController.text = existing.title;
       final existingDigits = existing.phone.replaceAll(RegExp(r'\D'), '');
@@ -251,13 +265,31 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
     final added = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(TranslationService.t('dir_payment_custom_title', lang)),
+        title: Text(
+          TranslationService.t('dir_payment_custom_title', lang),
+          style: GoogleFonts.inter(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: const Color(0xFF0F172A),
+          ),
+        ),
         content: TextField(
           controller: ctrl,
           autofocus: true,
           maxLength: 40,
+          textCapitalization: TextCapitalization.sentences,
+          inputFormatters: const [CapitalizeFirstLetterFormatter()],
+          style: GoogleFonts.inter(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: const Color(0xFF0F172A),
+          ),
           decoration: InputDecoration(
             hintText: TranslationService.t('dir_payment_custom_hint', lang),
+            hintStyle: GoogleFonts.inter(
+              fontSize: 13.5,
+              color: const Color(0xFF94A3B8),
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
             ),
@@ -281,10 +313,11 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
     );
     ctrl.dispose();
     if (added != null && added.isNotEmpty && mounted) {
+      final normalized = DirectoryActionHelpers.capitalizeFirst(added);
       final exists = _paymentMethods
-          .any((m) => m.toLowerCase() == added.toLowerCase());
+          .any((m) => m.toLowerCase() == normalized.toLowerCase());
       if (!exists) {
-        setState(() => _paymentMethods.add(added));
+        setState(() => _paymentMethods.add(normalized));
       }
     }
   }
@@ -405,7 +438,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
 
       final tags = _tagsController.text
           .split(',')
-          .map((e) => e.trim())
+          .map(DirectoryActionHelpers.capitalizeFirst)
           .where((e) => e.isNotEmpty)
           .take(8)
           .toList();
@@ -423,18 +456,17 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         final updated = widget.existingItem!.copyWith(
           section: _section,
           subCategory: _subCategory,
-          title: _titleController.text.trim(),
-          description: _descController.text.trim(),
+          title: DirectoryActionHelpers.capitalizeFirst(_titleController.text),
+          description:
+              DirectoryActionHelpers.capitalizeFirst(_descController.text),
           city: _city,
-          address: _addressController.text.trim(),
+          address:
+              DirectoryActionHelpers.capitalizeFirst(_addressController.text),
           phone: phone,
           whatsapp: whatsapp,
           workingHours: _is24Hours ? '24/7' : _hoursController.text.trim(),
           is24Hours: _is24Hours,
-          deliveryType: (_section == DirectorySection.cafe ||
-                  _section == DirectorySection.medicine)
-              ? _deliveryType
-              : 'none',
+          deliveryType: _supportsDelivery ? _deliveryType : 'none',
           allowChat: _isShortEmergencyNumber ? false : _allowChat,
           twoGisUrl: _twoGisController.text.trim(),
           instagramUrl: _instagramController.text.trim(),
@@ -464,18 +496,17 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
           id: '',
           section: _section,
           subCategory: _subCategory,
-          title: _titleController.text.trim(),
-          description: _descController.text.trim(),
+          title: DirectoryActionHelpers.capitalizeFirst(_titleController.text),
+          description:
+              DirectoryActionHelpers.capitalizeFirst(_descController.text),
           city: _city,
-          address: _addressController.text.trim(),
+          address:
+              DirectoryActionHelpers.capitalizeFirst(_addressController.text),
           phone: phone,
           whatsapp: whatsapp,
           workingHours: _is24Hours ? '24/7' : _hoursController.text.trim(),
           is24Hours: _is24Hours,
-          deliveryType: (_section == DirectorySection.cafe ||
-                  _section == DirectorySection.medicine)
-              ? _deliveryType
-              : 'none',
+          deliveryType: _supportsDelivery ? _deliveryType : 'none',
           allowChat: _isShortEmergencyNumber ? false : _allowChat,
           twoGisUrl: _twoGisController.text.trim(),
           instagramUrl: _instagramController.text.trim(),
@@ -551,12 +582,40 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
               : (widget.isAdminMode
                   ? TranslationService.t('dir_admin_add_title', lang)
                   : TranslationService.t('dir_user_add_title', lang)),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: GoogleFonts.inter(
             fontSize: 17,
             fontWeight: FontWeight.w800,
             color: const Color(0xFF0F172A),
           ),
         ),
+        actions: widget.isAdminMode
+            ? [
+                Center(
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: const Color(0xFFDBEAFE)),
+                    ),
+                    child: Text(
+                      TranslationService.t('dir_admin_badge', lang),
+                      style: GoogleFonts.inter(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF2563EB),
+                      ),
+                    ),
+                  ),
+                ),
+              ]
+            : null,
       ),
       body: Form(
         key: _formKey,
@@ -611,6 +670,9 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                     setState(() {
                       _section = sec;
                       _subCategory = _defaultSubCategory(sec);
+                      if (!_supportsDelivery) {
+                        _deliveryType = 'none';
+                      }
                       if (sec != DirectorySection.emergency) {
                         _isShortEmergencyNumber = false;
                       }
@@ -628,12 +690,19 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                     ),
                     child: Row(
                       children: [
-                        Image.asset(
-                          sec.assetPath,
-                          width: 30,
-                          height: 30,
-                          errorBuilder: (_, __, ___) =>
-                              Icon(sec.fallbackIcon, color: sec.accentColor),
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Center(
+                            child: DirectorySectionIcon(
+                              section: sec,
+                              size: 22,
+                            ),
+                          ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -657,29 +726,98 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
             const SizedBox(height: 16),
             _sectionLabel(TranslationService.t('dir_subcat_label', lang)),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: _section.subCategories
-                  .where((c) => c != 'Все')
-                  .map((cat) {
-                final selected = _subCategory == cat;
-                return ChoiceChip(
-                  label: Text(TranslationService.translateDirectorySubCategory(cat, lang)),
-                  selected: selected,
-                  selectedColor: const Color(0xFF2563EB),
-                  backgroundColor: Colors.white,
-                  labelStyle: GoogleFonts.inter(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: selected ? Colors.white : const Color(0xFF334155),
-                  ),
-                  onSelected: (_) => setState(() => _subCategory = cat),
-                );
-              }).toList(),
-            ),
-            if (_section == DirectorySection.cafe ||
-                _section == DirectorySection.medicine) ...[
+            if (_section == DirectorySection.masters)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: DirectorySectionX.mastersGroups.map((group) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              group.icon,
+                              size: 16,
+                              color: const Color(0xFF2563EB),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              TranslationService.t(group.titleKey, lang),
+                              style: GoogleFonts.inter(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF475569),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: group.subCategories.map((cat) {
+                            final selected = _subCategory == cat;
+                            return ChoiceChip(
+                              label: Text(
+                                TranslationService.translateDirectorySubCategory(
+                                  cat,
+                                  lang,
+                                ),
+                              ),
+                              selected: selected,
+                              selectedColor: const Color(0xFF2563EB),
+                              backgroundColor: Colors.white,
+                              labelStyle: GoogleFonts.inter(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: selected
+                                    ? Colors.white
+                                    : const Color(0xFF334155),
+                              ),
+                              onSelected: (_) => setState(() {
+                                _subCategory = cat;
+                                if (!_supportsDelivery) {
+                                  _deliveryType = 'none';
+                                }
+                              }),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              )
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _section.subCategories
+                    .where((c) => c != 'Все')
+                    .map((cat) {
+                  final selected = _subCategory == cat;
+                  return ChoiceChip(
+                    label: Text(TranslationService.translateDirectorySubCategory(cat, lang)),
+                    selected: selected,
+                    selectedColor: const Color(0xFF2563EB),
+                    backgroundColor: Colors.white,
+                    labelStyle: GoogleFonts.inter(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: selected ? Colors.white : const Color(0xFF334155),
+                    ),
+                    onSelected: (_) => setState(() {
+                      _subCategory = cat;
+                      if (!_supportsDelivery) {
+                        _deliveryType = 'none';
+                      }
+                    }),
+                  );
+                }).toList(),
+              ),
+            if (_supportsDelivery) ...[
               const SizedBox(height: 16),
               _sectionLabel(TranslationService.t('dir_delivery_label', lang)),
               const SizedBox(height: 8),
@@ -687,18 +825,13 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                 spacing: 8,
                 runSpacing: 8,
                 children: const [
-                  ('none', 'dir_delivery_none', Icons.do_not_disturb_alt_rounded),
-                  ('own', 'dir_delivery_own', Icons.delivery_dining_rounded),
-                  ('courier', 'dir_delivery_courier', Icons.two_wheeler_rounded),
                   ('free', 'dir_delivery_free', Icons.card_giftcard_rounded),
+                  ('courier', 'dir_delivery_courier', Icons.two_wheeler_rounded),
                 ].map((opt) {
                   final code = opt.$1;
                   final labelKey = opt.$2;
                   final icon = opt.$3;
                   final selected = _deliveryType == code;
-                  final activeColor = code == 'none'
-                      ? const Color(0xFF475569)
-                      : const Color(0xFF059669);
                   return ChoiceChip(
                     avatar: Icon(
                       icon,
@@ -707,14 +840,15 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                     ),
                     label: Text(TranslationService.t(labelKey, lang)),
                     selected: selected,
-                    selectedColor: activeColor,
+                    selectedColor: const Color(0xFF059669),
                     backgroundColor: Colors.white,
                     labelStyle: GoogleFonts.inter(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                       color: selected ? Colors.white : const Color(0xFF334155),
                     ),
-                    onSelected: (_) => setState(() => _deliveryType = code),
+                    onSelected: (isSelected) =>
+                        setState(() => _deliveryType = isSelected ? code : 'none'),
                   );
                 }).toList(),
               ),
@@ -722,6 +856,14 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _titleController,
+              maxLength: 100,
+              textCapitalization: TextCapitalization.sentences,
+              inputFormatters: const [CapitalizeFirstLetterFormatter()],
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: const Color(0xFF0F172A),
+              ),
               decoration: _inputDeco(
                 TranslationService.t('dir_title_label', lang),
                 _section == DirectorySection.cafe
@@ -796,6 +938,13 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _addressController,
+              textCapitalization: TextCapitalization.sentences,
+              inputFormatters: const [CapitalizeFirstLetterFormatter()],
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: const Color(0xFF0F172A),
+              ),
               decoration: _inputDeco(
                 TranslationService.t('dir_address_label', lang),
                 TranslationService.t('dir_address_hint', lang),
@@ -938,7 +1087,11 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                           const SizedBox(height: 4),
                           Text(
                             TranslationService.t('dir_photo_btn', lang),
-                            style: const TextStyle(fontSize: 11),
+                            style: GoogleFonts.inter(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF475569),
+                            ),
                           ),
                         ],
                       ),
@@ -1407,6 +1560,13 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                   TextFormField(
                     controller: _tagsController,
                     onChanged: (_) => setState(() {}),
+                    textCapitalization: TextCapitalization.sentences,
+                    inputFormatters: const [CapitalizeFirstLetterFormatter()],
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF0F172A),
+                    ),
                     decoration: _inputDeco(
                       TranslationService.t('dir_tags_label', lang),
                       _featuresHint(lang),
@@ -1415,11 +1575,26 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _descController,
-                    maxLines: 3,
+                    minLines: 3,
+                    maxLines: 6,
+                    maxLength: 2000,
+                    textInputAction: TextInputAction.newline,
                     onChanged: (_) => setState(() {}),
+                    textCapitalization: TextCapitalization.sentences,
+                    inputFormatters: const [CapitalizeFirstLetterFormatter()],
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF0F172A),
+                    ),
                     decoration: _inputDeco(
                       TranslationService.t('dir_desc_label', lang),
-                      TranslationService.t('dir_desc_hint', lang),
+                      _subCategory == 'Бытовая техника'
+                          ? TranslationService.t(
+                              'dir_desc_hint_appliances',
+                              lang,
+                            )
+                          : TranslationService.t('dir_desc_hint', lang),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1492,6 +1667,15 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   InputDecoration _inputDeco(String label, String hint) => InputDecoration(
         labelText: label,
         hintText: hint,
+        labelStyle: GoogleFonts.inter(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
+          color: const Color(0xFF64748B),
+        ),
+        hintStyle: GoogleFonts.inter(
+          fontSize: 13.5,
+          color: const Color(0xFF94A3B8),
+        ),
         filled: true,
         fillColor: Colors.white,
         border: OutlineInputBorder(

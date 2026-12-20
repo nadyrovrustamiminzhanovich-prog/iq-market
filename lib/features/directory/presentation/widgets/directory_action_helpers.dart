@@ -167,6 +167,22 @@ class DirectoryActionHelpers {
     );
   }
 
+  static String capitalizeFirst(String input) {
+    final trimmed = input.trim();
+    if (trimmed.isEmpty) return trimmed;
+    final lower = trimmed.toLowerCase();
+    if (lower.startsWith('http://') ||
+        lower.startsWith('https://') ||
+        trimmed.startsWith('@') ||
+        trimmed.startsWith('+')) {
+      return trimmed;
+    }
+    final firstCodePoint = trimmed.runes.first;
+    final firstChar = String.fromCharCode(firstCodePoint);
+    final rest = trimmed.substring(firstChar.length);
+    return '${firstChar.toUpperCase()}$rest';
+  }
+
   static String formatTenge(int amount) {
     final s = amount.toString();
     final buf = StringBuffer();
@@ -178,5 +194,50 @@ class DirectoryActionHelpers {
       }
     }
     return '${buf.toString()} ₸';
+  }
+}
+
+class CapitalizeFirstLetterFormatter extends TextInputFormatter {
+  const CapitalizeFirstLetterFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final text = newValue.text;
+    if (text.isEmpty) return newValue;
+
+    final firstNonWs = RegExp(r'\S').firstMatch(text);
+    if (firstNonWs == null) return newValue;
+
+    final idx = firstNonWs.start;
+    final tail = text.substring(idx);
+    final lowerTail = tail.toLowerCase();
+    if (lowerTail.startsWith('http://') ||
+        lowerTail.startsWith('https://') ||
+        tail.startsWith('@') ||
+        tail.startsWith('+')) {
+      return newValue;
+    }
+
+    final firstCodePoint = tail.runes.first;
+    final firstChar = String.fromCharCode(firstCodePoint);
+    final upperChar = firstChar.toUpperCase();
+    if (firstChar == upperChar) return newValue;
+
+    final updated =
+        '${text.substring(0, idx)}$upperChar${text.substring(idx + firstChar.length)}';
+    final lengthDiff = updated.length - text.length;
+    final base = (newValue.selection.baseOffset + lengthDiff)
+        .clamp(0, updated.length);
+    final extent = (newValue.selection.extentOffset + lengthDiff)
+        .clamp(0, updated.length);
+
+    return newValue.copyWith(
+      text: updated,
+      selection: TextSelection(baseOffset: base, extentOffset: extent),
+      composing: TextRange.empty,
+    );
   }
 }
