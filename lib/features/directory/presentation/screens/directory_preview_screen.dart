@@ -16,7 +16,7 @@ import 'package:provider/provider.dart';
 class DirectoryPreviewScreen extends StatefulWidget {
   final DirectoryItemModel draftItem;
   final List<DirectoryPhotoSource> coverSources;
-  final List<({DirectoryMenuItem item, File? localPhoto})> menuEntries;
+  final List<({DirectoryMenuItem item, List<File> localPhotos})> menuEntries;
   final String submitLabel;
   final VoidCallback onConfirmSubmit;
 
@@ -326,6 +326,10 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
     final String statusLabel = openStatus.is24Hours
         ? '24/7'
         : TranslationService.t(isOpen ? 'dir_open_now' : 'dir_closed_now', lang);
+    final String locationText = _item.address.isNotEmpty
+        ? '${DirectoryActionHelpers.capitalizeFirst(_item.address)} • ${_item.city}'
+        : _item.city;
+    final bool has2Gis = _item.address.isNotEmpty || _item.twoGisUrl.isNotEmpty;
 
     return Container(
       color: Colors.white,
@@ -336,112 +340,15 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: _item.section.gradientColors.first,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Center(
-                  child:
-                      DirectorySectionIcon(section: _item.section, size: 28),
-                ),
-              ),
-              const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: GoogleFonts.inter(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textDark,
-                        height: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        if (_item.subCategory.isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.bgLight,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              TranslationService.translateDirectorySubCategory(
-                                _item.subCategory,
-                                lang,
-                              ),
-                              style: GoogleFonts.inter(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.subtextLight,
-                              ),
-                            ),
-                          ),
-                        if (_item.section == DirectorySection.cafe &&
-                            _item.hasDelivery)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.successLight,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              TranslationService.translateDeliveryLabel(
-                                _item.deliveryType,
-                                lang,
-                                compact: true,
-                              ),
-                              style: GoogleFonts.inter(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.success,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    if (_item.address.isNotEmpty || _item.city.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.location_on_outlined,
-                            size: 15,
-                            color: AppColors.subtextLight,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              _item.address.isNotEmpty
-                                  ? '${_item.city}, ${DirectoryActionHelpers.capitalizeFirst(_item.address)}'
-                                  : _item.city,
-                              style: GoogleFonts.inter(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w400,
-                                color: AppColors.subtextLight,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
+                child: Text(
+                  title,
+                  style: GoogleFonts.inter(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textDark,
+                    height: 1.2,
+                  ),
                 ),
               ),
               if (hasStatus)
@@ -478,43 +385,117 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
                 ),
             ],
           ),
-          if (_item.whatsapp.isNotEmpty ||
-              _item.phone.isNotEmpty ||
-              _item.address.isNotEmpty ||
-              _item.twoGisUrl.isNotEmpty) ...[
-            const SizedBox(height: 14),
+          if (_item.subCategory.isNotEmpty ||
+              (_item.section == DirectorySection.cafe &&
+                  _item.hasDelivery)) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (_item.subCategory.isNotEmpty)
+                  Text(
+                    TranslationService.translateDirectorySubCategory(
+                      _item.subCategory,
+                      lang,
+                    ),
+                    style: GoogleFonts.inter(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF475467),
+                    ),
+                  ),
+                if (_item.section == DirectorySection.cafe && _item.hasDelivery)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.successLight,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      TranslationService.translateDeliveryLabel(
+                        _item.deliveryType,
+                        lang,
+                        compact: true,
+                      ),
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.success,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+          if (locationText.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 1),
+                  child: Icon(
+                    Icons.location_on_rounded,
+                    size: 16,
+                    color: AppColors.subtextLight,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    locationText,
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.subtextLight,
+                      height: 1.25,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (_item.phone.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _previewActionPill(
+              icon: Icons.call_rounded,
+              label: TranslationService.t('dir_call', lang),
+              bg: AppColors.primary,
+              fg: Colors.white,
+              height: 50,
+            ),
+          ],
+          if (_item.whatsapp.isNotEmpty || has2Gis) ...[
+            SizedBox(height: _item.phone.isNotEmpty ? 10 : 16),
             Row(
               children: [
                 if (_item.whatsapp.isNotEmpty)
                   Expanded(
                     child: _previewActionPill(
-                      icon: Icons.chat_rounded,
+                      icon: Icons.chat_bubble_rounded,
                       label: TranslationService.t('dir_whatsapp', lang),
                       bg: AppColors.successLight,
-                      fg: AppColors.success,
+                      fg: AppColors.textDark,
+                      iconColor: AppColors.success,
+                      height: 48,
                     ),
                   ),
-                if (_item.whatsapp.isNotEmpty && _item.phone.isNotEmpty)
-                  const SizedBox(width: 8),
-                if (_item.phone.isNotEmpty)
-                  Expanded(
-                    child: _previewActionPill(
-                      icon: Icons.call_rounded,
-                      label: TranslationService.t('dir_call', lang),
-                      bg: AppColors.primaryLight,
-                      fg: AppColors.primary,
-                    ),
-                  ),
-                if ((_item.phone.isNotEmpty || _item.whatsapp.isNotEmpty) &&
-                    (_item.address.isNotEmpty || _item.twoGisUrl.isNotEmpty))
-                  const SizedBox(width: 8),
-                if (_item.address.isNotEmpty || _item.twoGisUrl.isNotEmpty)
+                if (_item.whatsapp.isNotEmpty && has2Gis)
+                  const SizedBox(width: 10),
+                if (has2Gis)
                   Expanded(
                     child: _previewActionPill(
                       icon: Icons.location_on_rounded,
                       label: TranslationService.t('dir_2gis', lang),
                       bg: AppColors.primaryLight,
-                      fg: AppColors.primary,
+                      fg: AppColors.textDark,
+                      iconColor: AppColors.primary,
+                      height: 48,
                     ),
                   ),
               ],
@@ -530,19 +511,22 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
     required String label,
     required Color bg,
     required Color fg,
+    Color? iconColor,
+    double height = 42,
   }) {
     return Container(
-      height: 42,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      width: double.infinity,
+      height: height,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 16, color: fg),
-          const SizedBox(width: 5),
+          Icon(icon, size: 18, color: iconColor ?? fg),
+          const SizedBox(width: 6),
           Flexible(
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -550,7 +534,7 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
                 label,
                 maxLines: 1,
                 style: GoogleFonts.inter(
-                  fontSize: 13.5,
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
                   color: fg,
                 ),
@@ -592,20 +576,80 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
               ),
               child: Row(
                 children: [
-                  if (entry.localPhoto != null ||
-                      entry.item.photoUrl.isNotEmpty) ...[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: SizedBox(
-                        width: 56,
-                        height: 56,
-                        child: entry.localPhoto != null
-                            ? Image.file(entry.localPhoto!, fit: BoxFit.cover)
-                            : CachedNetworkImage(
-                                imageUrl: entry.item.photoUrl,
-                                fit: BoxFit.cover,
+                  if (entry.localPhotos.isNotEmpty ||
+                      entry.item.allPhotos.isNotEmpty) ...[
+                    Builder(
+                      builder: (ctx) {
+                        final sources = [
+                          ...entry.item.allPhotos.map(DirectoryPhotoSource.url),
+                          ...entry.localPhotos.map(DirectoryPhotoSource.file),
+                        ];
+                        final first = sources.first;
+                        return GestureDetector(
+                          onTap: () => DirectoryPhotoViewer.openSources(
+                            ctx,
+                            sources,
+                            title: entry.item.name,
+                            subtitle: DirectoryActionHelpers.formatTenge(
+                              entry.item.price,
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: SizedBox(
+                              width: 56,
+                              height: 56,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  first.file != null
+                                      ? Image.file(
+                                          first.file!,
+                                          fit: BoxFit.cover,
+                                        )
+                                      : CachedNetworkImage(
+                                          imageUrl: first.url!,
+                                          fit: BoxFit.cover,
+                                          errorWidget: (_, __, ___) =>
+                                              Container(
+                                            color: AppColors.bgLight,
+                                            child: const Icon(
+                                              Icons.restaurant_menu_rounded,
+                                              color: AppColors.subtextDark,
+                                            ),
+                                          ),
+                                        ),
+                                  if (sources.length > 1)
+                                    Positioned(
+                                      right: 2,
+                                      bottom: 2,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4,
+                                          vertical: 1,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black
+                                              .withValues(alpha: 0.68),
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          '${sources.length}',
+                                          style: GoogleFonts.inter(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
-                      ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                     const SizedBox(width: 10),
                   ],
@@ -663,6 +707,7 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
   Widget _buildAboutPreview(String lang, DirectoryOpenStatus openStatus) {
     final bool hasHotSpringsTags =
         _item.section == DirectorySection.hotSprings && _item.tags.isNotEmpty;
+    final validSources = widget.coverSources.where((s) => s.isValid).toList();
 
     return Container(
       color: Colors.white,
@@ -688,6 +733,57 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
                 height: 1.45,
                 color: AppColors.textDark,
               ),
+            ),
+          ],
+          if (validSources.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final double tileWidth = ((constraints.maxWidth - 16) / 3)
+                    .floorToDouble()
+                    .clamp(0.0, 200.0);
+                const double tileHeight = 84;
+                Widget buildThumb(int index) {
+                  final src = validSources[index];
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: SizedBox(
+                      width: tileWidth,
+                      height: tileHeight,
+                      child: src.file != null
+                          ? Image.file(src.file!, fit: BoxFit.cover)
+                          : CachedNetworkImage(
+                              imageUrl: src.url!,
+                              fit: BoxFit.cover,
+                              errorWidget: (_, __, ___) => Container(
+                                color: AppColors.bgLight,
+                              ),
+                            ),
+                    ),
+                  );
+                }
+
+                if (validSources.length <= 3) {
+                  return Row(
+                    children: [
+                      for (int i = 0; i < validSources.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        buildThumb(i),
+                      ],
+                    ],
+                  );
+                }
+
+                return SizedBox(
+                  height: tileHeight,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: validSources.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (_, index) => buildThumb(index),
+                  ),
+                );
+              },
             ),
           ],
           if (_item.workingHours.isNotEmpty || _item.is24Hours) ...[

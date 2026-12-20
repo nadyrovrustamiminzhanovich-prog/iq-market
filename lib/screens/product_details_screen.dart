@@ -41,6 +41,7 @@ import 'package:iqmarket/widgets/product/product_bargain_sheet.dart';
 import 'package:iqmarket/widgets/product/product_admin_moderation_sheet.dart';
 import 'package:iqmarket/widgets/product/product_media_carousel.dart';
 import 'package:iqmarket/widgets/product/product_main_info_section.dart';
+import 'package:iqmarket/widgets/admin/ad_viewers_sheet.dart';
 
 
 
@@ -188,7 +189,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
   }
 
   Future<void> _fallbackIncrementViewsInFirestore(String localKey) async {
-    if (FirebaseAuth.instance.currentUser == null) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
     if (StorageService.getBool(localKey)) return;
     try {
       await FirebaseFirestore.instance
@@ -196,6 +198,20 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
           .doc(widget.ad.id)
           .update({'views': FieldValue.increment(1)});
       await StorageService.setBool(localKey, true);
+      try {
+        final installId = await DeviceIdentityService.getInstallId();
+        await FirebaseFirestore.instance
+            .collection('viewLogs')
+            .doc('${uid}_${widget.ad.id}')
+            .set({
+          'listingId': widget.ad.id,
+          'userId': uid,
+          'viewerId': installId,
+          'firstViewedAt': FieldValue.serverTimestamp(),
+        });
+      } catch (logErr) {
+        debugPrint('[ProductDetails] Fallback viewLog write failed: $logErr');
+      }
     } catch (fallbackErr) {
       debugPrint('[ProductDetails] Fallback view increment failed: $fallbackErr');
     }
@@ -621,6 +637,15 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
                     isAdmin: _isAdmin,
                     lang: widget.lang,
                     onBargainTap: _showBargainDialog,
+                    onViewsTap: _isAdmin
+                        ? () => AdViewersSheet.show(
+                              context,
+                              ad: _isAdmin && _statsViewsCount > ad.views
+                                  ? ad.copyWith(views: math.max(ad.views, _statsViewsCount))
+                                  : ad,
+                              lang: widget.lang,
+                            )
+                        : null,
                     formatDate: _formatFullDate,
                   ),
                   const SizedBox(height: 10),

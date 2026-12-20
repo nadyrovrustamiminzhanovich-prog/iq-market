@@ -413,20 +413,20 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      final chipList = find.byType(ListView).first;
       expect(find.text('Аптека «Шипа»'), findsOneWidget);
       expect(find.text('Медцентр «Денсаулық»'), findsOneWidget);
-      expect(find.text('Аптека 24/7'), findsNothing);
-      expect(find.text('УЗИ и анализы'), findsNothing);
-      expect(find.text('Анализы / Лаборатория'), findsNothing);
-      expect(find.text('Массаж / Массажист'), findsNothing);
+      expect(find.descendant(of: chipList, matching: find.text('Аптека 24/7')), findsNothing);
+      expect(find.descendant(of: chipList, matching: find.text('УЗИ и анализы')), findsNothing);
+      expect(find.descendant(of: chipList, matching: find.text('Анализы / Лаборатория')), findsNothing);
+      expect(find.descendant(of: chipList, matching: find.text('Массаж / Массажист')), findsNothing);
 
-      final pharmacyTab = find.text('Аптека');
+      final pharmacyTab = find.descendant(of: chipList, matching: find.text('Аптека'));
       await tester.tap(pharmacyTab);
       await tester.pumpAndSettle();
       expect(find.text('Аптека «Шипа»'), findsOneWidget);
       expect(find.text('Медцентр «Денсаулық»'), findsNothing);
 
-      final chipList = find.byType(ListView).first;
       final chipScrollable = find
           .descendant(of: chipList, matching: find.byType(Scrollable))
           .first;
@@ -468,27 +468,27 @@ void main() {
       // Delivery is completely removed from Medicine (including Аптека)
       expect(find.text('Доставка'), findsNothing);
 
-      final dentistChip = find.widgetWithText(ChoiceChip, 'Стоматология');
-      await tester.tap(dentistChip);
+      await tester.tap(find.text('Аптека'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Стоматология').last);
       await tester.pumpAndSettle();
       expect(find.text('Доставка'), findsNothing);
 
-      final pharmacyChip = find.widgetWithText(ChoiceChip, 'Аптека');
-      await tester.tap(pharmacyChip);
+      await tester.tap(find.text('Стоматология'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Аптека').last);
       await tester.pumpAndSettle();
       expect(find.text('Доставка'), findsNothing);
 
-      // Scroll to payment methods and verify only 3 standard options remain
-      final cashChip = find.widgetWithText(FilterChip, 'Наличные');
-      await tester.scrollUntilVisible(
-        cashChip,
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
+      // Switch to Tab 1 and expand payment methods: only 3 standard options remain
+      await tester.tap(find.text('Дополнительная'));
       await tester.pumpAndSettle();
-      expect(cashChip, findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'Kaspi QR'), findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'Банковская карта'), findsOneWidget);
+      expect(find.text('Доставка'), findsNothing);
+      await tester.tap(find.text('Способы оплаты'));
+      await tester.pumpAndSettle();
+      expect(find.text('Наличные'), findsOneWidget);
+      expect(find.text('Kaspi QR'), findsOneWidget);
+      expect(find.text('Карта'), findsOneWidget);
       expect(find.text('Перевод на карту'), findsNothing);
       expect(find.text('+ Свой вариант'), findsNothing);
     });
@@ -609,7 +609,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Кафе восток'), findsOneWidget);
-      expect(find.text('Чунджа, Ул. абая 10'), findsOneWidget);
+      expect(find.text('Ул. абая 10 • Чунджа'), findsOneWidget);
       await tester.tap(find.text('О заведении'));
       await tester.pumpAndSettle();
       expect(find.text('Вкусная домашняя еда каждый день'), findsOneWidget);
@@ -631,7 +631,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final phoneField =
-          find.widgetWithText(TextFormField, 'Телефон для звонка *');
+          find.widgetWithText(TextFormField, '(___) ___-__-__');
       await tester.scrollUntilVisible(
         phoneField,
         250,
@@ -871,6 +871,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.tap(find.text('Дополнительная'));
+      await tester.pumpAndSettle();
+
       final freeChipFinder = find.widgetWithText(ChoiceChip, 'Бесплатная доставка');
       await tester.scrollUntilVisible(
         freeChipFinder,
@@ -962,11 +965,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final fastFoodChip = find.text('Фастфуд');
+      final chipList = find.byType(ListView).first;
+      final fastFoodChip = find.descendant(of: chipList, matching: find.text('Фастфуд'));
       expect(fastFoodChip, findsOneWidget);
-      expect(find.text('Самса и тандыр'), findsNothing);
-      expect(find.text('Суши и пицца'), findsNothing);
-      expect(find.text('Донер и фастфуд'), findsNothing);
+      expect(find.descendant(of: chipList, matching: find.text('Самса и тандыр')), findsNothing);
+      expect(find.descendant(of: chipList, matching: find.text('Суши и пицца')), findsNothing);
+      expect(find.descendant(of: chipList, matching: find.text('Донер и фастфуд')), findsNothing);
 
       await tester.tap(fastFoodChip);
       await tester.pumpAndSettle();
@@ -1077,19 +1081,22 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.tap(find.text('Бытовая техника'));
+      await tester.pumpAndSettle();
+
       expect(find.text('Авто'), findsNothing);
       expect(find.text('Техника'), findsOneWidget);
       expect(find.text('Дом и услуги'), findsOneWidget);
-      expect(find.widgetWithText(ChoiceChip, 'Бытовая техника'), findsOneWidget);
-      expect(find.widgetWithText(ChoiceChip, 'Телефоны и ПК'), findsOneWidget);
-      expect(find.widgetWithText(ChoiceChip, 'СТО и авто'), findsNothing);
-      expect(find.widgetWithText(ChoiceChip, 'Холодильники'), findsNothing);
-      expect(find.widgetWithText(ChoiceChip, 'Стиральные машины'), findsNothing);
-      expect(find.widgetWithText(ChoiceChip, 'Кондиционеры'), findsNothing);
-      expect(find.widgetWithText(ChoiceChip, 'Ремонт телефонов и ПК'), findsNothing);
-      expect(find.widgetWithText(ChoiceChip, 'Шиномонтаж'), findsNothing);
-      expect(find.widgetWithText(ChoiceChip, 'Автомойка'), findsNothing);
-      expect(find.widgetWithText(ChoiceChip, 'Мебельщик'), findsNothing);
+      expect(find.text('Бытовая техника'), findsWidgets);
+      expect(find.text('Телефоны и ПК'), findsOneWidget);
+      expect(find.text('СТО и авто'), findsNothing);
+      expect(find.text('Холодильники'), findsNothing);
+      expect(find.text('Стиральные машины'), findsNothing);
+      expect(find.text('Кондиционеры'), findsNothing);
+      expect(find.text('Ремонт телефонов и ПК'), findsNothing);
+      expect(find.text('Шиномонтаж'), findsNothing);
+      expect(find.text('Автомойка'), findsNothing);
+      expect(find.text('Мебельщик'), findsNothing);
     });
 
     testWidgets(
@@ -1484,7 +1491,7 @@ void main() {
       final config = AppConfigProvider(useFirebase: false);
       config.setLanguage('Русский');
 
-      // 1) User mode: title is 'Добавить контакт', no 'Админ' badge
+      // 1) User mode: title is 'Добавить организацию', no 'Админ' badge
       await tester.pumpWidget(
         wrapScaled(const DirectorySubmitScreen(), config),
       );
@@ -1493,7 +1500,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(AppBar),
-          matching: find.text('Добавить контакт'),
+          matching: find.text('Добавить организацию'),
         ),
         findsOneWidget,
       );
@@ -1507,7 +1514,7 @@ void main() {
       expect(tester.takeException(), isNull,
           reason: 'Overflow on user DirectorySubmitScreen at 320px + 1.10x');
 
-      // 2) Admin mode at 320px + 1.10x font: 'Добавить контакт' + 'Админ' badge, no overflow
+      // 2) Admin mode at 320px + 1.10x font: 'Добавить организацию' + 'Админ' badge, no overflow
       await tester.pumpWidget(
         wrapScaled(
           const DirectorySubmitScreen(
@@ -1522,7 +1529,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(AppBar),
-          matching: find.text('Добавить контакт'),
+          matching: find.text('Добавить организацию'),
         ),
         findsOneWidget,
       );
@@ -1536,15 +1543,15 @@ void main() {
       expect(tester.takeException(), isNull,
           reason: 'Overflow on admin DirectorySubmitScreen at 320px + 1.10x');
 
-      // 3) Check default city prefix and title field maxLength == 100
-      final titleFormFinder = find.widgetWithText(TextFormField, 'Название *');
+      // 3) Check default city and title field maxLength == 100
+      final titleFormFinder = find.widgetWithText(TextFormField, 'Введите название');
       await tester.scrollUntilVisible(
         titleFormFinder,
         200,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
-      expect(find.text('Город: Чунджа'), findsOneWidget);
+      expect(find.text('Чунджа'), findsOneWidget);
       expect(find.textContaining('Населённый пункт'), findsNothing);
       final titleField = tester.widget<TextField>(
         find.descendant(
@@ -1554,46 +1561,45 @@ void main() {
       );
       expect(titleField.maxLength, 100);
 
-      // 4) Expand optional section: compact schedule picker visible, no features block for Cafe
-      final optionalFinder =
-          find.text('Дополнительно (график, соцсети, 2GIS)');
-      await tester.scrollUntilVisible(
-        optionalFinder,
-        250,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(optionalFinder);
+      // 4) Switch to Tab 1: expand schedule card, verify fields & desc maxLength == 2000
+      await tester.tap(find.text('Дополнительная'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Режим работы'), findsOneWidget);
+      await tester.tap(find.text('График работы'));
+      await tester.pumpAndSettle();
+
       expect(find.text('24/7'), findsOneWidget);
-      expect(find.text('Ежедневно'), findsOneWidget);
-      expect(find.text('Пн–Пт'), findsOneWidget);
+      expect(find.text('Открытие'), findsOneWidget);
+      expect(find.text('Закрытие'), findsOneWidget);
       expect(find.text('Другие особенности'), findsNothing);
 
-      final descFinder = find.widgetWithText(TextFormField, 'Описание');
+      final descFormFinder = find.widgetWithText(
+        TextFormField,
+        'Например: уйгурская и европейская кухня, халяль, уютный зал',
+      );
       await tester.scrollUntilVisible(
-        descFinder,
+        descFormFinder,
         250,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
       final descField = tester.widget<TextField>(
         find.descendant(
-          of: descFinder,
+          of: descFormFinder,
           matching: find.byType(TextField),
         ),
       );
       expect(descField.maxLength, 2000);
 
-      // 5) Check cover photos limit label and dish editor sheet name/desc limits
+      // 5) Switch back to Tab 0: check cover photos limit label and dish editor sheet name/desc limits
+      await tester.tap(find.text('Основная информация'));
+      await tester.pumpAndSettle();
       await tester.binding.setSurfaceSize(const Size(390, 844));
       await tester.pumpAndSettle();
       final photosLabelFinder = find.text('Фотографии (до 3 шт.)');
       await tester.scrollUntilVisible(
         photosLabelFinder,
-        -250,
+        200,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
@@ -1730,6 +1736,9 @@ void main() {
     testWidgets(
         'DirectoryDetailScreen shows closed status, hides unverified badge, shows review date/reply/button',
         (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
       final config = AppConfigProvider(useFirebase: false);
       config.setLanguage('Русский');
       final now = DateTime.now();
@@ -1908,16 +1917,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Для Кафе показываются доставка и меню
-      final freeDelivery = find.text('Бесплатная доставка');
-      await tester.scrollUntilVisible(
-        freeDelivery,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(freeDelivery, findsOneWidget);
-
-      final titleField = find.byType(TextFormField).first;
+      // Tab 0: enter title & verify menu dish button exists for Cafe
+      final titleField = find.widgetWithText(TextFormField, 'Введите название');
       await tester.scrollUntilVisible(
         titleField,
         200,
@@ -1934,17 +1935,18 @@ void main() {
       );
       expect(addDishBtn, findsOneWidget);
 
-      // Открываем «Дополнительно» и проверяем подсказку именно для кафе
-      final optionalHeader = find.text('Дополнительно (график, соцсети, 2GIS)');
+      // Tab 1: verify delivery & cafe description hint
+      await tester.tap(find.text('Дополнительная'));
+      await tester.pumpAndSettle();
+
+      final freeDelivery = find.text('Бесплатная доставка');
       await tester.scrollUntilVisible(
-        optionalHeader,
-        250,
+        freeDelivery,
+        200,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.ensureVisible(optionalHeader);
-      await tester.pumpAndSettle();
-      await tester.tap(optionalHeader);
-      await tester.pumpAndSettle();
+      expect(freeDelivery, findsOneWidget);
+
       final cafeHint = find.text(
         'Например: уйгурская и европейская кухня, халяль, уютный зал',
       );
@@ -1980,19 +1982,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Предпросмотр карточки'), findsNothing);
 
-      // Переключаемся на «Медицина»: меню и доставка исчезают, подсказка меняется
-      final medSectionTile = find.text('Медицина');
+      // Возвращаемся на первую вкладку и переключаемся на «Медицина»
+      await tester.tap(find.text('Основная информация'));
+      await tester.pumpAndSettle();
+      final categorySelector = find.text('Кафе и еда');
       await tester.scrollUntilVisible(
-        medSectionTile,
+        categorySelector,
         -350,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.ensureVisible(medSectionTile);
+      await tester.tap(categorySelector);
       await tester.pumpAndSettle();
-      await tester.tap(medSectionTile);
+      await tester.tap(find.text('Медицина').last);
       await tester.pumpAndSettle();
 
       expect(find.text('Добавить блюдо'), findsNothing);
+
+      await tester.tap(find.text('Дополнительная'));
+      await tester.pumpAndSettle();
       expect(find.text('Бесплатная доставка'), findsNothing);
       final medHint = find.text(
         'Например: лекарства, приём врачей, анализы, консультация',
@@ -2003,6 +2010,92 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(medHint, findsOneWidget);
+    });
+
+    testWidgets(
+        'DirectoryDetailScreen uses mockup layout without verified badge or Проверено pill',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final config = AppConfigProvider(useFirebase: false);
+      config.setLanguage('Русский');
+      final now = DateTime(2026, 12, 20);
+      final clinic = DirectoryItemModel(
+        id: 'med_dental_mockup',
+        section: DirectorySection.medicine,
+        subCategory: 'Стоматология',
+        title: 'Зубы на заказ',
+        description:
+            'Современная стоматология с качественным лечением и доступными ценами.',
+        city: 'Чунджа',
+        address: 'Аль-Фараби, 158',
+        phone: '+7 707 111 22 33',
+        whatsapp: '+7 707 111 22 33',
+        photos: const [
+          'https://example.com/p1.jpg',
+          'https://example.com/p2.jpg',
+          'https://example.com/p3.jpg',
+        ],
+        status: 'approved',
+        authorId: 'u_clinic',
+        isVerified: true,
+        ratingAvg: 4.9,
+        reviewsCount: 12,
+        ratingSum: 59,
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      final origOnErr = FlutterError.onError;
+      final captured = <String>[];
+      FlutterError.onError = (details) {
+        captured.add(details.toString());
+        origOnErr?.call(details);
+      };
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppConfigProvider>.value(
+          value: config,
+          child: MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: const MediaQueryData(
+                size: Size(320, 640),
+                textScaler: TextScaler.linear(1.10),
+              ),
+              child: child!,
+            ),
+            home: DirectoryDetailScreen(
+              item: clinic,
+              initialReviews: const [],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      FlutterError.onError = origOnErr;
+
+      expect(tester.takeException(), isNull,
+          reason: 'Overflow on redesigned DirectoryDetailScreen: ${captured.join('\n')}');
+      expect(find.byIcon(Icons.verified_rounded), findsNothing);
+      expect(find.text('Проверено'), findsNothing);
+      expect(find.text('Зубы на заказ'), findsOneWidget);
+      expect(find.text('Стоматология'), findsOneWidget);
+      expect(find.text('Аль-Фараби, 158 • Чунджа'), findsOneWidget);
+      expect(find.text('Информация'), findsOneWidget);
+      expect(find.text('Отзывы (12)'), findsOneWidget);
+      expect(
+        find.text(
+          'Современная стоматология с качественным лечением и доступными ценами.',
+        ),
+        findsOneWidget,
+      );
+
+      final callPos = tester.getTopLeft(find.text('Позвонить'));
+      final waPos = tester.getTopLeft(find.text('WhatsApp'));
+      final gisPos = tester.getTopLeft(find.text('2GIS'));
+      expect(callPos.dy, lessThan(waPos.dy));
+      expect(waPos.dx, lessThan(gisPos.dx));
     });
   });
 }

@@ -16,6 +16,7 @@ import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/storage_service.dart';
 import 'package:iqmarket/services/translation_service.dart';
 import 'package:iqmarket/services/user_service.dart';
+import 'package:iqmarket/theme/app_colors.dart';
 import 'package:iqmarket/widgets/post_ad/location_selector.dart';
 import 'package:provider/provider.dart';
 
@@ -41,16 +42,20 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   final _formKey = GlobalKey<FormState>();
   final _picker = ImagePicker();
 
+  int _activeTab = 0;
   late DirectorySection _section;
   late String _subCategory;
   late String _city;
   late bool _is24Hours;
   String _deliveryType = 'none';
   bool _allowChat = true;
-  bool _showOptional = false;
+  bool _expandPayment = false;
+  bool _expandSchedule = false;
+  bool _expandSocialAndMap = false;
   bool _isShortEmergencyNumber = false;
   bool _sameWhatsApp = true;
   bool _submitting = false;
+  bool _pickingPhotos = false;
 
   final _phoneMask = MaskTextInputFormatter(
     mask: '(###) ###-##-##',
@@ -64,7 +69,6 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   );
 
   static const int _maxPhotos = 3;
-  static const int _maxMenuPhotos = 10;
 
   final _titleController = TextEditingController();
   final _phoneController = TextEditingController();
@@ -86,6 +90,9 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   TimeOfDay? _closeTime;
 
   bool get _supportsDelivery => _section == DirectorySection.cafe;
+  bool get _hasCatalog =>
+      _section == DirectorySection.cafe ||
+      _section == DirectorySection.hotSprings;
 
   @override
   void initState() {
@@ -99,13 +106,18 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         'Выпечка' => 'Торты и выпечка',
         'Массаж / Массажист' => 'Массаж',
         'Грузоперевозки' => 'Грузоперевозки / Спецтехника',
-        'Горячие источники' || 'Базы отдыха' => 'Горячие источники и базы отдыха',
+        'Горячие источники' ||
+        'Базы отдыха' =>
+          'Горячие источники и базы отдыха',
         'Аптека 24/7' => 'Аптека',
         'Медсестра / Капельницы' => 'Другое',
         'УЗИ и анализы' || 'УЗИ' || 'Анализы / Лаборатория' => 'Лаборатория',
         'Шиномонтаж' || 'Автомойка' => 'СТО и авто',
         'Мебельщик' => 'Другое',
-        'Холодильники' || 'Стиральные машины' || 'Кондиционеры' => 'Бытовая техника',
+        'Холодильники' ||
+        'Стиральные машины' ||
+        'Кондиционеры' =>
+          'Бытовая техника',
         'Ремонт телефонов и ПК' => 'Телефоны и ПК',
         _ => rawSub,
       };
@@ -163,11 +175,9 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       for (final m in existing.menuItems) {
         _menuDrafts.add(_MenuDraft(item: m));
       }
-      _showOptional = existing.is24Hours ||
-          existing.workingHours.isNotEmpty ||
-          existing.tags.isNotEmpty ||
-          existing.description.isNotEmpty ||
-          existing.twoGisUrl.isNotEmpty ||
+      _expandPayment = _paymentMethods.isNotEmpty;
+      _expandSchedule = _is24Hours || existing.workingHours.isNotEmpty;
+      _expandSocialAndMap = existing.twoGisUrl.isNotEmpty ||
           existing.instagramUrl.isNotEmpty ||
           existing.tiktokUrl.isNotEmpty;
     } else {
@@ -178,7 +188,6 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
           : widget.initialCity;
       _is24Hours = false;
       _allowChat = !widget.isAdminMode;
-      _showOptional = false;
     }
   }
 
@@ -218,20 +227,6 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       }
       _syncScheduleText();
     });
-  }
-
-  int get _optionalFilledCount {
-    int count = 0;
-    if (_is24Hours || _hoursController.text.trim().isNotEmpty) count++;
-    if (_section == DirectorySection.hotSprings &&
-        _tagsController.text.trim().isNotEmpty) {
-      count++;
-    }
-    if (_descController.text.trim().isNotEmpty) count++;
-    if (_twoGisController.text.trim().isNotEmpty) count++;
-    if (_instagramController.text.trim().isNotEmpty) count++;
-    if (_tiktokController.text.trim().isNotEmpty) count++;
-    return count;
   }
 
   List<String> _currentTagsList() {
@@ -317,6 +312,13 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
     });
   }
 
+  String _paymentDisplayLabel(String canonical, String lang) {
+    if (canonical == 'Банковская карта') {
+      return TranslationService.t('dir_payment_card_short', lang);
+    }
+    return TranslationService.translateDirectorySubCategory(canonical, lang);
+  }
+
   String _extractLocalKzDigits(String raw) {
     final digits = raw.replaceAll(RegExp(r'\D'), '');
     if (digits.length == 11 &&
@@ -351,6 +353,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   }
 
   Future<void> _pickCoverPhotos(String lang) async {
+    if (_pickingPhotos) return;
     final total = _existingPhotoUrls.length + _newPhotoFiles.length;
     final remaining = _maxPhotos - total;
     if (remaining <= 0) {
@@ -359,33 +362,28 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       );
       return;
     }
-    if (remaining == 1) {
-      final single = await _picker.pickImage(source: ImageSource.gallery);
-      if (single != null && mounted) {
-        setState(() => _newPhotoFiles.add(File(single.path)));
-      }
-      return;
-    }
-    final picked = await _picker.pickMultiImage(limit: remaining);
-    if (picked.isNotEmpty && mounted) {
-      setState(() {
-        for (final x in picked.take(remaining)) {
-          _newPhotoFiles.add(File(x.path));
+    _pickingPhotos = true;
+    try {
+      if (remaining == 1) {
+        final single = await _picker.pickImage(source: ImageSource.gallery);
+        if (single != null && mounted) {
+          setState(() => _newPhotoFiles.add(File(single.path)));
         }
-      });
-    }
-  }
-
-  int _countMenuPhotos({int? excludingIndex}) {
-    int count = 0;
-    for (int i = 0; i < _menuDrafts.length; i++) {
-      if (excludingIndex != null && i == excludingIndex) continue;
-      final d = _menuDrafts[i];
-      if (d.localPhoto != null || d.item.photoUrl.trim().isNotEmpty) {
-        count++;
+        return;
       }
+      final picked = await _picker.pickMultiImage(limit: remaining);
+      if (picked.isNotEmpty && mounted) {
+        setState(() {
+          for (final x in picked.take(remaining)) {
+            _newPhotoFiles.add(File(x.path));
+          }
+        });
+      }
+    } on PlatformException {
+      // Игнорируем повторное нажатие, если системный выбор фото уже открыт.
+    } finally {
+      _pickingPhotos = false;
     }
-    return count;
   }
 
   Future<void> _openMenuDishEditor(String lang, {int? editIndex}) async {
@@ -394,17 +392,14 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       context,
       lang: lang,
       existingDish: existing?.item,
-      existingLocalPhoto: existing?.localPhoto,
+      existingLocalPhotos: existing?.localPhotos ?? const [],
       isHotSprings: _section == DirectorySection.hotSprings,
-      canAddPhoto: _countMenuPhotos(excludingIndex: editIndex) < _maxMenuPhotos,
+      maxPhotos: DirectoryDishEditorSheet.maxDishPhotos,
     );
     if (draft == null || !mounted) return;
-    final cleanedItem = (draft.photoRemoved && draft.localPhoto == null)
-        ? draft.item.copyWith(photoUrl: '')
-        : draft.item;
     final nextDraft = _MenuDraft(
-      item: cleanedItem,
-      localPhoto: draft.localPhoto,
+      item: draft.item,
+      localPhotos: draft.localPhotos,
     );
     setState(() {
       if (editIndex != null) {
@@ -415,8 +410,48 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
     });
   }
 
+  String? _validateMainTabFields(String lang) {
+    if (_titleController.text.trim().length < 2) {
+      return TranslationService.t('dir_title_err', lang);
+    }
+    final phoneDigits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
+    if (_isShortEmergencyNumber) {
+      if (phoneDigits.length < 3) {
+        return TranslationService.t('dir_short_num_err', lang);
+      }
+    } else if (phoneDigits.length != 10) {
+      return TranslationService.t('dir_phone_10_err', lang);
+    }
+    if (!_sameWhatsApp) {
+      final waDigits = _whatsappController.text.replaceAll(RegExp(r'\D'), '');
+      if (waDigits.isNotEmpty && waDigits.length != 10) {
+        return TranslationService.t('dir_phone_10_err', lang);
+      }
+    }
+    return null;
+  }
+
   Future<void> _submit(String lang) async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_activeTab != 0) {
+      final error = _validateMainTabFields(lang);
+      if (error != null) {
+        setState(() => _activeTab = 0);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error),
+            backgroundColor: AppColors.danger,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _formKey.currentState?.validate();
+        });
+        return;
+      }
+    } else if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+
     final uid = UserService.currentUid;
     if (uid == null) return;
 
@@ -430,17 +465,19 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       }
 
       final List<DirectoryMenuItem> finalMenu = [];
-      if (_section == DirectorySection.cafe ||
-          _section == DirectorySection.hotSprings) {
+      if (_hasCatalog) {
         for (final draft in _menuDrafts) {
-          String photoUrl = draft.item.photoUrl;
-          if (draft.localPhoto != null) {
+          final List<String> dishPhotos = List<String>.from(draft.item.allPhotos);
+          for (final file in draft.localPhotos) {
+            if (dishPhotos.length >= DirectoryDishEditorSheet.maxDishPhotos) {
+              break;
+            }
             final url = await DirectoryService.uploadDirectoryPhoto(
-              draft.localPhoto!,
+              file,
               uid,
               isMenuPhoto: true,
             );
-            if (url != null) photoUrl = url;
+            if (url != null) dishPhotos.add(url);
           }
           finalMenu.add(
             DirectoryMenuItem(
@@ -449,7 +486,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
               category: draft.item.category,
               price: draft.item.price,
               description: draft.item.description,
-              photoUrl: photoUrl,
+              photoUrl: dishPhotos.isNotEmpty ? dishPhotos.first : '',
+              photoUrls: dishPhotos,
             ),
           );
         }
@@ -497,10 +535,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
           paymentMethods: _isShortEmergencyNumber
               ? const []
               : List<String>.from(_paymentMethods),
-          menuItems: (_section == DirectorySection.cafe ||
-                  _section == DirectorySection.hotSprings)
-              ? finalMenu
-              : const [],
+          menuItems: _hasCatalog ? finalMenu : const [],
           status: widget.isAdminMode ? widget.existingItem!.status : 'pending',
           rejectionReason: widget.isAdminMode
               ? widget.existingItem!.rejectionReason
@@ -537,10 +572,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
           paymentMethods: _isShortEmergencyNumber
               ? const []
               : List<String>.from(_paymentMethods),
-          menuItems: (_section == DirectorySection.cafe ||
-                  _section == DirectorySection.hotSprings)
-              ? finalMenu
-              : const [],
+          menuItems: _hasCatalog ? finalMenu : const [],
           status: widget.isAdminMode ? 'approved' : 'pending',
           authorId: uid,
           authorName: authorName,
@@ -563,7 +595,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(snackMsg),
-          backgroundColor: const Color(0xFF16A879),
+          backgroundColor: AppColors.success,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -580,20 +612,382 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
     }
   }
 
+  void _showModerationHelpDialog(String lang) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            const Icon(
+              Icons.verified_user_outlined,
+              color: AppColors.primary,
+              size: 22,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                TranslationService.t('dir_user_add_title', lang),
+                style: GoogleFonts.inter(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textDark,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          widget.existingItem != null
+              ? TranslationService.t('dir_edit_moderation_banner', lang)
+              : TranslationService.t('dir_moderation_banner', lang),
+          style: GoogleFonts.inter(
+            fontSize: 14,
+            height: 1.45,
+            color: AppColors.subtextLight,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(
+              'OK',
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _selectSection(DirectorySection sec) {
+    setState(() {
+      _section = sec;
+      _subCategory = _defaultSubCategory(sec);
+      if (!_supportsDelivery) {
+        _deliveryType = 'none';
+      }
+      if (sec != DirectorySection.emergency) {
+        _isShortEmergencyNumber = false;
+      }
+    });
+  }
+
+  Future<void> _showSectionPickerSheet(String lang) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFCBD5E1),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                TranslationService.t('dir_section_label', lang),
+                style: GoogleFonts.inter(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textDark,
+                ),
+              ),
+              const SizedBox(height: 12),
+              for (final sec in DirectorySection.values) ...[
+                Material(
+                  color: sec == _section
+                      ? AppColors.primaryLight
+                      : const Color(0xFFF8FAFD),
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () {
+                      _selectSection(sec);
+                      Navigator.pop(ctx);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 11,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: sec == _section
+                              ? AppColors.primary
+                              : AppColors.borderLight,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              gradient:
+                                  LinearGradient(colors: sec.gradientColors),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Center(
+                              child: DirectorySectionIcon(
+                                section: sec,
+                                size: 22,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              sec.flatTitle(lang),
+                              style: GoogleFonts.inter(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textDark,
+                              ),
+                            ),
+                          ),
+                          if (sec == _section)
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              color: AppColors.primary,
+                              size: 20,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (sec != DirectorySection.values.last)
+                  const SizedBox(height: 8),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showSubCategoryPickerSheet(String lang) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(ctx).size.height * 0.72,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFCBD5E1),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  TranslationService.t('dir_subcat_label', lang),
+                  style: GoogleFonts.inter(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textDark,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: _section == DirectorySection.masters
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: DirectorySectionX.mastersGroups
+                                .map((group) => Padding(
+                                      padding:
+                                          const EdgeInsets.only(bottom: 14),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Icon(
+                                                group.icon,
+                                                size: 16,
+                                                color: AppColors.primary,
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                TranslationService.t(
+                                                  group.titleKey,
+                                                  lang,
+                                                ),
+                                                style: GoogleFonts.inter(
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: AppColors.subtextLight,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 8),
+                                          for (final cat
+                                              in group.subCategories) ...[
+                                            _subCategoryOptionRow(
+                                              ctx,
+                                              cat,
+                                              lang,
+                                            ),
+                                            const SizedBox(height: 6),
+                                          ],
+                                        ],
+                                      ),
+                                    ))
+                                .toList(),
+                          )
+                        : Column(
+                            children: _section.subCategories
+                                .where((c) => c != 'Все')
+                                .map((cat) => Padding(
+                                      padding: const EdgeInsets.only(bottom: 6),
+                                      child: _subCategoryOptionRow(
+                                        ctx,
+                                        cat,
+                                        lang,
+                                      ),
+                                    ))
+                                .toList(),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _subCategoryOptionRow(BuildContext ctx, String cat, String lang) {
+    final selected = _subCategory == cat;
+    return Material(
+      color: selected ? AppColors.primaryLight : const Color(0xFFF8FAFD),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () {
+          setState(() {
+            _subCategory = cat;
+            if (!_supportsDelivery) _deliveryType = 'none';
+          });
+          Navigator.pop(ctx);
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.borderLight,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  TranslationService.translateDirectorySubCategory(cat, lang),
+                  style: GoogleFonts.inter(
+                    fontSize: 14.5,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: AppColors.textDark,
+                  ),
+                ),
+              ),
+              if (selected)
+                const Icon(
+                  Icons.check_circle_rounded,
+                  color: AppColors.primary,
+                  size: 20,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final lang = Provider.of<AppConfigProvider>(context).language;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FC),
+      backgroundColor: AppColors.bgLight,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.bgLight,
         elevation: 0,
-        surfaceTintColor: Colors.white,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              size: 20, color: Color(0xFF172033)),
-          onPressed: () => Navigator.pop(context),
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        leadingWidth: 56,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Center(
+            child: Material(
+              color: Colors.white,
+              shape: const CircleBorder(),
+              elevation: 0,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () {
+                  if (_activeTab == 1) {
+                    setState(() => _activeTab = 0);
+                  } else {
+                    Navigator.pop(context);
+                  }
+                },
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.borderLight),
+                  ),
+                  child: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    size: 16,
+                    color: AppColors.textDark,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
         title: Text(
           widget.existingItem != null
@@ -606,769 +1000,1811 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: GoogleFonts.inter(
-            fontSize: 18,
+            fontSize: 19,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF172033),
+            color: AppColors.textDark,
           ),
         ),
-        actions: widget.isAdminMode
-            ? [
-                Center(
-                  child: Container(
-                    margin: const EdgeInsets.only(right: 12),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEEF3FD),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: const Color(0xFFD4E1FA)),
-                    ),
-                    child: Text(
-                      TranslationService.t('dir_admin_badge', lang),
-                      style: GoogleFonts.inter(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF2864E8),
-                      ),
-                    ),
+        actions: [
+          if (widget.isAdminMode)
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(right: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: AppColors.primaryBorder),
+                ),
+                child: Text(
+                  TranslationService.t('dir_admin_badge', lang),
+                  style: GoogleFonts.inter(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
                   ),
                 ),
-              ]
-            : null,
+              ),
+            )
+          else
+            IconButton(
+              onPressed: () => _showModerationHelpDialog(lang),
+              icon: const Icon(
+                Icons.help_outline_rounded,
+                color: AppColors.primary,
+                size: 24,
+              ),
+            ),
+        ],
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+        child: Column(
           children: [
-            if (!widget.isAdminMode)
-              Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEEF3FD),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFD4E1FA)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.verified_user_outlined,
-                        color: Color(0xFF2864E8), size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        widget.existingItem != null
-                            ? TranslationService.t(
-                                'dir_edit_moderation_banner', lang)
-                            : TranslationService.t('dir_moderation_banner', lang),
-                        style: GoogleFonts.inter(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF1E3A8A),
-                        ),
-                      ),
-                    ),
-                  ],
+            _buildTopTabSwitcher(lang),
+            Expanded(
+              child: _activeTab == 0
+                  ? _buildMainInfoTab(lang)
+                  : _buildAdditionalTab(lang),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopTabSwitcher(String lang) {
+    Widget tabButton(int index, String label) {
+      final active = _activeTab == index;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => setState(() => _activeTab = index),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: active ? AppColors.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(21),
+              boxShadow: active ? AppShadows.button(AppColors.primary) : null,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: GoogleFonts.inter(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: active ? Colors.white : const Color(0xFF475467),
                 ),
               ),
-            _sectionLabel(TranslationService.t('dir_section_label', lang)),
-            const SizedBox(height: 8),
-            GridView(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisExtent: 56,
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: const Color(0xFFE8EEF7),
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Row(
+          children: [
+            tabButton(0, TranslationService.t('dir_tab_main_info', lang)),
+            tabButton(1, TranslationService.t('dir_tab_additional', lang)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMainInfoTab(String lang) {
+    return ListView(
+      key: const ValueKey('dir_submit_tab_0'),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: AppShadows.card(false),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Категория *
+              _fieldLabel(TranslationService.t('dir_category_req', lang)),
+              const SizedBox(height: 6),
+              _selectorTile(
+                leading: DirectorySectionIcon(section: _section, size: 22),
+                text: _section.flatTitle(lang),
+                onTap: () => _showSectionPickerSheet(lang),
               ),
-              children: DirectorySection.values.map((sec) {
-                final selected = sec == _section;
-                return GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _section = sec;
-                      _subCategory = _defaultSubCategory(sec);
-                      if (!_supportsDelivery) {
-                        _deliveryType = 'none';
-                      }
-                      if (sec != DirectorySection.emergency) {
-                        _isShortEmergencyNumber = false;
-                      }
-                    });
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: sec.gradientColors),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: selected ? sec.accentColor : sec.borderColor,
-                        width: selected ? 2 : 1,
-                      ),
-                    ),
-                    child: Row(
+              const SizedBox(height: 14),
+
+              // 2. Подкатегория *
+              _fieldLabel(TranslationService.t('dir_subcat_req', lang)),
+              const SizedBox(height: 6),
+              _selectorTile(
+                leading: Icon(
+                  _section.fallbackIcon,
+                  size: 20,
+                  color: _section.accentColor,
+                ),
+                text: TranslationService.translateDirectorySubCategory(
+                  _subCategory,
+                  lang,
+                ),
+                onTap: () => _showSubCategoryPickerSheet(lang),
+              ),
+              const SizedBox(height: 14),
+
+              // 3. Название организации *
+              _fieldLabel(TranslationService.t('dir_org_name_req', lang)),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _titleController,
+                maxLength: 100,
+                textCapitalization: TextCapitalization.sentences,
+                inputFormatters: const [CapitalizeFirstLetterFormatter()],
+                style: GoogleFonts.inter(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textDark,
+                ),
+                decoration: _softInputDeco(
+                  hint: TranslationService.t('dir_org_name_hint', lang),
+                  prefixIcon: const Icon(
+                    Icons.storefront_outlined,
+                    size: 20,
+                    color: AppColors.primary,
+                  ),
+                ).copyWith(counterText: ''),
+                validator: (v) => (v == null || v.trim().length < 2)
+                    ? TranslationService.t('dir_title_err', lang)
+                    : null,
+              ),
+              const SizedBox(height: 14),
+
+              // 4. Город * + Адрес
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.9),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Center(
-                            child: DirectorySectionIcon(
-                              section: sec,
-                              size: 22,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            sec.flatTitle(lang),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFF172033),
+                        _fieldLabel(TranslationService.t('dir_city_req', lang)),
+                        const SizedBox(height: 6),
+                        Material(
+                          color: AppColors.bgLight,
+                          borderRadius: BorderRadius.circular(14),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () {
+                              LocationSelector.showLocationPicker(
+                                context,
+                                lang: lang,
+                                selectedLocation: _city,
+                                displayCities: [
+                                  if (widget.isAdminMode) 'Все',
+                                  ...KazakhstanLocations.getAllLocations(),
+                                ],
+                                itemLabelBuilder: (item) => item == 'Все'
+                                    ? TranslationService.t(
+                                        'dir_all_district', lang)
+                                    : item,
+                                onLocationSelected: (c) =>
+                                    setState(() => _city = c),
+                              );
+                            },
+                            child: Container(
+                              height: 48,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 10),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: const Color(0xFFE8EEF7),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.location_on_rounded,
+                                    size: 18,
+                                    color: AppColors.primary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      _city,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textDark,
+                                      ),
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 18,
+                                    color: AppColors.subtextLight,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 16),
-            _sectionLabel(TranslationService.t('dir_subcat_label', lang)),
-            const SizedBox(height: 8),
-            if (_section == DirectorySection.masters)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: DirectorySectionX.mastersGroups.map((group) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 6,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Icon(
-                              group.icon,
-                              size: 16,
-                              color: const Color(0xFF2864E8),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              TranslationService.t(group.titleKey, lang),
-                              style: GoogleFonts.inter(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF667085),
-                              ),
-                            ),
-                          ],
+                        _fieldLabel(
+                          TranslationService.t('dir_address_short', lang),
                         ),
                         const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: group.subCategories.map((cat) {
-                            final selected = _subCategory == cat;
-                            return ChoiceChip(
-                              label: Text(
-                                TranslationService.translateDirectorySubCategory(
-                                  cat,
-                                  lang,
-                                ),
-                              ),
-                              selected: selected,
-                              selectedColor: const Color(0xFF2864E8),
-                              backgroundColor: Colors.white,
-                              labelStyle: GoogleFonts.inter(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: selected
-                                    ? Colors.white
-                                    : const Color(0xFF172033),
-                              ),
-                              onSelected: (_) => setState(() {
-                                _subCategory = cat;
-                                if (!_supportsDelivery) {
-                                  _deliveryType = 'none';
-                                }
-                              }),
-                            );
-                          }).toList(),
+                        TextFormField(
+                          controller: _addressController,
+                          textCapitalization: TextCapitalization.sentences,
+                          inputFormatters: const [
+                            CapitalizeFirstLetterFormatter(),
+                          ],
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textDark,
+                          ),
+                          decoration: _softInputDeco(
+                            hint: TranslationService.t(
+                              'dir_address_hint_short',
+                              lang,
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.map_outlined,
+                              size: 18,
+                              color: AppColors.primary,
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                  );
-                }).toList(),
-              )
-            else
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _section.subCategories
-                    .where((c) => c != 'Все')
-                    .map((cat) {
-                  final selected = _subCategory == cat;
-                  return ChoiceChip(
-                    label: Text(TranslationService.translateDirectorySubCategory(cat, lang)),
-                    selected: selected,
-                    selectedColor: const Color(0xFF2864E8),
-                    backgroundColor: Colors.white,
-                    labelStyle: GoogleFonts.inter(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: selected ? Colors.white : const Color(0xFF172033),
-                    ),
-                    onSelected: (_) => setState(() {
-                      _subCategory = cat;
-                      if (!_supportsDelivery) {
-                        _deliveryType = 'none';
-                      }
-                    }),
-                  );
-                }).toList(),
-              ),
-            if (_supportsDelivery) ...[
-              const SizedBox(height: 16),
-              _sectionLabel(TranslationService.t('dir_delivery_label', lang)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: const [
-                  ('free', 'dir_delivery_free', Icons.card_giftcard_rounded),
-                  ('courier', 'dir_delivery_courier', Icons.two_wheeler_rounded),
-                ].map((opt) {
-                  final code = opt.$1;
-                  final labelKey = opt.$2;
-                  final icon = opt.$3;
-                  final selected = _deliveryType == code;
-                  return ChoiceChip(
-                    avatar: Icon(
-                      icon,
-                      size: 16,
-                      color: selected ? Colors.white : const Color(0xFF667085),
-                    ),
-                    label: Text(TranslationService.t(labelKey, lang)),
-                    selected: selected,
-                    selectedColor: const Color(0xFF16A879),
-                    backgroundColor: Colors.white,
-                    labelStyle: GoogleFonts.inter(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: selected ? Colors.white : const Color(0xFF172033),
-                    ),
-                    onSelected: (isSelected) =>
-                        setState(() => _deliveryType = isSelected ? code : 'none'),
-                  );
-                }).toList(),
-              ),
-            ],
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _titleController,
-              maxLength: 100,
-              textCapitalization: TextCapitalization.sentences,
-              inputFormatters: const [CapitalizeFirstLetterFormatter()],
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFF172033),
-              ),
-              decoration: _inputDeco(
-                TranslationService.t('dir_title_label', lang),
-                switch (_section) {
-                  DirectorySection.cafe =>
-                    TranslationService.t('dir_title_hint_cafe', lang),
-                  DirectorySection.medicine =>
-                    TranslationService.t('dir_title_hint_med', lang),
-                  DirectorySection.autoServices =>
-                    TranslationService.t('dir_title_hint_auto', lang),
-                  DirectorySection.emergency =>
-                    TranslationService.t('dir_title_hint_emerg', lang),
-                  DirectorySection.hotSprings =>
-                    TranslationService.t('dir_title_hint_hotsprings', lang),
-                  DirectorySection.masters =>
-                    TranslationService.t('dir_title_hint_masters', lang),
-                },
-              ),
-              validator: (v) => (v == null || v.trim().length < 2)
-                  ? TranslationService.t('dir_title_err', lang)
-                  : null,
-            ),
-            const SizedBox(height: 12),
-            // Город / Село
-            InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () {
-                LocationSelector.showLocationPicker(
-                  context,
-                  lang: lang,
-                  selectedLocation: _city,
-                  displayCities: [
-                    if (widget.isAdminMode) 'Все',
-                    ...KazakhstanLocations.getAllLocations(),
-                  ],
-                  itemLabelBuilder: (item) => item == 'Все'
-                      ? TranslationService.t('dir_all_district', lang)
-                      : item,
-                  onLocationSelected: (c) => setState(() => _city = c),
-                );
-              },
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE4E9F2)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.location_on_rounded,
-                        color: Color(0xFF2864E8), size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        '${TranslationService.t('dir_city_field_prefix', lang)}$_city',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF172033),
-                        ),
-                      ),
-                    ),
-                    const Icon(Icons.keyboard_arrow_down_rounded),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _addressController,
-              textCapitalization: TextCapitalization.sentences,
-              inputFormatters: const [CapitalizeFirstLetterFormatter()],
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFF172033),
-              ),
-              decoration: _inputDeco(
-                TranslationService.t('dir_address_label', lang),
-                TranslationService.t('dir_address_hint', lang),
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (_section == DirectorySection.emergency)
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _isShortEmergencyNumber,
-                onChanged: (v) {
-                  setState(() {
-                    _isShortEmergencyNumber = v ?? false;
-                    _phoneController.clear();
-                    if (_isShortEmergencyNumber) _sameWhatsApp = false;
-                  });
-                },
-                title: Text(
-                  TranslationService.t('dir_short_emerg_cb', lang),
-                  style: GoogleFonts.inter(
-                      fontSize: 13.5, fontWeight: FontWeight.w600),
-                ),
-              ),
-            TextFormField(
-              controller: _phoneController,
-              keyboardType: TextInputType.phone,
-              inputFormatters: _isShortEmergencyNumber
-                  ? [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(6),
-                    ]
-                  : [
-                      _KzLeadingDigitStripper(),
-                      _phoneMask,
-                    ],
-              decoration: _isShortEmergencyNumber
-                  ? _inputDeco(
-                      TranslationService.t('dir_short_num_label', lang),
-                      TranslationService.t('dir_short_num_hint', lang),
-                    )
-                  : _kzPhoneDeco(TranslationService.t('dir_phone_call_label', lang)),
-              validator: (v) {
-                final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
-                if (_isShortEmergencyNumber) {
-                  return digits.length < 3
-                      ? TranslationService.t('dir_short_num_err', lang)
-                      : null;
-                }
-                return digits.length != 10
-                    ? TranslationService.t('dir_phone_10_err', lang)
-                    : null;
-              },
-            ),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _sameWhatsApp,
-              onChanged: (v) => setState(() => _sameWhatsApp = v ?? true),
-              title: Text(
-                TranslationService.t('dir_same_wa_cb', lang),
-                style: GoogleFonts.inter(
-                    fontSize: 13.5, fontWeight: FontWeight.w600),
-              ),
-            ),
-            if (!_sameWhatsApp) ...[
-              TextFormField(
-                controller: _whatsappController,
-                keyboardType: TextInputType.phone,
-                inputFormatters: [
-                  _KzLeadingDigitStripper(),
-                  _whatsappMask,
+                  ),
                 ],
-                decoration: _kzPhoneDeco(TranslationService.t('dir_wa_label', lang)),
+              ),
+              const SizedBox(height: 14),
+
+              // 5. Телефон *
+              _fieldLabel(TranslationService.t('dir_phone_req', lang)),
+              const SizedBox(height: 6),
+              if (_section == DirectorySection.emergency)
+                CheckboxListTile(
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
+                  contentPadding: EdgeInsets.zero,
+                  value: _isShortEmergencyNumber,
+                  onChanged: (v) {
+                    setState(() {
+                      _isShortEmergencyNumber = v ?? false;
+                      _phoneController.clear();
+                      if (_isShortEmergencyNumber) _sameWhatsApp = false;
+                    });
+                  },
+                  title: Text(
+                    TranslationService.t('dir_short_emerg_cb', lang),
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              TextFormField(
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                inputFormatters: _isShortEmergencyNumber
+                    ? [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(6),
+                      ]
+                    : [
+                        _KzLeadingDigitStripper(),
+                        _phoneMask,
+                      ],
+                style: GoogleFonts.inter(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textDark,
+                ),
+                decoration: _isShortEmergencyNumber
+                    ? _softInputDeco(
+                        hint: TranslationService.t('dir_short_num_hint', lang),
+                        prefixIcon: const Icon(
+                          Icons.call_outlined,
+                          size: 19,
+                          color: AppColors.primary,
+                        ),
+                      )
+                    : _softKzPhoneDeco(),
                 validator: (v) {
                   final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
-                  if (digits.isEmpty) return null;
+                  if (_isShortEmergencyNumber) {
+                    return digits.length < 3
+                        ? TranslationService.t('dir_short_num_err', lang)
+                        : null;
+                  }
                   return digits.length != 10
                       ? TranslationService.t('dir_phone_10_err', lang)
                       : null;
                 },
               ),
-              const SizedBox(height: 12),
+              if (!_isShortEmergencyNumber)
+                CheckboxListTile(
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
+                  contentPadding: EdgeInsets.zero,
+                  value: _sameWhatsApp,
+                  onChanged: (v) => setState(() => _sameWhatsApp = v ?? true),
+                  title: Text(
+                    TranslationService.t('dir_same_wa_cb', lang),
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.subtextLight,
+                    ),
+                  ),
+                ),
+              if (!_sameWhatsApp && !_isShortEmergencyNumber) ...[
+                const SizedBox(height: 4),
+                TextFormField(
+                  controller: _whatsappController,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    _KzLeadingDigitStripper(),
+                    _whatsappMask,
+                  ],
+                  style: GoogleFonts.inter(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textDark,
+                  ),
+                  decoration: _softKzPhoneDeco(
+                    hint: TranslationService.t('dir_wa_label', lang),
+                  ),
+                  validator: (v) {
+                    final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                    if (digits.isEmpty) return null;
+                    return digits.length != 10
+                        ? TranslationService.t('dir_phone_10_err', lang)
+                        : null;
+                  },
+                ),
+              ],
+              const SizedBox(height: 14),
+
+              // 6. Фотографии (до 3 шт.)
+              _fieldLabel(TranslationService.t('dir_photos_label', lang)),
+              const SizedBox(height: 8),
+              _buildCoverPhotosRow(lang),
+
+              // 7. Меню и блюда (для Кафе и Баз отдыха — перенесено со 2-й вкладки на 1-ю!)
+              if (_hasCatalog) ...[
+                const SizedBox(height: 16),
+                _buildMenuCardOnMainTab(lang),
+              ],
             ],
-            const SizedBox(height: 8),
-            _sectionLabel(TranslationService.t('dir_photos_label', lang)),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                ..._existingPhotoUrls.asMap().entries.map((e) {
-                  final allSources = [
-                    ..._existingPhotoUrls.map(DirectoryPhotoSource.url),
-                    ..._newPhotoFiles.map(DirectoryPhotoSource.file),
-                  ];
-                  return _photoTile(
-                    image: Image.network(e.value, fit: BoxFit.cover),
-                    isMain: e.key == 0,
-                    mainBadgeLabel: TranslationService.t('dir_main_photo', lang),
-                    makeMainTooltip:
-                        TranslationService.t('dir_make_main_photo', lang),
-                    onMakeMain: e.key == 0
-                        ? null
-                        : () => setState(() {
-                              final url = _existingPhotoUrls.removeAt(e.key);
-                              _existingPhotoUrls.insert(0, url);
-                            }),
-                    onTap: () => DirectoryPhotoViewer.openSources(
-                      context,
-                      allSources,
-                      initialIndex: e.key,
-                      title: _titleController.text.trim(),
+          ),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: ElevatedButton(
+            onPressed: () => setState(() => _activeTab = 1),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+            ),
+            child: Text(
+              TranslationService.t('dir_next_btn', lang),
+              style: GoogleFonts.inter(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCoverPhotosRow(String lang) {
+    final allSources = [
+      ..._existingPhotoUrls.map(DirectoryPhotoSource.url),
+      ..._newPhotoFiles.map(DirectoryPhotoSource.file),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double tileWidth =
+            ((constraints.maxWidth - 16) / 3).floorToDouble().clamp(0.0, 200.0);
+        const double tileHeight = 86;
+
+        final tiles = <Widget>[
+          for (int i = 0; i < _existingPhotoUrls.length; i++)
+            _photoTile(
+              width: tileWidth,
+              height: tileHeight,
+              image: Image.network(
+                _existingPhotoUrls[i],
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  color: AppColors.bgLight,
+                  child: const Icon(
+                    Icons.image_outlined,
+                    color: AppColors.subtextDark,
+                    size: 22,
+                  ),
+                ),
+              ),
+              isMain: i == 0,
+              mainBadgeLabel: TranslationService.t('dir_main_photo', lang),
+              makeMainTooltip:
+                  TranslationService.t('dir_make_main_photo', lang),
+              onMakeMain: i == 0
+                  ? null
+                  : () => setState(() {
+                        final url = _existingPhotoUrls.removeAt(i);
+                        _existingPhotoUrls.insert(0, url);
+                      }),
+              onTap: () => DirectoryPhotoViewer.openSources(
+                context,
+                allSources,
+                initialIndex: i,
+                title: _titleController.text.trim(),
+              ),
+              onRemove: () =>
+                  setState(() => _existingPhotoUrls.removeAt(i)),
+            ),
+          for (int i = 0; i < _newPhotoFiles.length; i++)
+            _photoTile(
+              width: tileWidth,
+              height: tileHeight,
+              image: Image.file(_newPhotoFiles[i], fit: BoxFit.cover),
+              isMain: _existingPhotoUrls.isEmpty && i == 0,
+              mainBadgeLabel: TranslationService.t('dir_main_photo', lang),
+              makeMainTooltip:
+                  TranslationService.t('dir_make_main_photo', lang),
+              onMakeMain: (_existingPhotoUrls.isEmpty && i == 0)
+                  ? null
+                  : () => setState(() {
+                        final file = _newPhotoFiles.removeAt(i);
+                        _newPhotoFiles.insert(0, file);
+                      }),
+              onTap: () => DirectoryPhotoViewer.openSources(
+                context,
+                allSources,
+                initialIndex: _existingPhotoUrls.length + i,
+                title: _titleController.text.trim(),
+              ),
+              onRemove: () => setState(() => _newPhotoFiles.removeAt(i)),
+            ),
+          if (allSources.length < _maxPhotos)
+            GestureDetector(
+              onTap: () => _pickCoverPhotos(lang),
+              child: Container(
+                width: tileWidth,
+                height: tileHeight,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.bgLight,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFC7D9FA)),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.photo_camera_rounded,
+                      color: AppColors.primary,
+                      size: 24,
                     ),
-                    onRemove: () =>
-                        setState(() => _existingPhotoUrls.removeAt(e.key)),
-                  );
-                }),
-                ..._newPhotoFiles.asMap().entries.map((e) {
-                  final allSources = [
-                    ..._existingPhotoUrls.map(DirectoryPhotoSource.url),
-                    ..._newPhotoFiles.map(DirectoryPhotoSource.file),
-                  ];
-                  final isFirstOverall =
-                      _existingPhotoUrls.isEmpty && e.key == 0;
-                  return _photoTile(
-                    image: Image.file(e.value, fit: BoxFit.cover),
-                    isMain: isFirstOverall,
-                    mainBadgeLabel: TranslationService.t('dir_main_photo', lang),
-                    makeMainTooltip:
-                        TranslationService.t('dir_make_main_photo', lang),
-                    onMakeMain: isFirstOverall
-                        ? null
-                        : () => setState(() {
-                              final file = _newPhotoFiles.removeAt(e.key);
-                              if (_existingPhotoUrls.isEmpty) {
-                                _newPhotoFiles.insert(0, file);
-                              } else {
-                                // Если уже есть загруженные URL, переносим локальный
-                                // файл в начало списка новых фото (он станет главным
-                                // при сохранении, если удалить/сдвинуть старые URL).
-                                _newPhotoFiles.insert(0, file);
-                              }
-                            }),
-                    onTap: () => DirectoryPhotoViewer.openSources(
-                      context,
-                      allSources,
-                      initialIndex: _existingPhotoUrls.length + e.key,
-                      title: _titleController.text.trim(),
-                    ),
-                    onRemove: () =>
-                        setState(() => _newPhotoFiles.removeAt(e.key)),
-                  );
-                }),
-                if (_existingPhotoUrls.length + _newPhotoFiles.length < _maxPhotos)
-                  GestureDetector(
-                    onTap: () => _pickCoverPhotos(lang),
-                    child: Container(
-                      width: 82,
-                      height: 82,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                    const SizedBox(height: 5),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        TranslationService.t('dir_add_photo_btn', lang),
+                        maxLines: 1,
+                        style: GoogleFonts.inter(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary,
+                        ),
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ];
+
+        return Row(
+          children: [
+            for (int i = 0; i < tiles.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              tiles[i],
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildMenuCardOnMainTab(String lang) {
+    final bool isHotSprings = _section == DirectorySection.hotSprings;
+    final String baseTitle = TranslationService.t(
+      isHotSprings ? 'dir_price_list' : 'dir_menu_card_title',
+      lang,
+    );
+    final String titleText = _menuDrafts.isNotEmpty
+        ? '$baseTitle (${_menuDrafts.length})'
+        : baseTitle;
+    final String subtitle = TranslationService.t(
+      isHotSprings ? 'dir_price_card_sub' : 'dir_menu_card_sub',
+      lang,
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFD),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: isHotSprings
+                      ? const Color(0xFFEBFAFB)
+                      : const Color(0xFFFFF5EB),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  isHotSprings
+                      ? Icons.hot_tub_rounded
+                      : Icons.restaurant_rounded,
+                  color: isHotSprings
+                      ? AppColors.catHotSprings
+                      : AppColors.catCafe,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      titleText,
+                      style: GoogleFonts.inter(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textDark,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        color: AppColors.subtextLight,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: TextButton.icon(
+              onPressed: () => _openMenuDishEditor(lang),
+              icon: const Icon(Icons.add_rounded, size: 20),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  TranslationService.t(
+                    isHotSprings ? 'dir_add_price_btn' : 'dir_add_dish_btn',
+                    lang,
+                  ),
+                  maxLines: 1,
+                  style: GoogleFonts.inter(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              style: TextButton.styleFrom(
+                backgroundColor: AppColors.primaryLight,
+                foregroundColor: AppColors.primary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+          ),
+          if (_menuDrafts.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            ..._menuDrafts.asMap().entries.map((e) {
+              final d = e.value;
+              final allDishSources = [
+                ...d.item.allPhotos.map(DirectoryPhotoSource.url),
+                ...d.localPhotos.map(DirectoryPhotoSource.file),
+              ];
+              final hasDishPhoto = allDishSources.isNotEmpty;
+              final firstSource = hasDishPhoto ? allDishSources.first : null;
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.borderLight),
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => _openMenuDishEditor(lang, editIndex: e.key),
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Row(
                         children: [
-                          const Icon(Icons.add_a_photo_outlined,
-                              color: Color(0xFF2864E8)),
-                          const SizedBox(height: 4),
-                          Text(
-                            TranslationService.t('dir_photo_btn', lang),
-                            style: GoogleFonts.inter(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF667085),
+                          if (hasDishPhoto && firstSource != null)
+                            GestureDetector(
+                              onTap: () => DirectoryPhotoViewer.openSources(
+                                context,
+                                allDishSources,
+                                title: d.item.name,
+                                subtitle: DirectoryActionHelpers.formatTenge(
+                                  d.item.price,
+                                ),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: SizedBox(
+                                  width: 48,
+                                  height: 48,
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      firstSource.file != null
+                                          ? Image.file(
+                                              firstSource.file!,
+                                              fit: BoxFit.cover,
+                                            )
+                                          : Image.network(
+                                              firstSource.url!,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) =>
+                                                  _dishDraftPlaceholder(),
+                                            ),
+                                      if (allDishSources.length > 1)
+                                        Positioned(
+                                          right: 2,
+                                          bottom: 2,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 4,
+                                              vertical: 1,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.black
+                                                  .withValues(alpha: 0.68),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            child: Text(
+                                              '${allDishSources.length}',
+                                              style: GoogleFonts.inter(
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            _dishDraftPlaceholder(),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${d.item.name} • ${DirectoryActionHelpers.formatTenge(d.item.price)}',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textDark,
+                                  ),
+                                ),
+                                Text(
+                                  '${TranslationService.translateDirectorySubCategory(d.item.category, lang)}${d.item.description.isNotEmpty ? ' • ${d.item.description}' : ''}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    color: AppColors.subtextLight,
+                                  ),
+                                ),
+                              ],
                             ),
+                          ),
+                          IconButton(
+                            tooltip: TranslationService.t(
+                              'dir_dish_edit_btn',
+                              lang,
+                            ),
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints(
+                              minWidth: 34,
+                              minHeight: 34,
+                            ),
+                            padding: EdgeInsets.zero,
+                            icon: const Icon(
+                              Icons.edit_outlined,
+                              color: AppColors.primary,
+                              size: 20,
+                            ),
+                            onPressed: () =>
+                                _openMenuDishEditor(lang, editIndex: e.key),
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints(
+                              minWidth: 34,
+                              minHeight: 34,
+                            ),
+                            padding: EdgeInsets.zero,
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: Colors.redAccent,
+                              size: 20,
+                            ),
+                            onPressed: () =>
+                                setState(() => _menuDrafts.removeAt(e.key)),
                           ),
                         ],
                       ),
                     ),
                   ),
-              ],
+                ),
+              );
+            }),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAdditionalTab(String lang) {
+    return ListView(
+      key: const ValueKey('dir_submit_tab_1'),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+      children: [
+        if (!_isShortEmergencyNumber) ...[
+          _buildCollapsiblePaymentCard(lang),
+          const SizedBox(height: 12),
+        ],
+        _buildCollapsibleScheduleCard(lang),
+        if (_supportsDelivery) ...[
+          const SizedBox(height: 12),
+          _buildDeliveryCard(lang),
+        ],
+        if (_section == DirectorySection.hotSprings) ...[
+          const SizedBox(height: 12),
+          _buildHotSpringsTagsCard(lang),
+        ],
+        const SizedBox(height: 12),
+        _buildDescriptionCard(lang),
+        const SizedBox(height: 12),
+        _buildCollapsibleSocialAndMapCard(lang),
+        const SizedBox(height: 18),
+        SizedBox(
+          width: double.infinity,
+          height: 48,
+          child: OutlinedButton.icon(
+            onPressed: _submitting ? null : () => _openPreview(lang),
+            icon: const Icon(Icons.visibility_outlined, size: 19),
+            label: Text(
+              TranslationService.t('dir_preview_btn', lang),
+              style: GoogleFonts.inter(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-            if (_section == DirectorySection.cafe ||
-                _section == DirectorySection.hotSprings) ...[
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: _sectionLabel(
-                      '${TranslationService.t(_section == DirectorySection.hotSprings ? 'dir_price_header' : 'dir_menu_header', lang)} (${_menuDrafts.length})',
+            style: OutlinedButton.styleFrom(
+              backgroundColor: AppColors.primaryLight,
+              foregroundColor: AppColors.primary,
+              side: const BorderSide(color: AppColors.primaryBorder),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: ElevatedButton(
+            onPressed: _submitting ? null : () => _submit(lang),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+            ),
+            child: _submitting
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: Colors.white,
+                    ),
+                  )
+                : Text(
+                    _submitButtonLabel(lang),
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  TextButton.icon(
-                    onPressed: () => _openMenuDishEditor(lang),
-                    icon: const Icon(Icons.add_rounded),
-                    label: Text(
-                      TranslationService.t(
-                        _section == DirectorySection.hotSprings
-                            ? 'dir_add_price_btn'
-                            : 'dir_add_dish_btn',
-                        lang,
-                      ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCollapsiblePaymentCard(String lang) {
+    const allOptions = DirectoryItemModel.standardPaymentMethods;
+    final hasSelection = _paymentMethods.isNotEmpty;
+    final selectedSummary = _paymentMethods
+        .map((m) => _paymentDisplayLabel(m, lang))
+        .join(', ');
+
+    final String subtitle = _expandPayment
+        ? TranslationService.t('dir_payment_card_sub_open', lang)
+        : (hasSelection
+            ? selectedSummary
+            : TranslationService.t('dir_payment_card_sub_closed', lang));
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: _expandPayment
+              ? AppColors.primaryBorder
+              : const Color(0xFFE8EEF7),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => setState(() => _expandPayment = !_expandPayment),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primaryLight,
+                      shape: BoxShape.circle,
                     ),
+                    child: const Icon(
+                      Icons.credit_card_rounded,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          TranslationService.t('dir_payment_label', lang),
+                          style: GoogleFonts.inter(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textDark,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontSize: 12.5,
+                            fontWeight: (!_expandPayment && hasSelection)
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: (!_expandPayment && hasSelection)
+                                ? AppColors.success
+                                : AppColors.subtextLight,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    _expandPayment
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.chevron_right_rounded,
+                    color: AppColors.subtextLight,
                   ),
                 ],
               ),
-              if (_menuDrafts.isEmpty)
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE4E9F2)),
-                  ),
-                  child: Text(
-                    TranslationService.t(
-                      _section == DirectorySection.hotSprings
-                          ? 'dir_price_empty_hint'
-                          : 'dir_menu_empty_hint',
-                      lang,
+            ),
+          ),
+          if (_expandPayment)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: allOptions.map((method) {
+                  final selected = _paymentMethods.contains(method);
+                  return GestureDetector(
+                    onTap: () => _togglePaymentMethod(method),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      height: 40,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: selected ? AppColors.primary : AppColors.bgLight,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: selected
+                              ? AppColors.primary
+                              : const Color(0xFFE4E9F2),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _paymentDisplayLabel(method, lang),
+                            style: GoogleFonts.inter(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color:
+                                  selected ? Colors.white : AppColors.textDark,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    style: GoogleFonts.inter(
-                        fontSize: 12.5, color: const Color(0xFF667085)),
+                  );
+                }).toList(),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCollapsibleScheduleCard(String lang) {
+    final dayLabels =
+        TranslationService.t('dir_sched_days_short', lang).split(',');
+    final hasValue = _is24Hours || _hoursController.text.trim().isNotEmpty;
+    final String subtitle = _expandSchedule
+        ? TranslationService.t('dir_schedule_card_sub_open', lang)
+        : (_is24Hours
+            ? TranslationService.t('dir_open_247', lang)
+            : (_hoursController.text.trim().isNotEmpty
+                ? _hoursController.text.trim()
+                : TranslationService.t('dir_schedule_card_sub_closed', lang)));
+
+    Widget timePickerCard(String label, TimeOfDay? value, VoidCallback onTap) {
+      return Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: GoogleFonts.inter(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.subtextLight,
+              ),
+            ),
+            const SizedBox(height: 6),
+            InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: onTap,
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.bgLight,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: value != null
+                        ? const Color(0xFF93C5FD)
+                        : const Color(0xFFE4E9F2),
                   ),
-                )
-              else
-                ..._menuDrafts.asMap().entries.map((e) {
-                  final d = e.value;
-                  final hasDishPhoto =
-                      d.localPhoto != null || d.item.photoUrl.isNotEmpty;
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.schedule_rounded,
+                      size: 17,
+                      color: value != null
+                          ? AppColors.primary
+                          : AppColors.subtextLight,
                     ),
-                    child: Material(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(14),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () =>
-                            _openMenuDishEditor(lang, editIndex: e.key),
-                        child: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: Row(
-                            children: [
-                              if (hasDishPhoto)
-                                GestureDetector(
-                                  onTap: () => DirectoryPhotoViewer.openSources(
-                                    context,
-                                    [
-                                      d.localPhoto != null
-                                          ? DirectoryPhotoSource.file(
-                                              d.localPhoto,
-                                            )
-                                          : DirectoryPhotoSource.url(
-                                              d.item.photoUrl,
-                                            ),
-                                    ],
-                                    title: d.item.name,
-                                    subtitle: DirectoryActionHelpers.formatTenge(
-                                      d.item.price,
-                                    ),
-                                  ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: SizedBox(
-                                      width: 48,
-                                      height: 48,
-                                      child: d.localPhoto != null
-                                          ? Image.file(
-                                              d.localPhoto!,
-                                              fit: BoxFit.cover,
-                                            )
-                                          : Image.network(
-                                              d.item.photoUrl,
-                                              fit: BoxFit.cover,
-                                              errorBuilder: (_, __, ___) =>
-                                                  _dishDraftPlaceholder(),
-                                            ),
-                                    ),
-                                  ),
-                                )
-                              else
-                                _dishDraftPlaceholder(),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      '${d.item.name} • ${DirectoryActionHelpers.formatTenge(d.item.price)}',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    Text(
-                                      '${TranslationService.translateDirectorySubCategory(d.item.category, lang)}${d.item.description.isNotEmpty ? ' • ${d.item.description}' : ''}',
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.inter(
-                                        fontSize: 12,
-                                        color: const Color(0xFF667085),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: TranslationService.t(
-                                  'dir_dish_edit_btn',
-                                  lang,
-                                ),
-                                visualDensity: VisualDensity.compact,
-                                icon: const Icon(
-                                  Icons.edit_outlined,
-                                  color: Color(0xFF2864E8),
-                                  size: 20,
-                                ),
-                                onPressed: () =>
-                                    _openMenuDishEditor(lang, editIndex: e.key),
-                              ),
-                              IconButton(
-                                visualDensity: VisualDensity.compact,
-                                icon: const Icon(
-                                  Icons.delete_outline_rounded,
-                                  color: Colors.redAccent,
-                                  size: 20,
-                                ),
-                                onPressed: () =>
-                                    setState(() => _menuDrafts.removeAt(e.key)),
-                              ),
-                            ],
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          value != null
+                              ? DirectoryScheduleHelpers.formatTimeOfDay(value)
+                              : '--:--',
+                          maxLines: 1,
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: value != null
+                                ? AppColors.textDark
+                                : AppColors.subtextDark,
                           ),
                         ),
                       ),
                     ),
-                  );
-                }),
-            ],
-            if (!_isShortEmergencyNumber) ...[
-              const SizedBox(height: 18),
-              _buildPaymentMethodsSection(lang),
-            ],
-            const SizedBox(height: 18),
-            _buildOptionalCard(lang),
-            const SizedBox(height: 20),
-            SizedBox(
-              height: 48,
-              child: OutlinedButton.icon(
-                onPressed: _submitting ? null : () => _openPreview(lang),
-                icon: const Icon(Icons.visibility_outlined, size: 19),
-                label: Text(
-                  TranslationService.t('dir_preview_btn', lang),
-                  style: GoogleFonts.inter(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  ],
                 ),
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: const Color(0xFFEEF3FD),
-                  foregroundColor: const Color(0xFF2864E8),
-                  side: const BorderSide(color: Color(0xFFD4E1FA)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 52,
-              child: ElevatedButton(
-                onPressed: _submitting ? null : () => _submit(lang),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2864E8),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                child: _submitting
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(
-                        _submitButtonLabel(lang),
-                        style: GoogleFonts.inter(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
               ),
             ),
           ],
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: _expandSchedule
+              ? AppColors.primaryBorder
+              : const Color(0xFFE8EEF7),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => setState(() => _expandSchedule = !_expandSchedule),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primaryLight,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.schedule_rounded,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          TranslationService.t(
+                            'dir_schedule_card_title',
+                            lang,
+                          ),
+                          style: GoogleFonts.inter(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textDark,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontSize: 12.5,
+                            fontWeight: (!_expandSchedule && hasValue)
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: (!_expandSchedule && hasValue)
+                                ? AppColors.success
+                                : AppColors.subtextLight,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_expandSchedule) ...[
+                    GestureDetector(
+                      onTap: () => setState(() => _is24Hours = !_is24Hours),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _is24Hours
+                              ? AppColors.success
+                              : const Color(0xFFE6F9F0),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          '24/7',
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color:
+                                _is24Hours ? Colors.white : AppColors.success,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Icon(
+                      Icons.keyboard_arrow_up_rounded,
+                      color: AppColors.subtextLight,
+                    ),
+                  ] else
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.subtextLight,
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (_expandSchedule && !_is24Hours)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: List.generate(7, (idx) {
+                      final dayNum = idx + 1;
+                      final selected = _workDays.contains(dayNum);
+                      final label = idx < dayLabels.length
+                          ? dayLabels[idx]
+                          : DirectoryScheduleHelpers.shortWeekdaysRu[idx];
+                      return Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(right: idx < 6 ? 5 : 0),
+                          child: GestureDetector(
+                            onTap: () => setState(() {
+                              if (selected && _workDays.length > 1) {
+                                _workDays.remove(dayNum);
+                              } else {
+                                _workDays.add(dayNum);
+                              }
+                              _syncScheduleText();
+                            }),
+                            child: Container(
+                              height: 36,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? AppColors.primary
+                                    : AppColors.bgLight,
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  label,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: selected
+                                        ? Colors.white
+                                        : AppColors.subtextLight,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      timePickerCard(
+                        TranslationService.t('dir_sched_open_label', lang),
+                        _openTime,
+                        () => _pickScheduleTime(isOpen: true),
+                      ),
+                      const SizedBox(width: 10),
+                      timePickerCard(
+                        TranslationService.t('dir_sched_close_label', lang),
+                        _closeTime,
+                        () => _pickScheduleTime(isOpen: false),
+                      ),
+                    ],
+                  ),
+                  if (_openTime != null || _closeTime != null) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _hoursController.text,
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.success,
+                            ),
+                          ),
+                        ),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => setState(() {
+                            _openTime = null;
+                            _closeTime = null;
+                            _hoursController.clear();
+                          }),
+                          child: const Padding(
+                            padding: EdgeInsets.all(4),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: AppColors.subtextLight,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDeliveryCard(String lang) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE8EEF7)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  color: AppColors.successLight,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.delivery_dining_rounded,
+                  color: AppColors.success,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  TranslationService.t('dir_delivery_label', lang),
+                  style: GoogleFonts.inter(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textDark,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: const [
+              ('free', 'dir_delivery_free', Icons.card_giftcard_rounded),
+              ('courier', 'dir_delivery_courier', Icons.two_wheeler_rounded),
+            ].map((opt) {
+              final code = opt.$1;
+              final labelKey = opt.$2;
+              final icon = opt.$3;
+              final selected = _deliveryType == code;
+              return ChoiceChip(
+                avatar: Icon(
+                  icon,
+                  size: 16,
+                  color: selected ? Colors.white : AppColors.subtextLight,
+                ),
+                label: Text(TranslationService.t(labelKey, lang)),
+                selected: selected,
+                selectedColor: AppColors.success,
+                backgroundColor: AppColors.bgLight,
+                labelStyle: GoogleFonts.inter(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? Colors.white : AppColors.textDark,
+                ),
+                side: BorderSide(
+                  color: selected ? AppColors.success : AppColors.borderLight,
+                ),
+                onSelected: (isSelected) => setState(
+                  () => _deliveryType = isSelected ? code : 'none',
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHotSpringsTagsCard(String lang) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE8EEF7)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _fieldLabel(_featuresLabel(lang)),
+          if (_section.presetTags.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: _section.presetTags.map((preset) {
+                final selected = _hasTagSelected(preset, lang);
+                return FilterChip(
+                  selected: selected,
+                  visualDensity: const VisualDensity(
+                    horizontal: -2,
+                    vertical: -3,
+                  ),
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  label: Text(
+                    TranslationService.translateDirectorySubCategory(
+                      preset,
+                      lang,
+                    ),
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? Colors.white : AppColors.textDark,
+                    ),
+                  ),
+                  selectedColor: AppColors.primary,
+                  checkmarkColor: Colors.white,
+                  backgroundColor: AppColors.bgLight,
+                  side: BorderSide(
+                    color: selected
+                        ? AppColors.primary
+                        : const Color(0xFFCBD5E1),
+                  ),
+                  onSelected: (_) => _togglePresetTag(preset, lang),
+                );
+              }).toList(),
+            ),
+          ],
+          const SizedBox(height: 10),
+          TextFormField(
+            controller: _tagsController,
+            onChanged: (_) => setState(() {}),
+            textCapitalization: TextCapitalization.sentences,
+            inputFormatters: const [CapitalizeFirstLetterFormatter()],
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textDark,
+            ),
+            decoration: _softInputDeco(hint: _featuresHint(lang)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDescriptionCard(String lang) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE8EEF7)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  color: AppColors.primaryLight,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.description_outlined,
+                  color: AppColors.primary,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      TranslationService.t('dir_desc_label', lang),
+                      style: GoogleFonts.inter(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textDark,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      TranslationService.t('dir_desc_card_sub', lang),
+                      style: GoogleFonts.inter(
+                        fontSize: 12.5,
+                        color: AppColors.subtextLight,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _descController,
+            minLines: 3,
+            maxLines: 6,
+            maxLength: 2000,
+            textInputAction: TextInputAction.newline,
+            onChanged: (_) => setState(() {}),
+            textCapitalization: TextCapitalization.sentences,
+            inputFormatters: const [CapitalizeFirstLetterFormatter()],
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textDark,
+            ),
+            decoration: _softInputDeco(hint: _descHintForSection(lang)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCollapsibleSocialAndMapCard(String lang) {
+    final filledParts = <String>[
+      if (_instagramController.text.trim().isNotEmpty) 'Instagram',
+      if (_tiktokController.text.trim().isNotEmpty) 'TikTok',
+      if (_twoGisController.text.trim().isNotEmpty) '2GIS',
+    ];
+    final hasAny = filledParts.isNotEmpty;
+    final String subtitle = (!_expandSocialAndMap && hasAny)
+        ? filledParts.join(', ')
+        : TranslationService.t('dir_social_map_sub', lang);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: _expandSocialAndMap
+              ? AppColors.primaryBorder
+              : const Color(0xFFE8EEF7),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () =>
+                setState(() => _expandSocialAndMap = !_expandSocialAndMap),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primaryLight,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.public_rounded,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          TranslationService.t('dir_social_map_title', lang),
+                          style: GoogleFonts.inter(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textDark,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontSize: 12.5,
+                            fontWeight: (!_expandSocialAndMap && hasAny)
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: (!_expandSocialAndMap && hasAny)
+                                ? AppColors.success
+                                : AppColors.subtextLight,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    _expandSocialAndMap
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.chevron_right_rounded,
+                    color: AppColors.subtextLight,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_expandSocialAndMap)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (!_isShortEmergencyNumber) ...[
+                    TextFormField(
+                      controller: _instagramController,
+                      keyboardType: TextInputType.url,
+                      onChanged: (_) => setState(() {}),
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textDark,
+                      ),
+                      decoration: _softInputDeco(
+                        hint: TranslationService.t('dir_instagram_hint', lang),
+                        label: 'Instagram',
+                        prefixIcon: const Icon(
+                          Icons.camera_alt_outlined,
+                          size: 19,
+                          color: Color(0xFFE1306C),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextFormField(
+                      controller: _tiktokController,
+                      keyboardType: TextInputType.url,
+                      onChanged: (_) => setState(() {}),
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textDark,
+                      ),
+                      decoration: _softInputDeco(
+                        hint: TranslationService.t('dir_tiktok_hint', lang),
+                        label: 'TikTok',
+                        prefixIcon: const Icon(
+                          Icons.music_note_rounded,
+                          size: 19,
+                          color: AppColors.textDark,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  TextFormField(
+                    controller: _twoGisController,
+                    keyboardType: TextInputType.url,
+                    onChanged: (_) => setState(() {}),
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textDark,
+                    ),
+                    decoration: _softInputDeco(
+                      hint: 'https://go.2gis.com/...',
+                      label: TranslationService.t('dir_2gis_label', lang),
+                      prefixIcon: const Icon(
+                        Icons.location_on_rounded,
+                        size: 19,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                  if (!_isShortEmergencyNumber) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                TranslationService.t(
+                                  'dir_allow_chat_switch',
+                                  lang,
+                                ),
+                                style: GoogleFonts.inter(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textDark,
+                                ),
+                              ),
+                              Text(
+                                TranslationService.t(
+                                  'dir_allow_chat_sub',
+                                  lang,
+                                ),
+                                style: GoogleFonts.inter(
+                                  fontSize: 11.5,
+                                  color: AppColors.subtextLight,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Switch.adaptive(
+                          value: _allowChat,
+                          activeTrackColor: AppColors.primary,
+                          onChanged: (v) => setState(() => _allowChat = v),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _selectorTile({
+    required Widget leading,
+    required String text,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: AppColors.bgLight,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          height: 50,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE8EEF7)),
+          ),
+          child: Row(
+            children: [
+              leading,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textDark,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: AppColors.subtextLight,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1424,8 +2860,6 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
             .take(8)
             .toList()
         : const <String>[];
-    final hasCatalog = _section == DirectorySection.cafe ||
-        _section == DirectorySection.hotSprings;
     final now = DateTime.now();
 
     final draftItem = DirectoryItemModel(
@@ -1451,7 +2885,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       paymentMethods:
           _isShortEmergencyNumber ? const [] : List<String>.from(_paymentMethods),
       menuItems:
-          hasCatalog ? _menuDrafts.map((d) => d.item).toList() : const [],
+          _hasCatalog ? _menuDrafts.map((d) => d.item).toList() : const [],
       status: widget.isAdminMode ? 'approved' : 'pending',
       authorId: widget.existingItem?.authorId ?? '',
       isVerified: widget.isAdminMode,
@@ -1463,11 +2897,11 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       ..._existingPhotoUrls.map(DirectoryPhotoSource.url),
       ..._newPhotoFiles.map(DirectoryPhotoSource.file),
     ];
-    final menuEntries = hasCatalog
+    final menuEntries = _hasCatalog
         ? _menuDrafts
-            .map((d) => (item: d.item, localPhoto: d.localPhoto))
+            .map((d) => (item: d.item, localPhotos: d.localPhotos))
             .toList()
-        : const <({DirectoryMenuItem item, File? localPhoto})>[];
+        : const <({DirectoryMenuItem item, List<File> localPhotos})>[];
 
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -1482,686 +2916,80 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
     );
   }
 
-  Widget _buildPaymentMethodsSection(String lang) {
-    const allOptions = DirectoryItemModel.standardPaymentMethods;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE4E9F2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.payments_outlined,
-                size: 16,
-                color: Color(0xFF16A879),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  TranslationService.t('dir_payment_label', lang),
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF172033),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              ...allOptions.map((method) {
-                final selected = _paymentMethods.contains(method);
-                return FilterChip(
-                  selected: selected,
-                  visualDensity: const VisualDensity(
-                    horizontal: -2,
-                    vertical: -3,
-                  ),
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  label: Text(
-                    TranslationService.translateDirectorySubCategory(
-                      method,
-                      lang,
-                    ),
-                    style: GoogleFonts.inter(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color:
-                          selected ? Colors.white : const Color(0xFF172033),
-                    ),
-                  ),
-                  selectedColor: const Color(0xFF16A879),
-                  checkmarkColor: Colors.white,
-                  backgroundColor: Colors.white,
-                  side: BorderSide(
-                    color: selected
-                        ? const Color(0xFF16A879)
-                        : const Color(0xFFCBD5E1),
-                  ),
-                  onSelected: (_) => _togglePaymentMethod(method),
-                );
-              }),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildOptionalCard(String lang) {
-    final filledCount = _optionalFilledCount;
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: _showOptional
-              ? const Color(0xFFBFDBFE)
-              : const Color(0xFFE4E9F2),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => setState(() => _showOptional = !_showOptional),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEEF3FD),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.tune_rounded,
-                      size: 18,
-                      color: Color(0xFF2864E8),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          TranslationService.t(
-                              'dir_optional_section_title', lang),
-                          style: GoogleFonts.inter(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF172033),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          filledCount > 0
-                              ? '${TranslationService.t('dir_optional_filled_prefix', lang)}$filledCount'
-                              : TranslationService.t(
-                                  _section == DirectorySection.hotSprings
-                                      ? 'dir_optional_sub_hotsprings'
-                                      : 'dir_optional_sub_general',
-                                  lang,
-                                ),
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            fontWeight: filledCount > 0
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: filledCount > 0
-                                ? const Color(0xFF16A879)
-                                : const Color(0xFF667085),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    _showOptional
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    color: const Color(0xFF667085),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (_showOptional)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                  const SizedBox(height: 9),
-                  _buildScheduleBlock(lang),
-                  if (_section == DirectorySection.hotSprings) ...[
-                    const SizedBox(height: 10),
-                    _sectionLabel(_featuresLabel(lang)),
-                    if (_section.presetTags.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: _section.presetTags.map((preset) {
-                          final selected = _hasTagSelected(preset, lang);
-                          return FilterChip(
-                            selected: selected,
-                            visualDensity: const VisualDensity(
-                              horizontal: -2,
-                              vertical: -3,
-                            ),
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            labelPadding:
-                                const EdgeInsets.symmetric(horizontal: 4),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            label: Text(
-                              TranslationService.translateDirectorySubCategory(
-                                  preset, lang),
-                              style: GoogleFonts.inter(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: selected
-                                    ? Colors.white
-                                    : const Color(0xFF172033),
-                              ),
-                            ),
-                            selectedColor: const Color(0xFF2864E8),
-                            checkmarkColor: Colors.white,
-                            backgroundColor: Colors.white,
-                            side: BorderSide(
-                              color: selected
-                                  ? const Color(0xFF2864E8)
-                                  : const Color(0xFFCBD5E1),
-                            ),
-                            onSelected: (_) => _togglePresetTag(preset, lang),
-                          );
-                        }).toList(),
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    TextFormField(
-                      controller: _tagsController,
-                      onChanged: (_) => setState(() {}),
-                      textCapitalization: TextCapitalization.sentences,
-                      inputFormatters: const [CapitalizeFirstLetterFormatter()],
-                      style: GoogleFonts.inter(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xFF172033),
-                      ),
-                      decoration: _inputDeco(
-                        TranslationService.t('dir_tags_label', lang),
-                        _featuresHint(lang),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 9),
-                  TextFormField(
-                    controller: _descController,
-                    minLines: 3,
-                    maxLines: 6,
-                    maxLength: 2000,
-                    textInputAction: TextInputAction.newline,
-                    onChanged: (_) => setState(() {}),
-                    textCapitalization: TextCapitalization.sentences,
-                    inputFormatters: const [CapitalizeFirstLetterFormatter()],
-                    style: GoogleFonts.inter(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w500,
-                      color: const Color(0xFF172033),
-                    ),
-                    decoration: _inputDeco(
-                      TranslationService.t('dir_desc_label', lang),
-                      _descHintForSection(lang),
-                    ),
-                  ),
-                  const SizedBox(height: 9),
-                  TextFormField(
-                    controller: _twoGisController,
-                    keyboardType: TextInputType.url,
-                    onChanged: (_) => setState(() {}),
-                    decoration: _inputDeco(
-                      TranslationService.t('dir_2gis_label', lang),
-                      'https://go.2gis.com/...',
-                    ),
-                  ),
-                  if (!_isShortEmergencyNumber) ...[
-                    const SizedBox(height: 9),
-                    TextFormField(
-                      controller: _instagramController,
-                      keyboardType: TextInputType.url,
-                      onChanged: (_) => setState(() {}),
-                      decoration: _inputDeco(
-                        TranslationService.t('dir_instagram_label', lang),
-                        TranslationService.t('dir_instagram_hint', lang),
-                      ),
-                    ),
-                    const SizedBox(height: 9),
-                    TextFormField(
-                      controller: _tiktokController,
-                      keyboardType: TextInputType.url,
-                      onChanged: (_) => setState(() {}),
-                      decoration: _inputDeco(
-                        TranslationService.t('dir_tiktok_label', lang),
-                        TranslationService.t('dir_tiktok_hint', lang),
-                      ),
-                    ),
-                  ],
-                  if (!_isShortEmergencyNumber) ...[
-                    const SizedBox(height: 9),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                TranslationService.t(
-                                    'dir_allow_chat_switch', lang),
-                                style: GoogleFonts.inter(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF172033),
-                                ),
-                              ),
-                              Text(
-                                TranslationService.t(
-                                    'dir_allow_chat_sub', lang),
-                                style: GoogleFonts.inter(
-                                  fontSize: 11,
-                                  color: const Color(0xFF667085),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Switch.adaptive(
-                          value: _allowChat,
-                          activeTrackColor: const Color(0xFF2864E8),
-                          onChanged: (v) => setState(() => _allowChat = v),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildScheduleBlock(String lang) {
-    final dayLabels =
-        TranslationService.t('dir_sched_days_short', lang).split(',');
-    final bool isDaily = _workDays.length == 7;
-    final bool isWeekdays =
-        _workDays.length == 5 && [1, 2, 3, 4, 5].every(_workDays.contains);
-    final bool isMonSat =
-        _workDays.length == 6 && [1, 2, 3, 4, 5, 6].every(_workDays.contains);
-
-    Widget presetPill(String label, bool active, VoidCallback onTap) =>
-        GestureDetector(
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: active ? const Color(0xFF2864E8) : Colors.white,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: active
-                    ? const Color(0xFF2864E8)
-                    : const Color(0xFFCBD5E1),
-              ),
-            ),
-            child: Text(
-              label,
-              style: GoogleFonts.inter(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: active ? Colors.white : const Color(0xFF172033),
-              ),
-            ),
-          ),
-        );
-
-    Widget timePill(String prefix, TimeOfDay? value, VoidCallback onTap) =>
-        Expanded(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: onTap,
-            child: Container(
-              height: 36,
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: value != null
-                      ? const Color(0xFF93C5FD)
-                      : const Color(0xFFE4E9F2),
-                ),
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      prefix,
-                      style: GoogleFonts.inter(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF667085),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      value != null
-                          ? DirectoryScheduleHelpers.formatTimeOfDay(value)
-                          : '--:--',
-                      style: GoogleFonts.inter(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: value != null
-                            ? const Color(0xFF172033)
-                            : const Color(0xFF94A3B8),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF4F7FC),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE4E9F2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.schedule_rounded,
-                size: 16,
-                color: Color(0xFF2864E8),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  TranslationService.t('dir_hours_label', lang),
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF172033),
-                  ),
-                ),
-              ),
-              GestureDetector(
-                onTap: () => setState(() {
-                  _is24Hours = !_is24Hours;
-                }),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: _is24Hours ? const Color(0xFF16A879) : Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: _is24Hours
-                          ? const Color(0xFF16A879)
-                          : const Color(0xFFCBD5E1),
-                    ),
-                  ),
-                  child: Text(
-                    '24/7',
-                    style: GoogleFonts.inter(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color:
-                          _is24Hours ? Colors.white : const Color(0xFF172033),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (!_is24Hours) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                presetPill(
-                  TranslationService.t('dir_sched_daily', lang),
-                  isDaily,
-                  () => setState(() {
-                    _workDays
-                      ..clear()
-                      ..addAll([1, 2, 3, 4, 5, 6, 7]);
-                    _syncScheduleText();
-                  }),
-                ),
-                presetPill(
-                  TranslationService.t('dir_sched_weekdays', lang),
-                  isWeekdays,
-                  () => setState(() {
-                    _workDays
-                      ..clear()
-                      ..addAll([1, 2, 3, 4, 5]);
-                    _syncScheduleText();
-                  }),
-                ),
-                presetPill(
-                  TranslationService.t('dir_sched_mon_sat', lang),
-                  isMonSat,
-                  () => setState(() {
-                    _workDays
-                      ..clear()
-                      ..addAll([1, 2, 3, 4, 5, 6]);
-                    _syncScheduleText();
-                  }),
-                ),
-              ],
-            ),
-            const SizedBox(height: 7),
-            Row(
-              children: List.generate(7, (idx) {
-                final dayNum = idx + 1;
-                final selected = _workDays.contains(dayNum);
-                final label = idx < dayLabels.length
-                    ? dayLabels[idx]
-                    : DirectoryScheduleHelpers.shortWeekdaysRu[idx];
-                return Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(right: idx < 6 ? 4 : 0),
-                    child: GestureDetector(
-                      onTap: () => setState(() {
-                        if (selected && _workDays.length > 1) {
-                          _workDays.remove(dayNum);
-                        } else {
-                          _workDays.add(dayNum);
-                        }
-                        _syncScheduleText();
-                      }),
-                      child: Container(
-                        height: 28,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color:
-                              selected ? const Color(0xFF2864E8) : Colors.white,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: selected
-                                ? const Color(0xFF2864E8)
-                                : const Color(0xFFE4E9F2),
-                          ),
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            label,
-                            style: GoogleFonts.inter(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: selected
-                                  ? Colors.white
-                                  : const Color(0xFF667085),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                timePill(
-                  TranslationService.t('dir_sched_from', lang),
-                  _openTime,
-                  () => _pickScheduleTime(isOpen: true),
-                ),
-                const SizedBox(width: 8),
-                timePill(
-                  TranslationService.t('dir_sched_to', lang),
-                  _closeTime,
-                  () => _pickScheduleTime(isOpen: false),
-                ),
-                if (_openTime != null || _closeTime != null) ...[
-                  const SizedBox(width: 4),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () => setState(() {
-                      _openTime = null;
-                      _closeTime = null;
-                      _hoursController.clear();
-                    }),
-                    child: const Padding(
-                      padding: EdgeInsets.all(6),
-                      child: Icon(
-                        Icons.close_rounded,
-                        size: 16,
-                        color: Color(0xFF667085),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            if (_hoursController.text.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(
-                _hoursController.text,
-                style: GoogleFonts.inter(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF16A879),
-                ),
-              ),
-            ],
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _sectionLabel(String text) => Text(
+  Widget _fieldLabel(String text) => Text(
         text,
         style: GoogleFonts.inter(
-          fontSize: 13.5,
-          fontWeight: FontWeight.w700,
-          color: const Color(0xFF172033),
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: AppColors.textDark,
         ),
       );
 
-  InputDecoration _inputDeco(String label, String hint) => InputDecoration(
+  InputDecoration _softInputDeco({
+    required String hint,
+    String? label,
+    Widget? prefixIcon,
+  }) =>
+      InputDecoration(
         labelText: label,
         hintText: hint,
         labelStyle: GoogleFonts.inter(
           fontSize: 13,
           fontWeight: FontWeight.w500,
-          color: const Color(0xFF667085),
+          color: AppColors.subtextLight,
         ),
         hintStyle: GoogleFonts.inter(
-          fontSize: 13,
-          color: const Color(0xFF94A3B8),
+          fontSize: 13.5,
+          color: AppColors.subtextDark,
         ),
+        prefixIcon: prefixIcon,
+        prefixIconConstraints:
+            const BoxConstraints(minWidth: 38, minHeight: 38),
         isDense: true,
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppColors.bgLight,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE4E9F2)),
+          borderSide: const BorderSide(color: Color(0xFFE8EEF7)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE4E9F2)),
+          borderSide: const BorderSide(color: Color(0xFFE8EEF7)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
         ),
       );
 
-  InputDecoration _kzPhoneDeco(String label) => InputDecoration(
-        labelText: label,
-        hintText: '(700) 000-00-00',
+  InputDecoration _softKzPhoneDeco({String? hint}) => InputDecoration(
+        hintText: hint ?? '(___) ___-__-__',
+        hintStyle: GoogleFonts.inter(
+          fontSize: 14,
+          color: AppColors.subtextDark,
+        ),
         isDense: true,
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
         prefixIcon: Padding(
-          padding: const EdgeInsets.only(left: 14, right: 6),
+          padding: const EdgeInsets.only(left: 12, right: 6),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.phone_outlined,
-                  color: Color(0xFF667085), size: 19),
+              const Icon(
+                Icons.call_outlined,
+                color: AppColors.primary,
+                size: 19,
+              ),
               const SizedBox(width: 8),
               Text(
                 '+7',
                 style: GoogleFonts.inter(
-                  fontSize: 15.5,
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF172033),
+                  color: AppColors.textDark,
                 ),
               ),
             ],
@@ -2169,14 +2997,18 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         ),
         prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppColors.bgLight,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE4E9F2)),
+          borderSide: const BorderSide(color: Color(0xFFE8EEF7)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE4E9F2)),
+          borderSide: const BorderSide(color: Color(0xFFE8EEF7)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
         ),
       );
 
@@ -2197,6 +3029,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   }
 
   Widget _photoTile({
+    required double width,
+    required double height,
     required Widget image,
     required VoidCallback onRemove,
     VoidCallback? onTap,
@@ -2205,23 +3039,27 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
     String makeMainTooltip = 'Сделать главным',
     VoidCallback? onMakeMain,
   }) {
-    return Stack(
-      children: [
-        GestureDetector(
-          onTap: onTap,
-          child: Container(
-            decoration: isMain
-                ? BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFF2864E8), width: 2),
-                  )
-                : null,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(isMain ? 12 : 14),
-              child: SizedBox(width: 82, height: 82, child: image),
+    return SizedBox(
+      width: width,
+      height: height,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          GestureDetector(
+            onTap: onTap,
+            child: Container(
+              foregroundDecoration: isMain
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.primary, width: 2),
+                    )
+                  : null,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: image,
+              ),
             ),
           ),
-        ),
         Positioned(
           top: 4,
           right: 4,
@@ -2233,8 +3071,11 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                 color: Colors.black54,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.close_rounded,
-                  size: 14, color: Colors.white),
+              child: const Icon(
+                Icons.close_rounded,
+                size: 14,
+                color: Colors.white,
+              ),
             ),
           ),
         ),
@@ -2246,7 +3087,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFF2864E8).withValues(alpha: 0.92),
+                color: AppColors.primary.withValues(alpha: 0.92),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
@@ -2286,6 +3127,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
             ),
           ),
       ],
+      ),
     );
   }
 }
@@ -2319,7 +3161,7 @@ class _KzLeadingDigitStripper extends TextInputFormatter {
 
 class _MenuDraft {
   final DirectoryMenuItem item;
-  final File? localPhoto;
+  final List<File> localPhotos;
 
-  _MenuDraft({required this.item, this.localPhoto});
+  _MenuDraft({required this.item, this.localPhotos = const []});
 }

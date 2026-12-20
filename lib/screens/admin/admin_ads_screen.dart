@@ -10,6 +10,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:iqmarket/screens/product_details_screen.dart';
 import 'package:iqmarket/screens/post_ad_screen.dart';
+import 'package:iqmarket/widgets/admin/ad_viewers_sheet.dart';
 
 class AdminAdsScreen extends StatefulWidget {
   final int initialTabIndex;
@@ -337,13 +338,43 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
                           const SizedBox(height: 6),
                           Row(
                             children: [
-                              Icon(PhosphorIcons.eye(), size: 13, color: const Color(0xFF2864E8)),
-                              const SizedBox(width: 4),
-                              Text('Просмотры: ${ad.views}', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF2864E8))),
-                              const SizedBox(width: 12),
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => AdViewersSheet.show(
+                                  context,
+                                  ad: ad,
+                                  lang: lang,
+                                ),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEFF6FF),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: const Color(0xFFBFDBFE)),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(PhosphorIcons.eye(), size: 13, color: const Color(0xFF2864E8)),
+                                      const SizedBox(width: 4),
+                                      Text('Просмотры: ${ad.views}', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF2864E8))),
+                                      const SizedBox(width: 2),
+                                      const Icon(Icons.chevron_right_rounded, size: 13, color: Color(0xFF2864E8)),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
                               Icon(PhosphorIcons.mapPin(), size: 13, color: Colors.grey[500]),
                               const SizedBox(width: 4),
-                              Text(ad.location, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey[600])),
+                              Expanded(
+                                child: Text(
+                                  ad.location,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey[600]),
+                                ),
+                              ),
                             ],
                           ),
                         ],

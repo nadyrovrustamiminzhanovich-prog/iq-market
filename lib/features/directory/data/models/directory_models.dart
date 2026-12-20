@@ -336,6 +336,7 @@ class DirectoryMenuItem {
   final int price;
   final String description;
   final String photoUrl;
+  final List<String> photoUrls;
 
   const DirectoryMenuItem({
     required this.id,
@@ -344,7 +345,24 @@ class DirectoryMenuItem {
     required this.price,
     this.description = '',
     this.photoUrl = '',
+    this.photoUrls = const [],
   });
+
+  List<String> get allPhotos {
+    final result = <String>[];
+    final seen = <String>{};
+    final primary = photoUrl.trim();
+    if (primary.isNotEmpty && seen.add(primary)) {
+      result.add(primary);
+    }
+    for (final raw in photoUrls) {
+      final cleaned = raw.trim();
+      if (cleaned.isNotEmpty && seen.add(cleaned)) {
+        result.add(cleaned);
+      }
+    }
+    return result;
+  }
 
   DirectoryMenuItem copyWith({
     String? id,
@@ -353,6 +371,7 @@ class DirectoryMenuItem {
     int? price,
     String? description,
     String? photoUrl,
+    List<String>? photoUrls,
   }) {
     return DirectoryMenuItem(
       id: id ?? this.id,
@@ -361,30 +380,51 @@ class DirectoryMenuItem {
       price: price ?? this.price,
       description: description ?? this.description,
       photoUrl: photoUrl ?? this.photoUrl,
+      photoUrls: photoUrls ?? this.photoUrls,
     );
   }
 
-  Map<String, dynamic> toMap() => {
-        'id': id,
-        'name': name,
-        'category': category,
-        'price': price,
-        'description': description,
-        'photoUrl': photoUrl,
-      };
+  Map<String, dynamic> toMap() {
+    final photos = allPhotos;
+    return {
+      'id': id,
+      'name': name,
+      'category': category,
+      'price': price,
+      'description': description,
+      'photoUrl': photos.isNotEmpty ? photos.first : '',
+      'photoUrls': photos,
+    };
+  }
 
   factory DirectoryMenuItem.fromMap(Map<String, dynamic> map) {
     final rawPrice = map['price'];
     final int parsedPrice = rawPrice is num
         ? rawPrice.toInt()
         : int.tryParse(rawPrice?.toString() ?? '') ?? 0;
+    final merged = <String>[];
+    final seen = <String>{};
+    final legacyUrl = map['photoUrl']?.toString().trim() ?? '';
+    if (legacyUrl.isNotEmpty && seen.add(legacyUrl)) {
+      merged.add(legacyUrl);
+    }
+    final rawList = map['photoUrls'];
+    if (rawList is List) {
+      for (final entry in rawList) {
+        final cleaned = entry?.toString().trim() ?? '';
+        if (cleaned.isNotEmpty && seen.add(cleaned)) {
+          merged.add(cleaned);
+        }
+      }
+    }
     return DirectoryMenuItem(
       id: map['id']?.toString() ?? '',
       name: map['name']?.toString() ?? '',
       category: map['category']?.toString() ?? 'Горячее',
       price: parsedPrice,
       description: map['description']?.toString() ?? '',
-      photoUrl: map['photoUrl']?.toString() ?? '',
+      photoUrl: merged.isNotEmpty ? merged.first : '',
+      photoUrls: merged,
     );
   }
 }

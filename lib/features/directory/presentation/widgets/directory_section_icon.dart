@@ -45,7 +45,7 @@ class DirectorySectionIcon extends StatelessWidget {
       case DirectorySection.masters:
         return PhosphorIconsRegular.wrench;
       case DirectorySection.emergency:
-        return PhosphorIconsRegular.phoneCall;
+        return PhosphorIconsRegular.bookOpen;
       case DirectorySection.hotSprings:
         return PhosphorIconsRegular.waves;
     }

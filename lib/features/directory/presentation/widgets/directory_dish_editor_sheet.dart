@@ -12,19 +12,22 @@ import 'package:iqmarket/services/translation_service.dart';
 /// Черновик блюда, возвращаемый из `DirectoryDishEditorSheet`.
 class DirectoryDishDraft {
   final DirectoryMenuItem item;
-  final File? localPhoto;
-  final bool photoRemoved;
+  final List<File> localPhotos;
 
   const DirectoryDishDraft({
     required this.item,
-    this.localPhoto,
-    this.photoRemoved = false,
+    this.localPhotos = const [],
   });
+
+  File? get localPhoto => localPhotos.isNotEmpty ? localPhotos.first : null;
+  bool get photoRemoved => item.allPhotos.isEmpty && localPhotos.isEmpty;
 }
 
 /// Модальная форма добавления / редактирования блюда меню (название, цена,
-/// категория, многострочное описание и кликабельное фото).
+/// категория, многострочное описание и до 10 фотографий).
 class DirectoryDishEditorSheet {
+  static const int maxDishPhotos = 10;
+
   static const List<String> defaultCategories = [
     'Горячее',
     'Шашлык',
@@ -50,9 +53,11 @@ class DirectoryDishEditorSheet {
     required String lang,
     DirectoryMenuItem? existingDish,
     File? existingLocalPhoto,
+    List<File> existingLocalPhotos = const [],
     bool focusDescription = false,
     bool isHotSprings = false,
     bool canAddPhoto = true,
+    int maxPhotos = maxDishPhotos,
   }) async {
     final result = await showModalBottomSheet<DirectoryDishDraft>(
       context: context,
@@ -66,9 +71,11 @@ class DirectoryDishEditorSheet {
         lang: lang,
         existingDish: existingDish,
         existingLocalPhoto: existingLocalPhoto,
+        existingLocalPhotos: existingLocalPhotos,
         focusDescription: focusDescription,
         isHotSprings: isHotSprings,
         canAddPhoto: canAddPhoto,
+        maxPhotos: maxPhotos,
       ),
     );
     return result;
@@ -79,17 +86,21 @@ class _DishEditorBody extends StatefulWidget {
   final String lang;
   final DirectoryMenuItem? existingDish;
   final File? existingLocalPhoto;
+  final List<File> existingLocalPhotos;
   final bool focusDescription;
   final bool isHotSprings;
   final bool canAddPhoto;
+  final int maxPhotos;
 
   const _DishEditorBody({
     required this.lang,
     this.existingDish,
     this.existingLocalPhoto,
+    this.existingLocalPhotos = const [],
     this.focusDescription = false,
     this.isHotSprings = false,
     this.canAddPhoto = true,
+    this.maxPhotos = DirectoryDishEditorSheet.maxDishPhotos,
   });
 
   @override
@@ -103,13 +114,14 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
   late final TextEditingController _descCtrl;
   late String _category;
   late final List<String> _categories;
-  File? _localPhoto;
-  late String _existingPhotoUrl;
-  bool _photoRemoved = false;
+  late List<String> _existingPhotoUrls;
+  late List<File> _localPhotos;
+  bool _pickingPhotos = false;
 
   bool get _isEdit => widget.existingDish != null;
-  bool get _hasPhoto =>
-      _localPhoto != null || (!_photoRemoved && _existingPhotoUrl.isNotEmpty);
+  int get _totalPhotos => _existingPhotoUrls.length + _localPhotos.length;
+  int get _effectiveMaxPhotos =>
+      widget.canAddPhoto ? widget.maxPhotos : _totalPhotos;
 
   @override
   void initState() {
@@ -129,8 +141,12 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
       _categories.add(existingCat);
     }
     _category = existingCat.isNotEmpty ? existingCat : _categories.first;
-    _localPhoto = widget.existingLocalPhoto;
-    _existingPhotoUrl = dish?.photoUrl.trim() ?? '';
+    _existingPhotoUrls = List<String>.from(dish?.allPhotos ?? const []);
+    _localPhotos = List<File>.from(widget.existingLocalPhotos);
+    if (widget.existingLocalPhoto != null &&
+        !_localPhotos.any((f) => f.path == widget.existingLocalPhoto!.path)) {
+      _localPhotos.add(widget.existingLocalPhoto!);
+    }
   }
 
   @override
@@ -165,8 +181,10 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
         ),
       );
 
-  Future<void> _pickPhoto() async {
-    if (!_hasPhoto && !widget.canAddPhoto) {
+  Future<void> _pickPhotos() async {
+    if (_pickingPhotos) return;
+    final remaining = _effectiveMaxPhotos - _totalPhotos;
+    if (remaining <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -176,29 +194,57 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
       );
       return;
     }
-    final x = await _picker.pickImage(source: ImageSource.gallery);
-    if (x != null && mounted) {
-      setState(() {
-        _localPhoto = File(x.path);
-        _photoRemoved = false;
-      });
+    _pickingPhotos = true;
+    try {
+      if (remaining == 1) {
+        final x = await _picker.pickImage(source: ImageSource.gallery);
+        if (x != null && mounted) {
+          setState(() => _localPhotos.add(File(x.path)));
+        }
+      } else {
+        final list = await _picker.pickMultiImage();
+        if (list.isNotEmpty && mounted) {
+          setState(() {
+            for (final x in list.take(remaining)) {
+              _localPhotos.add(File(x.path));
+            }
+          });
+        }
+      }
+    } on PlatformException {
+      // Игнорируем повторное нажатие, если системный выбор фото уже открыт.
+    } finally {
+      _pickingPhotos = false;
     }
   }
 
-  void _previewPhoto() {
-    if (_localPhoto != null) {
-      DirectoryPhotoViewer.openSources(
-        context,
-        [DirectoryPhotoSource.file(_localPhoto)],
-        title: _nameCtrl.text.trim(),
-      );
-    } else if (!_photoRemoved && _existingPhotoUrl.isNotEmpty) {
-      DirectoryPhotoViewer.openSources(
-        context,
-        [DirectoryPhotoSource.url(_existingPhotoUrl)],
-        title: _nameCtrl.text.trim(),
-      );
-    }
+  List<DirectoryPhotoSource> _allSources() => [
+        ..._existingPhotoUrls.map(DirectoryPhotoSource.url),
+        ..._localPhotos.map(DirectoryPhotoSource.file),
+      ];
+
+  void _previewAt(int index) {
+    final sources = _allSources();
+    if (index < 0 || index >= sources.length) return;
+    DirectoryPhotoViewer.openSources(
+      context,
+      sources,
+      initialIndex: index,
+      title: _nameCtrl.text.trim(),
+    );
+  }
+
+  void _removeAt(int index) {
+    setState(() {
+      if (index < _existingPhotoUrls.length) {
+        _existingPhotoUrls.removeAt(index);
+      } else {
+        final fileIndex = index - _existingPhotoUrls.length;
+        if (fileIndex >= 0 && fileIndex < _localPhotos.length) {
+          _localPhotos.removeAt(fileIndex);
+        }
+      }
+    });
   }
 
   void _submit() {
@@ -217,9 +263,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
     final id = (existing != null && existing.id.isNotEmpty)
         ? existing.id
         : DateTime.now().millisecondsSinceEpoch.toString();
-    final photoUrl = _localPhoto != null
-        ? _existingPhotoUrl
-        : (_photoRemoved ? '' : _existingPhotoUrl);
+    final keptUrls = List<String>.from(_existingPhotoUrls);
 
     Navigator.pop(
       context,
@@ -230,10 +274,70 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
           category: _category,
           price: price,
           description: DirectoryActionHelpers.capitalizeFirst(_descCtrl.text),
-          photoUrl: photoUrl,
+          photoUrl: keptUrls.isNotEmpty ? keptUrls.first : '',
+          photoUrls: keptUrls,
         ),
-        localPhoto: _localPhoto,
-        photoRemoved: _photoRemoved,
+        localPhotos: List<File>.from(_localPhotos),
+      ),
+    );
+  }
+
+  Widget _buildPhotoTile(int index, String lang) {
+    final bool isRemote = index < _existingPhotoUrls.length;
+    final Widget imageWidget = isRemote
+        ? CachedNetworkImage(
+            imageUrl: _existingPhotoUrls[index],
+            fit: BoxFit.cover,
+            placeholder: (_, __) => Container(
+              color: const Color(0xFFFFF6E5),
+            ),
+            errorWidget: (_, __, ___) => Container(
+              color: const Color(0xFFFFF6E5),
+              child: const Icon(
+                Icons.restaurant_menu_rounded,
+                color: Color(0xFFEA580C),
+              ),
+            ),
+          )
+        : Image.file(
+            _localPhotos[index - _existingPhotoUrls.length],
+            fit: BoxFit.cover,
+          );
+
+    return SizedBox(
+      width: 82,
+      height: 82,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          GestureDetector(
+            onTap: () => _previewAt(index),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: imageWidget,
+            ),
+          ),
+          Positioned(
+            top: 4,
+            right: 4,
+            child: GestureDetector(
+              key: ValueKey('dish_photo_remove_$index'),
+              onTap: () => _removeAt(index),
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: const BoxDecoration(
+                  color: Colors.black54,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.close_rounded,
+                  size: 14,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -241,6 +345,10 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
   @override
   Widget build(BuildContext context) {
     final lang = widget.lang;
+    final canAddMore = _totalPhotos < _effectiveMaxPhotos;
+    final photoCounterLabel = '$_totalPhotos/$_effectiveMaxPhotos';
+    final photosHeader = TranslationService.t('dir_photos', lang);
+
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -303,98 +411,93 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
             ),
             const SizedBox(height: 14),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                if (_hasPhoto) ...[
-                  Stack(
-                    children: [
-                      GestureDetector(
-                        onTap: _previewPhoto,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: SizedBox(
-                            width: 84,
-                            height: 84,
-                            child: _localPhoto != null
-                                ? Image.file(_localPhoto!, fit: BoxFit.cover)
-                                : CachedNetworkImage(
-                                    imageUrl: _existingPhotoUrl,
-                                    fit: BoxFit.cover,
-                                    placeholder: (_, __) => Container(
-                                      color: const Color(0xFFFFF6E5),
-                                    ),
-                                    errorWidget: (_, __, ___) => Container(
-                                      color: const Color(0xFFFFF6E5),
-                                      child: const Icon(
-                                        Icons.restaurant_menu_rounded,
-                                        color: Color(0xFFEA580C),
-                                      ),
-                                    ),
-                                  ),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        top: 4,
-                        right: 4,
-                        child: GestureDetector(
-                          onTap: () => setState(() {
-                            _localPhoto = null;
-                            _photoRemoved = true;
-                          }),
-                          child: Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: const BoxDecoration(
-                              color: Colors.black54,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.close_rounded,
-                              size: 14,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _pickPhoto,
-                    icon: Icon(
-                      _hasPhoto
-                          ? Icons.photo_library_outlined
-                          : Icons.add_photo_alternate_outlined,
-                      size: 18,
-                    ),
-                    label: Text(
-                      TranslationService.t(
-                        _hasPhoto
-                            ? 'dir_dish_photo_change_btn'
-                            : 'dir_dish_photo_btn',
-                        lang,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 12,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                Flexible(
+                  child: Text(
+                    photosHeader,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF172033),
                     ),
                   ),
                 ),
+                const SizedBox(width: 6),
+                Text(
+                  '($photoCounterLabel)',
+                  style: GoogleFonts.inter(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF2864E8),
+                  ),
+                ),
               ],
+            ),
+            if (_totalPhotos > 0) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 86,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _totalPhotos + (canAddMore ? 1 : 0),
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (_, index) {
+                    if (index < _totalPhotos) {
+                      return Center(child: _buildPhotoTile(index, lang));
+                    }
+                    return Center(
+                      child: GestureDetector(
+                        onTap: _pickPhotos,
+                        child: Container(
+                          width: 82,
+                          height: 82,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF4F7FC),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: const Color(0xFFC7D9FA),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.add_rounded,
+                            size: 28,
+                            color: Color(0xFF2864E8),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const ValueKey('dish_add_photo_btn'),
+                onPressed: _pickPhotos,
+                icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
+                label: Text(
+                  '${TranslationService.t('dir_dish_photo_btn', lang)} ($photoCounterLabel)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: 12),
             TextField(

@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:video_compress/video_compress.dart';
 import 'package:iqmarket/models/ad_model.dart';
+import 'package:iqmarket/models/ad_viewer_model.dart';
 import 'package:iqmarket/models/ad_photo_entry.dart';
 import 'package:iqmarket/services/analytics_service.dart';
 import 'package:iqmarket/services/file_service.dart';
@@ -610,6 +611,127 @@ class AdService {
       debugPrint('Error getting ad by ID: $e');
       return null;
     }
+  }
+
+  /// Fetch unique viewer records for an ad from `viewLogs` (admin-only by rules)
+  static Future<List<AdViewerRecord>> getAdViewers(String adId) async {
+    final snap = await _db
+        .collection('viewLogs')
+        .where('listingId', isEqualTo: adId)
+        .get();
+
+    final rawLogs = <Map<String, dynamic>>[];
+    final userIdsSet = <String>{};
+
+    for (final doc in snap.docs) {
+      final data = doc.data();
+      final rawUid = data['userId'];
+      final String? userId = (rawUid is String && rawUid.trim().isNotEmpty)
+          ? rawUid.trim()
+          : null;
+      if (userId != null) {
+        userIdsSet.add(userId);
+      }
+      final rawViewerId = data['viewerId'];
+      final String? viewerId = (rawViewerId is String && rawViewerId.trim().isNotEmpty)
+          ? rawViewerId.trim()
+          : null;
+      final rawTime = data['firstViewedAt'];
+      final DateTime? viewedAt = rawTime is Timestamp ? rawTime.toDate() : null;
+
+      rawLogs.add({
+        'logId': doc.id,
+        'userId': userId,
+        'viewerId': viewerId,
+        'viewedAt': viewedAt,
+      });
+    }
+
+    final userIds = userIdsSet.toList();
+    final Map<String, Map<String, dynamic>> profilesByUid = {};
+    final Map<String, Map<String, dynamic>> contactsByUid = {};
+
+    for (var i = 0; i < userIds.length; i += 10) {
+      final end = (i + 10 < userIds.length) ? i + 10 : userIds.length;
+      final chunk = userIds.sublist(i, end);
+      try {
+        final usersSnap = await _db
+            .collection('users')
+            .where(FieldPath.documentId, whereIn: chunk)
+            .get();
+        for (final doc in usersSnap.docs) {
+          profilesByUid[doc.id] = doc.data();
+        }
+      } catch (e) {
+        debugPrint('[AdService] getAdViewers batch user fetch failed ($e), falling back per doc');
+        await Future.wait(chunk.map((uid) async {
+          try {
+            final doc = await _db.collection('users').doc(uid).get();
+            if (doc.exists && doc.data() != null) {
+              profilesByUid[uid] = doc.data()!;
+            }
+          } catch (_) {}
+        }));
+      }
+    }
+
+    if (userIds.isNotEmpty) {
+      await Future.wait(userIds.map((uid) async {
+        try {
+          final contactSnap = await _db
+              .collection('users')
+              .doc(uid)
+              .collection('private')
+              .doc('contact')
+              .get();
+          if (contactSnap.exists && contactSnap.data() != null) {
+            contactsByUid[uid] = contactSnap.data()!;
+          }
+        } catch (_) {}
+      }));
+    }
+
+    final records = rawLogs.map((entry) {
+      final String? userId = entry['userId'] as String?;
+      final bool isGuest = userId == null || userId.isEmpty;
+      if (isGuest) {
+        return AdViewerRecord(
+          logId: entry['logId'] as String,
+          userId: null,
+          viewerId: entry['viewerId'] as String?,
+          accountType: 'guest',
+          viewedAt: entry['viewedAt'] as DateTime?,
+        );
+      }
+
+      final profile = profilesByUid[userId] ?? const <String, dynamic>{};
+      final contact = contactsByUid[userId] ?? const <String, dynamic>{};
+      final rawName = (profile['name'] ?? profile['displayName'] ?? '').toString().trim();
+      final photoUrl = (profile['photoUrl'] ?? '').toString().trim();
+      final phone = (contact['phone'] ?? profile['phone'] ?? '').toString().trim();
+      final email = (contact['email'] ?? profile['email'] ?? '').toString().trim();
+      final accountType = (profile['accountType'] ?? 'user').toString().trim();
+
+      return AdViewerRecord(
+        logId: entry['logId'] as String,
+        userId: userId,
+        viewerId: entry['viewerId'] as String?,
+        displayName: rawName,
+        photoUrl: photoUrl,
+        phone: phone,
+        email: email,
+        accountType: accountType.isEmpty ? 'user' : accountType,
+        viewedAt: entry['viewedAt'] as DateTime?,
+      );
+    }).toList();
+
+    records.sort((a, b) {
+      final aTime = a.viewedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final bTime = b.viewedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      return bTime.compareTo(aTime);
+    });
+
+    return records;
   }
 
 

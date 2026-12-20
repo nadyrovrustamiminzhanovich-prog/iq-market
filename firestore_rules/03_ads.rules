@@ -70,5 +70,12 @@
     }
 
     match /viewLogs/{logId} {
-      allow read, write: if false;
+      allow read: if isAdmin();
+      allow create: if isSignedIn()
+        && !isBanned()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasAll(['listingId', 'userId', 'firstViewedAt'])
+        && request.resource.data.listingId is string
+        && logId == request.auth.uid + '_' + request.resource.data.listingId;
+      allow update, delete: if false;
     }

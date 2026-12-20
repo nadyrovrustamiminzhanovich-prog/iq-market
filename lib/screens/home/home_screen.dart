@@ -32,6 +32,8 @@ import 'package:iqmarket/screens/post_ad_screen.dart';
 import 'package:iqmarket/screens/product_details_screen.dart';
 import 'package:iqmarket/screens/profile_screen.dart';
 import 'package:iqmarket/screens/admin/admin_panel_screen.dart';
+import 'package:iqmarket/widgets/admin/ad_viewers_sheet.dart';
+import 'package:iqmarket/theme/app_colors.dart';
 import 'package:iqmarket/theme/app_theme.dart';
 import 'package:iqmarket/screens/login_screen.dart';
 import 'package:iqmarket/services/auth_service.dart';
@@ -712,50 +714,62 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
         slivers: [
           _buildAppBar(config),
           SliverToBoxAdapter(
-            child: Container(
-              margin: const EdgeInsets.fromLTRB(12, 6, 12, 4),
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEEF3FD),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0xFFEEF3FD)),
-              ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  UsefulNearbyHome(
-                    embedded: true,
-                    onSectionTap: (section) => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => DirectoryListScreen(
-                          section: section,
-                          initialCity: config.city,
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: const Color(0xFFEDF1F7)),
+                      boxShadow: AppShadows.card(false),
+                    ),
+                    child: UsefulNearbyHome(
+                      embedded: true,
+                      onSectionTap: (section) => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => DirectoryListScreen(
+                            section: section,
+                            initialCity: config.city,
+                          ),
                         ),
                       ),
-                    ),
-                    onAddTap: () => _openDirectorySubmit(config),
-                    onSearchTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => DirectoryGlobalSearchScreen(
-                          initialCity: config.city,
+                      onAddTap: () => _openDirectorySubmit(config),
+                      onSearchTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => DirectoryGlobalSearchScreen(
+                            initialCity: config.city,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  CategoriesHome(
-                    embedded: true,
-                    selectedCategoryId: _selectedCategory,
-                    onCategorySelected: (cat) => setState(() {
-                      _selectedCategory = cat;
-                      _selectedSubCategory = null;
-                      _subCategoryCounts = {};
-                      _categoryTotalCount = 0;
-                      _pagingController.refresh();
-                    }),
-                    onTaxiTap: () {},
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: const Color(0xFFEDF1F7)),
+                      boxShadow: AppShadows.card(false),
+                    ),
+                    child: CategoriesHome(
+                      embedded: true,
+                      selectedCategoryId: _selectedCategory,
+                      onCategorySelected: (cat) => setState(() {
+                        _selectedCategory = cat;
+                        _selectedSubCategory = null;
+                        _subCategoryCounts = {};
+                        _categoryTotalCount = 0;
+                        _pagingController.refresh();
+                      }),
+                      onTaxiTap: () {},
+                    ),
                   ),
                 ],
               ),
@@ -860,6 +874,10 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
             onTap: () => _showDetails(item),
             isFavorite: config.isFavorite(item.id),
             onToggleFavorite: () => config.toggleFavorite(item.id),
+            isAdmin: _isAdmin,
+            onViewsTap: _isAdmin
+                ? () => AdViewersSheet.show(context, ad: item, lang: config.language)
+                : null,
           ),
           firstPageProgressIndicatorBuilder: (_) => Column(
             children: List.generate(3, (index) => const Padding(
@@ -1313,6 +1331,10 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
           onTap: () => _showDetails(ads[i]),
           isFavorite: config.isFavorite(ads[i].id),
           onToggleFavorite: () => config.toggleFavorite(ads[i].id),
+          isAdmin: _isAdmin,
+          onViewsTap: _isAdmin
+              ? () => AdViewersSheet.show(context, ad: ads[i], lang: config.language)
+              : null,
         ))));
     }
   );

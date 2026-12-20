@@ -14,6 +14,7 @@ class ProductMainInfoSection extends StatelessWidget {
   final bool isAdmin;
   final String lang;
   final VoidCallback onBargainTap;
+  final VoidCallback? onViewsTap;
   final String Function(DateTime) formatDate;
 
   const ProductMainInfoSection({
@@ -26,6 +27,7 @@ class ProductMainInfoSection extends StatelessWidget {
     required this.isAdmin,
     required this.lang,
     required this.onBargainTap,
+    this.onViewsTap,
     required this.formatDate,
   });
 
@@ -198,21 +200,45 @@ class ProductMainInfoSection extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  formatDate(ad.timestamp),
-                  style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF94A3B8)),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    formatDate(ad.timestamp),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF94A3B8)),
+                  ),
                 ),
                 if (isAdmin) ...[
-                  const SizedBox(width: 12),
-                  const Icon(Icons.remove_red_eye_outlined, size: 16, color: Color(0xFF94A3B8)),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${(updatedAd?.views ?? ad.views)}',
-                    style: GoogleFonts.inter(
-                      fontSize: 14,
-                      color: const Color(0xFF94A3B8),
-                      fontWeight: FontWeight.w700,
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onViewsTap,
+                    child: Container(
+                      key: ValueKey('product_details_admin_views_${ad.id}'),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFBFDBFE)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.visibility_outlined, size: 15, color: Color(0xFF2864E8)),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${(updatedAd?.views ?? ad.views)}',
+                            style: GoogleFonts.inter(
+                              fontSize: 13,
+                              color: const Color(0xFF2864E8),
+                              fontWeight: FontWeight.w700,
+                              height: 1.1,
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right_rounded, size: 15, color: Color(0xFF2864E8)),
+                        ],
+                      ),
                     ),
                   ),
                 ],

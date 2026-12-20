@@ -19,6 +19,8 @@ class ProductCard extends StatefulWidget {
   final bool isFavorite;
   final double? width;
   final String? heroPrefix;
+  final bool isAdmin;
+  final VoidCallback? onViewsTap;
 
   const ProductCard({
     super.key,
@@ -28,6 +30,8 @@ class ProductCard extends StatefulWidget {
     required this.isFavorite,
     this.width,
     this.heroPrefix,
+    this.isAdmin = false,
+    this.onViewsTap,
   });
 
   @override
@@ -277,6 +281,46 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                           ),
                         ),
                       ),
+                      if (widget.isAdmin)
+                        Positioned(
+                          bottom: 8,
+                          right: 8,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              widget.onViewsTap?.call();
+                            },
+                            child: Container(
+                              key: ValueKey('product_card_admin_views_${ad.id}'),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.62),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.25),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.visibility_outlined, color: Colors.white, size: 12),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '${ad.views}',
+                                    style: GoogleFonts.inter(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
