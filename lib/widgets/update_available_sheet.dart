@@ -98,14 +98,14 @@ class UpdateAvailableSheet extends StatelessWidget {
                     height: 52,
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF2563EB), Color(0xFF38BDF8)],
+                        colors: [Color(0xFF2864E8), Color(0xFF38BDF8)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF2563EB).withValues(alpha: 0.3),
+                          color: const Color(0xFF2864E8).withValues(alpha: 0.3),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),
@@ -126,7 +126,7 @@ class UpdateAvailableSheet extends StatelessWidget {
                                 TranslationService.t('update_available_title', lang),
                                 style: GoogleFonts.inter(
                                   fontSize: 18,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   color: isDark ? Colors.white : const Color(0xFF0F172A),
                                   letterSpacing: -0.3,
                                 ),
@@ -136,7 +136,7 @@ class UpdateAvailableSheet extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF2563EB).withValues(alpha: 0.12),
+                                color: const Color(0xFF2864E8).withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
@@ -144,7 +144,7 @@ class UpdateAvailableSheet extends StatelessWidget {
                                 style: GoogleFonts.inter(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF2563EB),
+                                  color: const Color(0xFF2864E8),
                                 ),
                               ),
                             ),
@@ -155,7 +155,7 @@ class UpdateAvailableSheet extends StatelessWidget {
                           TranslationService.t('update_available_desc', lang),
                           style: GoogleFonts.inter(
                             fontSize: 13,
-                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF667085),
                             height: 1.3,
                           ),
                         ),
@@ -176,7 +176,7 @@ class UpdateAvailableSheet extends StatelessWidget {
                         : const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: isDark ? const Color(0xFF475569) : const Color(0xFFE2E8F0),
+                      color: isDark ? const Color(0xFF667085) : const Color(0xFFE2E8F0),
                       width: 1,
                     ),
                   ),
@@ -188,7 +188,7 @@ class UpdateAvailableSheet extends StatelessWidget {
                           const Icon(
                             Icons.auto_awesome_rounded,
                             size: 15,
-                            color: Color(0xFF2563EB),
+                            color: Color(0xFF2864E8),
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -213,10 +213,10 @@ class UpdateAvailableSheet extends StatelessWidget {
                                 height: 16,
                                 margin: const EdgeInsets.only(top: 2),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                                  color: const Color(0xFF16A879).withValues(alpha: 0.15),
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(Icons.check_rounded, size: 11, color: Color(0xFF10B981)),
+                                child: const Icon(Icons.check_rounded, size: 11, color: Color(0xFF16A879)),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -249,7 +249,7 @@ class UpdateAvailableSheet extends StatelessWidget {
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         side: BorderSide(
-                          color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
+                          color: isDark ? const Color(0xFF667085) : const Color(0xFFCBD5E1),
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -260,7 +260,7 @@ class UpdateAvailableSheet extends StatelessWidget {
                         style: GoogleFonts.inter(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF667085),
                         ),
                       ),
                     ),
@@ -275,10 +275,10 @@ class UpdateAvailableSheet extends StatelessWidget {
                         Navigator.pop(context);
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB),
+                        backgroundColor: const Color(0xFF2864E8),
                         foregroundColor: Colors.white,
                         elevation: 3,
-                        shadowColor: const Color(0xFF2563EB).withValues(alpha: 0.35),
+                        shadowColor: const Color(0xFF2864E8).withValues(alpha: 0.35),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),

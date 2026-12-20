@@ -261,7 +261,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
             const SizedBox(height: 20),
             Text(
               'Рассылка доставлена! 🎉',
-              style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w900),
+              style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w700),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
@@ -324,7 +324,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     return Scaffold(
       backgroundColor: colorScheme.surface,
       appBar: AppBar(
-        title: Text('Рассылка сообщений', style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 18)),
+        title: Text('Рассылка сообщений', style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 18)),
         centerTitle: true,
         elevation: 0,
       ),
@@ -358,7 +358,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
 
   Widget _buildSectionTitle(String title) => Text(
         title,
-        style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.grey[600], letterSpacing: 1.2),
+        style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.grey[600], letterSpacing: 1.2),
       );
 
   Widget _buildTargetSelector(ColorScheme colorScheme) {
@@ -413,7 +413,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
                       ),
                       child: Text(
                         '$_targetUserCount чел.',
-                        style: GoogleFonts.inter(color: Colors.blueAccent, fontWeight: FontWeight.w800, fontSize: 13),
+                        style: GoogleFonts.inter(color: Colors.blueAccent, fontWeight: FontWeight.w700, fontSize: 13),
                       ),
                     ),
             ],
@@ -488,7 +488,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
               const SizedBox(width: 10),
               Text(
                 'IQ MARKET PUSH',
-                style: GoogleFonts.inter(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.1),
+                style: GoogleFonts.inter(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.1),
               ),
               const Spacer(),
               Text('СЕЙЧАС', style: GoogleFonts.inter(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold)),
@@ -497,7 +497,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
           const SizedBox(height: 14),
           Text(
             title.isEmpty ? 'Заголовок уведомления' : title,
-            style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16),
+            style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
           ),
           const SizedBox(height: 6),
           Text(
@@ -525,7 +525,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text('Выполняется отправка...', style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 14)),
-              Text('$percentage%', style: GoogleFonts.inter(fontWeight: FontWeight.w900, color: Colors.blueAccent, fontSize: 16)),
+              Text('$percentage%', style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: Colors.blueAccent, fontSize: 16)),
             ],
           ),
           const SizedBox(height: 12),
@@ -572,7 +572,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
               _isLoadingCount 
                   ? 'РАССЫЛКА (загрузка...)' 
                   : 'ОТПРАВИТЬ РАССЫЛКУ (${_targetUserCount > 0 ? _targetUserCount : "все"})',
-              style: GoogleFonts.inter(fontWeight: FontWeight.w900, letterSpacing: 0.5, fontSize: 14),
+              style: GoogleFonts.inter(fontWeight: FontWeight.w700, letterSpacing: 0.5, fontSize: 14),
             ),
           ],
         ),

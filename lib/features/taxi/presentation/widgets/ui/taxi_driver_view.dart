@@ -108,10 +108,10 @@ class TaxiDriverView extends StatelessWidget {
             decoration: BoxDecoration(
               color: t.card,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFF4A80F0).withValues(alpha: 0.18), width: 1),
+              border: Border.all(color: const Color(0xFF2864E8).withValues(alpha: 0.18), width: 1),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF4A80F0).withValues(alpha: 0.04),
+                  color: const Color(0xFF2864E8).withValues(alpha: 0.04),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -123,10 +123,10 @@ class TaxiDriverView extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF4A80F0).withValues(alpha: 0.08),
+                    color: const Color(0xFF2864E8).withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.info_outline_rounded, color: Color(0xFF4A80F0), size: 20),
+                  child: const Icon(Icons.info_outline_rounded, color: Color(0xFF2864E8), size: 20),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -200,18 +200,18 @@ class TaxiDriverView extends StatelessWidget {
                 Expanded(
                   child: Text(
                     provider.translate('other_active_orders'),
-                    style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w900, color: const Color(0xFF64748B), letterSpacing: 0.5),
+                    style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF667085), letterSpacing: 0.5),
                   ),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF64748B).withValues(alpha: 0.08),
+                    color: const Color(0xFF667085).withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     '${otherOrders.length}',
-                    style: GoogleFonts.inter(color: const Color(0xFF64748B), fontWeight: FontWeight.bold, fontSize: 10),
+                    style: GoogleFonts.inter(color: const Color(0xFF667085), fontWeight: FontWeight.bold, fontSize: 10),
                   ),
                 ),
               ],

@@ -46,10 +46,10 @@ class AuthField extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: const Color(0xFF4A80F0).withValues(alpha: 0.1),
+                color: const Color(0xFF2864E8).withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: const Color(0xFF4A80F0), size: 20),
+              child: Icon(icon, color: const Color(0xFF2864E8), size: 20),
             ),
           ),
           suffixIcon: showToggle
@@ -89,9 +89,9 @@ class AuthMainButton extends StatelessWidget {
       height: 60,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        gradient: const LinearGradient(colors: [Color(0xFF4A80F0), Color(0xFF3B6AD1)]),
+        gradient: const LinearGradient(colors: [Color(0xFF2864E8), Color(0xFF3B6AD1)]),
         boxShadow: [
-          BoxShadow(color: const Color(0xFF4A80F0).withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 10))
+          BoxShadow(color: const Color(0xFF2864E8).withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 10))
         ],
       ),
       child: ElevatedButton(
@@ -103,7 +103,7 @@ class AuthMainButton extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
         ),
       ),
     );
@@ -135,7 +135,7 @@ class AuthSocialButton extends StatelessWidget {
           shape: BoxShape.circle,
           boxShadow: [
             BoxShadow(
-              color: isApple ? Colors.black.withValues(alpha: 0.2) : const Color(0xFF4A80F0).withValues(alpha: 0.15),
+              color: isApple ? Colors.black.withValues(alpha: 0.2) : const Color(0xFF2864E8).withValues(alpha: 0.15),
               blurRadius: 20,
               offset: const Offset(0, 10),
             )

@@ -62,18 +62,18 @@ class _TaxiActiveOrderPriceControlState extends State<TaxiActiveOrderPriceContro
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFEFF6FF), Color(0xFFE0F2FE)],
+          colors: [Color(0xFFEEF3FD), Color(0xFFE0F2FE)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: const Color(0xFF2563EB).withValues(alpha: 0.25),
+          color: const Color(0xFF2864E8).withValues(alpha: 0.25),
           width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+            color: const Color(0xFF2864E8).withValues(alpha: 0.08),
             blurRadius: 20,
             offset: const Offset(0, 8),
           )
@@ -86,7 +86,7 @@ class _TaxiActiveOrderPriceControlState extends State<TaxiActiveOrderPriceContro
             style: GoogleFonts.inter(
               fontSize: 14,
               color: const Color(0xFF1E3A8A),
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 12),
@@ -107,14 +107,14 @@ class _TaxiActiveOrderPriceControlState extends State<TaxiActiveOrderPriceContro
                   width: 50,
                   height: 50,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+                    color: const Color(0xFF2864E8).withValues(alpha: 0.08),
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: const Color(0xFF2563EB).withValues(alpha: 0.2),
+                      color: const Color(0xFF2864E8).withValues(alpha: 0.2),
                       width: 1.5,
                     ),
                   ),
-                  child: const Icon(Icons.remove, color: Color(0xFF2563EB)),
+                  child: const Icon(Icons.remove, color: Color(0xFF2864E8)),
                 ),
               ),
               const SizedBox(width: 15),
@@ -131,7 +131,7 @@ class _TaxiActiveOrderPriceControlState extends State<TaxiActiveOrderPriceContro
                   ],
                   textAlign: TextAlign.center,
                   style: GoogleFonts.inter(
-                      fontSize: 24, fontWeight: FontWeight.w900, color: t.text),
+                      fontSize: 24, fontWeight: FontWeight.w700, color: t.text),
                   decoration: InputDecoration(
                     suffixText: ' ₸',
                     suffixStyle: GoogleFonts.inter(
@@ -175,14 +175,14 @@ class _TaxiActiveOrderPriceControlState extends State<TaxiActiveOrderPriceContro
                   width: 50,
                   height: 50,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+                    color: const Color(0xFF2864E8).withValues(alpha: 0.08),
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: const Color(0xFF2563EB).withValues(alpha: 0.2),
+                      color: const Color(0xFF2864E8).withValues(alpha: 0.2),
                       width: 1.5,
                     ),
                   ),
-                  child: const Icon(Icons.add, color: Color(0xFF2563EB)),
+                  child: const Icon(Icons.add, color: Color(0xFF2864E8)),
                 ),
               ),
             ],
@@ -210,7 +210,7 @@ class _TaxiActiveOrderPriceControlState extends State<TaxiActiveOrderPriceContro
                 gradient: _typedPrice < 100
                     ? null
                     : const LinearGradient(
-                        colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+                        colors: [Color(0xFF2864E8), Color(0xFF1E52C7)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -220,7 +220,7 @@ class _TaxiActiveOrderPriceControlState extends State<TaxiActiveOrderPriceContro
                     ? null
                     : [
                         BoxShadow(
-                          color: const Color(0xFF2563EB).withValues(alpha: 0.25),
+                          color: const Color(0xFF2864E8).withValues(alpha: 0.25),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         )
@@ -231,7 +231,7 @@ class _TaxiActiveOrderPriceControlState extends State<TaxiActiveOrderPriceContro
                   _typedPrice < 100 ? 'ВВЕДИТЕ СУММУ' : 'ПРЕДЛОЖИТЬ $_typedPrice ₸',
                   style: GoogleFonts.inter(
                     color: _typedPrice < 100 ? const Color(0xFF94A3B8) : Colors.white,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     fontSize: 13,
                     letterSpacing: 0.5,
                   ),

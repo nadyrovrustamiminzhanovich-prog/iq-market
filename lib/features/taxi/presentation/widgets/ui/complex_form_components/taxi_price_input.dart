@@ -43,12 +43,12 @@ class TaxiPriceInputWidget extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: hasPriceError ? const Color(0xFFFFE4E6) : const Color(0xFFEFF6FF),
+              color: hasPriceError ? const Color(0xFFFFE4E6) : const Color(0xFFEEF3FD),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
               Icons.account_balance_wallet_rounded,
-              color: hasPriceError ? const Color(0xFFE11D48) : const Color(0xFF1E5EE6),
+              color: hasPriceError ? const Color(0xFFE11D48) : const Color(0xFF2864E8),
               size: 18,
             ),
           ),
@@ -61,12 +61,12 @@ class TaxiPriceInputWidget extends StatelessWidget {
                 FilteringTextInputFormatter.digitsOnly,
                 LengthLimitingTextInputFormatter(7),
               ],
-              style: GoogleFonts.inter(color: hasPriceError ? const Color(0xFFE11D48) : const Color(0xFF1E293B), fontWeight: FontWeight.w800, fontSize: 16),
+              style: GoogleFonts.inter(color: hasPriceError ? const Color(0xFFE11D48) : const Color(0xFF1E293B), fontWeight: FontWeight.w700, fontSize: 16),
               onChanged: onPriceChanged,
               decoration: InputDecoration(
                 border: InputBorder.none,
                 hintText: provider.translate('sum'),
-                hintStyle: GoogleFonts.inter(color: hasPriceError ? const Color(0xFFFDA4AF) : const Color(0xFF475569), fontSize: 14, fontWeight: FontWeight.w600),
+                hintStyle: GoogleFonts.inter(color: hasPriceError ? const Color(0xFFFDA4AF) : const Color(0xFF667085), fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
           ),

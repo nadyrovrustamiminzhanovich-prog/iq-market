@@ -178,7 +178,7 @@ class _AdminAppVersionScreenState extends State<AdminAppVersionScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Настройки обновления сохранены в Firestore ✅'),
-          backgroundColor: Color(0xFF10B981),
+          backgroundColor: Color(0xFF16A879),
         ),
       );
     } catch (e) {
@@ -198,7 +198,7 @@ class _AdminAppVersionScreenState extends State<AdminAppVersionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF4F7FC),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -211,7 +211,7 @@ class _AdminAppVersionScreenState extends State<AdminAppVersionScreen> {
           'Обновление приложения',
           style: GoogleFonts.inter(
             fontSize: 18,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: const Color(0xFF0F172A),
           ),
         ),
@@ -263,7 +263,7 @@ class _AdminAppVersionScreenState extends State<AdminAppVersionScreen> {
                               : Icon(PhosphorIcons.floppyDisk(), size: 18),
                           label: Text(_isSaving ? 'Сохранение...' : 'Сохранить в Firestore'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF2563EB),
+                            backgroundColor: const Color(0xFF2864E8),
                             foregroundColor: Colors.white,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(vertical: 15),
@@ -299,10 +299,10 @@ class _AdminAppVersionScreenState extends State<AdminAppVersionScreen> {
     } else if (latest > VersionService.currentVersionCode) {
       final label = latestName.isNotEmpty ? 'v$latestName / код $latest' : 'код $latest';
       badgeText = 'Активно мягкое обновление (до $label)';
-      badgeColor = const Color(0xFF2563EB);
+      badgeColor = const Color(0xFF2864E8);
     } else {
       badgeText = 'Мягкое обновление готово к релизу (блокировки отключены)';
-      badgeColor = const Color(0xFF10B981);
+      badgeColor = const Color(0xFF16A879);
     }
 
     return Container(
@@ -317,14 +317,14 @@ class _AdminAppVersionScreenState extends State<AdminAppVersionScreen> {
         children: [
           Row(
             children: [
-              Icon(PhosphorIcons.deviceMobile(), size: 18, color: const Color(0xFF64748B)),
+              Icon(PhosphorIcons.deviceMobile(), size: 18, color: const Color(0xFF667085)),
               const SizedBox(width: 8),
               Text(
                 'Текущая сборка на этом телефоне: v${VersionService.currentVersionName} (код ${VersionService.currentVersionCode})',
                 style: GoogleFonts.inter(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: const Color(0xFF475569),
+                  color: const Color(0xFF667085),
                 ),
               ),
             ],
@@ -366,7 +366,7 @@ class _AdminAppVersionScreenState extends State<AdminAppVersionScreen> {
             'Номера версий и ссылка',
             style: GoogleFonts.inter(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: const Color(0xFF0F172A),
             ),
           ),
@@ -403,7 +403,7 @@ class _AdminAppVersionScreenState extends State<AdminAppVersionScreen> {
             'Оставьте 1 для мягкого обновления. Поднимайте только при критической поломке старых сборок.',
             style: GoogleFonts.inter(
               fontSize: 11.5,
-              color: const Color(0xFF64748B),
+              color: const Color(0xFF667085),
               height: 1.35,
             ),
           ),
@@ -433,7 +433,7 @@ class _AdminAppVersionScreenState extends State<AdminAppVersionScreen> {
             'Что нового (каждая строка — отдельный пункт)',
             style: GoogleFonts.inter(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: const Color(0xFF0F172A),
             ),
           ),
@@ -496,7 +496,7 @@ class _AdminAppVersionScreenState extends State<AdminAppVersionScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+          borderSide: const BorderSide(color: Color(0xFF2864E8), width: 1.5),
         ),
       ),
     );

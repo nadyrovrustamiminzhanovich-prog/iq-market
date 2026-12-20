@@ -76,10 +76,10 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFEFF3F9), width: 1),
+              border: Border.all(color: const Color(0xFFE4E9F2), width: 1),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                  color: const Color(0xFF172033).withValues(alpha: 0.05),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
@@ -196,7 +196,7 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                           child: IgnorePointer(child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF3B82F6),
+                              color: const Color(0xFF2864E8),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
@@ -204,7 +204,7 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                               style: GoogleFonts.inter(
                                 color: Colors.white,
                                 fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 height: 1.1,
                               ),
                             ),
@@ -271,7 +271,7 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                             ),
                             child: Icon(
                               widget.isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                              color: widget.isFavorite ? const Color(0xFFEF4444) : const Color(0xFF1E293B),
+                              color: widget.isFavorite ? const Color(0xFFEF4444) : const Color(0xFF172033),
                               size: 17,
                             ),
                           ),
@@ -324,11 +324,11 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.inter(
                                 fontSize: isLostFound && ad.price <= 0.0 ? 15 : 17,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 height: 1.2,
                                 color: isLostFound && ad.price <= 0.0
                                     ? const Color(0xFFF59E0B)
-                                    : (isFree ? const Color(0xFF10B981) : const Color(0xFF2563EB)),
+                                    : (isFree ? const Color(0xFF16A879) : const Color(0xFF2864E8)),
                               ),
                             ),
                             const SizedBox(height: 3),
@@ -337,10 +337,10 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.inter(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF0F172A),
-                                height: 1.2,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w500,
+                                color: const Color(0xFF172033),
+                                height: 1.25,
                               ),
                             ),
                             const SizedBox(height: 5),
@@ -353,7 +353,7 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                                 const Icon(
                                   Icons.location_on_rounded,
                                   size: 13,
-                                  color: Color(0xFF64748B),
+                                  color: Color(0xFF667085),
                                 ),
                                 const SizedBox(width: 3),
                                 Expanded(
@@ -362,9 +362,9 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.inter(
-                                      fontSize: 11,
-                                      color: const Color(0xFF64748B),
-                                      fontWeight: FontWeight.w500,
+                                      fontSize: 12.5,
+                                      color: const Color(0xFF667085),
+                                      fontWeight: FontWeight.w400,
                                       height: 1.2,
                                     ),
                                   ),
@@ -388,7 +388,7 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
   Widget _videoOnlyFallback() => Stack(
     fit: StackFit.expand,
     children: [
-      Container(color: const Color(0xFF0F172A)),
+      Container(color: const Color(0xFF172033)),
       const Positioned(
         bottom: 8, left: 8,
         child: IgnorePointer(child: _StaticPlayChip()),
@@ -410,7 +410,7 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
           const SizedBox(width: 2),
           Text(
             _formatDuration(durationSeconds),
-            style: GoogleFonts.inter(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+            style: GoogleFonts.inter(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
           ),
         ],
       ],
@@ -450,7 +450,7 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
     return '${dt.day} $monthStr ${dt.year}';
   }
 
-  Widget _noImage() => Container(color: const Color(0xFFF8FAFC), child: const Center(child: Icon(Icons.image_outlined, color: Colors.grey, size: 24)));
+  Widget _noImage() => Container(color: const Color(0xFFF4F7FC), child: const Center(child: Icon(Icons.image_outlined, color: Colors.grey, size: 24)));
 }
 
 /// Компактный play-бейдж без известной длительности — используется, когда у
@@ -545,13 +545,13 @@ class _CoverPhotoState extends State<_CoverPhoto> {
       width: double.infinity,
       height: double.infinity,
       child: provider == null
-          ? Container(color: const Color(0xFFF8FAFC), child: const Center(child: Icon(Icons.image_outlined, color: Colors.grey, size: 24)))
+          ? Container(color: const Color(0xFFF4F7FC), child: const Center(child: Icon(Icons.image_outlined, color: Colors.grey, size: 24)))
           : Image(
               image: provider,
               fit: BoxFit.cover,
               alignment: _alignment,
               errorBuilder: (context, error, stack) => Container(
-                color: const Color(0xFFF8FAFC),
+                color: const Color(0xFFF4F7FC),
                 child: const Center(child: Icon(Icons.image_outlined, color: Colors.grey, size: 24)),
               ),
             ),

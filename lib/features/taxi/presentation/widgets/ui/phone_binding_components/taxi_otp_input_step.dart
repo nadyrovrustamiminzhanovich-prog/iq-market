@@ -46,7 +46,7 @@ class TaxiOtpInputStep extends StatelessWidget {
           maxLength: 6,
           style: GoogleFonts.inter(
             fontSize: 32,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
             letterSpacing: 8,
             color: isOtpError ? Colors.red : t.text,
           ),

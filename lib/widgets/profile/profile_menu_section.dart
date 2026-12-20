@@ -8,6 +8,7 @@ import 'package:iqmarket/screens/help_center_screen.dart';
 import 'package:iqmarket/screens/legal_info_screen.dart';
 import 'package:iqmarket/screens/notifications_screen.dart';
 import 'package:iqmarket/services/translation_service.dart';
+import 'package:iqmarket/translations/profile_strings.dart';
 
 class ProfileMenuSection extends StatelessWidget {
   final bool isGuest;
@@ -47,17 +48,20 @@ class ProfileMenuSection extends StatelessWidget {
     this.onShowProductDetails,
   });
 
-  String _t(String key) => TranslationService.t(key, lang);
+  String _t(String key) =>
+      profileStrings[key]?[lang] ??
+      profileStrings[key]?['Русский'] ??
+      TranslationService.t(key, lang);
 
   Widget _buildMenuSectionTitle(String title) => Padding(
         padding: const EdgeInsets.only(left: 6, bottom: 8),
         child: Text(
           title.toUpperCase(),
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-            color: subtxtColor.withValues(alpha: 0.6),
-            letterSpacing: 1.2,
+          style: GoogleFonts.inter(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: subtxtColor.withValues(alpha: 0.75),
+            letterSpacing: 0.8,
           ),
         ),
       );
@@ -119,9 +123,9 @@ class ProfileMenuSection extends StatelessWidget {
                 Expanded(
                   child: Text(
                     label,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14.5,
+                    style: GoogleFonts.inter(
+                      fontWeight: FontWeight.w500,
+                      fontSize: 15,
                       color: txtColor,
                     ),
                   ),
@@ -139,7 +143,10 @@ class ProfileMenuSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    User? user;
+    try {
+      user = FirebaseAuth.instance.currentUser;
+    } catch (_) {}
     final providers = user?.providerData.map((p) => p.providerId).toList() ?? [];
     final isEmailUser = providers.contains('password');
 

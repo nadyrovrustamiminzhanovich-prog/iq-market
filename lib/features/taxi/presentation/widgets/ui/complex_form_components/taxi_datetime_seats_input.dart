@@ -61,12 +61,12 @@ class TaxiDateTimeSeatsInputWidget extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: (hasDateError || hasTimeError) ? const Color(0xFFFFE4E6) : const Color(0xFFEFF6FF),
+                      color: (hasDateError || hasTimeError) ? const Color(0xFFFFE4E6) : const Color(0xFFEEF3FD),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
                       Icons.calendar_today_rounded,
-                      color: (hasDateError || hasTimeError) ? const Color(0xFFE11D48) : const Color(0xFF1E5EE6),
+                      color: (hasDateError || hasTimeError) ? const Color(0xFFE11D48) : const Color(0xFF2864E8),
                       size: 18,
                     ),
                   ),
@@ -80,8 +80,8 @@ class TaxiDateTimeSeatsInputWidget extends StatelessWidget {
                           provider.translate('date_time_label'),
                           style: GoogleFonts.inter(
                             fontSize: 10,
-                            color: (hasDateError || hasTimeError) ? const Color(0xFFE11D48) : const Color(0xFF64748B),
-                            fontWeight: FontWeight.w800,
+                            color: (hasDateError || hasTimeError) ? const Color(0xFFE11D48) : const Color(0xFF667085),
+                            fontWeight: FontWeight.w700,
                             letterSpacing: 0.3,
                           ),
                         ),
@@ -140,12 +140,12 @@ class TaxiDateTimeSeatsInputWidget extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: const Color(0xFFEEF3FD),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(
                       Icons.group_rounded,
-                      color: Color(0xFF1E5EE6),
+                      color: Color(0xFF2864E8),
                       size: 18,
                     ),
                   ),
@@ -159,8 +159,8 @@ class TaxiDateTimeSeatsInputWidget extends StatelessWidget {
                           provider.translate('seats_label'),
                           style: GoogleFonts.inter(
                             fontSize: 10,
-                            color: const Color(0xFF64748B),
-                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF667085),
+                            fontWeight: FontWeight.w700,
                             letterSpacing: 0.3,
                           ),
                         ),

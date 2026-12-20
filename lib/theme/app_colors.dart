@@ -8,16 +8,16 @@ import 'package:flutter/services.dart';
 
 class AppColors {
   // ── Основные брендовые цвета ───────────────────────────────────
-  static const Color primary = Color(0xFF1D68FE);
-  static const Color primaryDark = Color(0xFF1856DB);
-  static const Color primaryLight = Color(0xFFEFF6FF);
-  static const Color primaryBorder = Color(0xFFDBEAFE);
+  static const Color primary = Color(0xFF2864E8);
+  static const Color primaryDark = Color(0xFF1E52C7);
+  static const Color primaryLight = Color(0xFFEEF3FD);
+  static const Color primaryBorder = Color(0xFFD4E1FA);
 
   // ── Градиенты ───────────────────────────────────────────────────
   static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFF1856DB), Color(0xFF1D68FE)],
+    colors: [Color(0xFF1E52C7), Color(0xFF2864E8)],
   );
 
   static const LinearGradient darkGradient = LinearGradient(
@@ -27,10 +27,18 @@ class AppColors {
   );
 
   // ── Семантические цвета ─────────────────────────────────────────
-  static const Color success = Color(0xFF10B981);
-  static const Color successGreen = Color(0xFF22C55E);
-  static const Color successLight = Color(0xFFF0FDF4);
-  static const Color successBorder = Color(0xFFBBF7D0);
+  static const Color success = Color(0xFF16A879);
+  static const Color successGreen = Color(0xFF16A879);
+  static const Color successLight = Color(0xFFEAF8F3);
+  static const Color successBorder = Color(0xFFB7EAD9);
+
+  // ── Индивидуальные цвета категорий («Полезное рядом») ─────────
+  static const Color catCafe = Color(0xFFF2A04B);
+  static const Color catMedicine = Color(0xFF16A879);
+  static const Color catAutoServices = Color(0xFF6866D9);
+  static const Color catMasters = Color(0xFF3989DF);
+  static const Color catEmergency = Color(0xFFE45F7C);
+  static const Color catHotSprings = Color(0xFF18A9B8);
 
   static const Color warning = Color(0xFFF59E0B);
   static const Color warningLight = Color(0xFFFFFBEB);
@@ -42,22 +50,22 @@ class AppColors {
   static const Color dangerBorder = Color(0xFFFFE4E6);
 
   // ── Поверхности и фоны (Light & Dark) ───────────────────────────
-  static const Color bgLight = Color(0xFFF8FAFC);
+  static const Color bgLight = Color(0xFFF4F7FC);
   static const Color bgDark = Color(0xFF0B1120);
 
   static const Color surfaceLight = Colors.white;
   static const Color surfaceDark = Color(0xFF1E293B);
 
-  static const Color cardBgLight = Color(0xFFF8FAFC);
+  static const Color cardBgLight = Color(0xFFFFFFFF);
   static const Color cardBgDark = Color(0xFF0F172A);
 
-  static const Color textDark = Color(0xFF0F172A);
+  static const Color textDark = Color(0xFF172033);
   static const Color textLight = Color(0xFFF8FAFC);
 
-  static const Color subtextLight = Color(0xFF64748B);
+  static const Color subtextLight = Color(0xFF667085);
   static const Color subtextDark = Color(0xFF94A3B8);
 
-  static const Color borderLight = Color(0xFFE2E8F0);
+  static const Color borderLight = Color(0xFFE4E9F2);
   static const Color borderDark = Color(0xFF334155);
 
   // ── Удобные геттеры в зависимости от темы ────────────────────────

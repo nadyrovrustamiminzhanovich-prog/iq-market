@@ -40,7 +40,7 @@ class _MyDirectorySubmissionsScreenState
     final lang = Provider.of<AppConfigProvider>(context).language;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF4F7FC),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -49,13 +49,13 @@ class _MyDirectorySubmissionsScreenState
           TranslationService.t('dir_my_submissions', lang),
           style: GoogleFonts.inter(
             fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: const Color(0xFF0F172A),
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF172033),
           ),
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              size: 20, color: Color(0xFF0F172A)),
+              size: 20, color: Color(0xFF172033)),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -116,7 +116,7 @@ class _MyDirectorySubmissionsScreenState
                               style: GoogleFonts.inter(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
-                                color: const Color(0xFF475569),
+                                color: const Color(0xFF667085),
                               ),
                             ),
                             const SizedBox(height: 6),
@@ -147,8 +147,8 @@ class _MyDirectorySubmissionsScreenState
                 final Color badgeText;
                 final String badgeLabel;
                 if (item.status == 'approved') {
-                  badgeBg = const Color(0xFFDCFCE7);
-                  badgeText = const Color(0xFF15803D);
+                  badgeBg = const Color(0xFFEAF8F3);
+                  badgeText = const Color(0xFF16A879);
                   badgeLabel = TranslationService.t('dir_approved', lang);
                 } else if (item.status == 'rejected') {
                   badgeBg = const Color(0xFFFEE2E2);
@@ -228,8 +228,8 @@ class _MyDirectorySubmissionsScreenState
                           DirectoryActionHelpers.capitalizeFirst(item.title),
                           style: GoogleFonts.inter(
                             fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFF0F172A),
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF172033),
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -237,7 +237,7 @@ class _MyDirectorySubmissionsScreenState
                           '${item.city}${item.address.isNotEmpty ? ' • ${DirectoryActionHelpers.capitalizeFirst(item.address)}' : ''}',
                           style: GoogleFonts.inter(
                             fontSize: 13,
-                            color: const Color(0xFF64748B),
+                            color: const Color(0xFF667085),
                           ),
                         ),
                         if (item.status == 'rejected' &&
@@ -291,9 +291,9 @@ class _MyDirectorySubmissionsScreenState
                               ),
                             ),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF2563EB),
-                              backgroundColor: const Color(0xFFEFF6FF),
-                              side: const BorderSide(color: Color(0xFFDBEAFE)),
+                              foregroundColor: const Color(0xFF2864E8),
+                              backgroundColor: const Color(0xFFEEF3FD),
+                              side: const BorderSide(color: Color(0xFFD4E1FA)),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),

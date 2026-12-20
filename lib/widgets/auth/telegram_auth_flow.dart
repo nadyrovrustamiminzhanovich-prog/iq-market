@@ -170,9 +170,9 @@ class TelegramAuthFlow {
                                 child: Text(
                                   t('tg_otp_title'),
                                   style: GoogleFonts.inter(
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w700,
                                     fontSize: 19,
-                                    color: const Color(0xFF1A1D1E),
+                                    color: const Color(0xFF172033),
                                   ),
                                 ),
                               ),
@@ -276,10 +276,10 @@ class TelegramAuthFlow {
                                           char,
                                           style: GoogleFonts.inter(
                                             fontSize: 20,
-                                            fontWeight: FontWeight.w900,
+                                            fontWeight: FontWeight.w700,
                                             color: isDialogLoading
-                                                ? const Color(0xFF1A1D1E).withValues(alpha: 0.5)
-                                                : const Color(0xFF1A1D1E),
+                                                ? const Color(0xFF172033).withValues(alpha: 0.5)
+                                                : const Color(0xFF172033),
                                           ),
                                         ),
                                       );
@@ -379,7 +379,7 @@ class TelegramAuthFlow {
                                               : t('confirm'),
                                           style: GoogleFonts.inter(
                                             color: Colors.white,
-                                            fontWeight: FontWeight.w800,
+                                            fontWeight: FontWeight.w700,
                                             fontSize: 14,
                                           ),
                                         ),
@@ -473,7 +473,7 @@ class TelegramAuthFlow {
             width: 36,
             height: 36,
             decoration: const BoxDecoration(color: Color(0xFF0088CC), shape: BoxShape.circle),
-            child: Center(child: Text(num, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15))),
+            child: Center(child: Text(num, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15))),
           ),
           const SizedBox(width: 14),
           Icon(icon, color: const Color(0xFF0088CC), size: 22),
@@ -482,7 +482,7 @@ class TelegramAuthFlow {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Color(0xFF1A1D1E))),
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Color(0xFF172033))),
                 Text(sub, style: const TextStyle(color: Colors.black45, fontSize: 11)),
               ],
             ),
@@ -554,7 +554,7 @@ class TelegramAuthFlow {
                     const SizedBox(height: 20),
                     Text(
                       t('tg_verification'),
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF1A1D1E)),
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF172033)),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 6),
@@ -615,7 +615,7 @@ class TelegramAuthFlow {
                                       children: [
                                         const Icon(Icons.telegram_rounded, color: Colors.white, size: 22),
                                         const SizedBox(width: 10),
-                                        Text(t('open_tg_btn'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+                                        Text(t('open_tg_btn'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
                                       ],
                                     ),
                                   ),

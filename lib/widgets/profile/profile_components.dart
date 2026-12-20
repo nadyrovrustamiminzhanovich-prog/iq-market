@@ -52,7 +52,7 @@ class ProfileStatTile extends StatelessWidget {
                       value,
                       style: GoogleFonts.inter(
                         fontSize: 24,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                         color: Colors.white,
                         letterSpacing: -1,
                       ),
@@ -66,7 +66,7 @@ class ProfileStatTile extends StatelessWidget {
                       style: GoogleFonts.inter(
                         fontSize: 9,
                         color: Colors.white.withValues(alpha: 0.8),
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: 1.0,
                       ),
                     ),
@@ -136,7 +136,7 @@ class ProfileMenuBox extends StatelessWidget {
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: textColor),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: textColor),
               ),
             ],
           ),

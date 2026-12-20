@@ -6,7 +6,19 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class AppConfigProvider with ChangeNotifier {
-  String _language = StorageService.getString('app_lang') ?? 'Русский';
+  static const List<String> supportedLanguages = ['Русский', 'Қазақша', 'Уйғурчә'];
+  static String normalizeLanguage(String? lang) =>
+      (lang != null && supportedLanguages.contains(lang)) ? lang : 'Русский';
+  static Locale _localeForLanguage(String lang) {
+    const localeMap = {
+      'Русский': Locale('ru', 'RU'),
+      'Қазақша': Locale('kk', 'KZ'),
+      'Уйғурчә': Locale('ug'),
+    };
+    return localeMap[lang] ?? const Locale('ru', 'RU');
+  }
+
+  String _language = normalizeLanguage(StorageService.getString('app_lang'));
   String _city = StorageService.getString('user_location') ?? 'Все';
   Set<String> _favoriteIds = Set<String>.from(StorageService.getStringList('favorites') ?? []);
   Set<String> _favoriteDirectoryIds =
@@ -21,6 +33,7 @@ class AppConfigProvider with ChangeNotifier {
   void Function(String)? onLanguageChanged;
 
   AppConfigProvider({bool useFirebase = true}) : _useFirebase = useFirebase {
+    _locale = _localeForLanguage(_language);
     if (_useFirebase) {
       _checkAndReload();
       FirebaseAuth.instance.authStateChanges().listen((user) {
@@ -100,20 +113,16 @@ class AppConfigProvider with ChangeNotifier {
   }
 
   void setLanguage(String lang) {
-    if (_language == lang) return;
-    _language = lang;
-    StorageService.setString('app_lang', lang);
+    final normalized = normalizeLanguage(lang);
+    if (_language == normalized) return;
+    _language = normalized;
+    StorageService.setString('app_lang', normalized);
 
-    final localeMap = {
-      'Русский': const Locale('ru', 'RU'),
-      'Қазақша': const Locale('kk', 'KZ'),
-      'Уйғурчә': const Locale('ug'),
-    };
-    _locale = localeMap[lang] ?? const Locale('ru', 'RU');
+    _locale = _localeForLanguage(normalized);
 
     notifyListeners();
-    _syncToFirestore({'language': lang});
-    onLanguageChanged?.call(lang);
+    _syncToFirestore({'language': normalized});
+    onLanguageChanged?.call(normalized);
   }
 
   void setCity(String city) {
@@ -184,16 +193,12 @@ class AppConfigProvider with ChangeNotifier {
         // Sync language
         final String? firestoreLanguage = data['language'];
         if (firestoreLanguage != null && firestoreLanguage.isNotEmpty) {
-          if (_language != firestoreLanguage) {
-            _language = firestoreLanguage;
-            StorageService.setString('app_lang', firestoreLanguage);
-            final localeMap = {
-              'Русский': const Locale('ru', 'RU'),
-              'Қазақша': const Locale('kk', 'KZ'),
-              'Уйғурчә': const Locale('ug'),
-            };
-            _locale = localeMap[firestoreLanguage] ?? const Locale('ru', 'RU');
-            onLanguageChanged?.call(firestoreLanguage);
+          final normalizedFirestoreLang = normalizeLanguage(firestoreLanguage);
+          if (_language != normalizedFirestoreLang) {
+            _language = normalizedFirestoreLang;
+            StorageService.setString('app_lang', normalizedFirestoreLang);
+            _locale = _localeForLanguage(normalizedFirestoreLang);
+            onLanguageChanged?.call(normalizedFirestoreLang);
           }
         }
 

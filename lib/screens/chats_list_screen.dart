@@ -119,13 +119,13 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF4A80F0), Color(0xFF3B82F6)],
+                        colors: [Color(0xFF2864E8), Color(0xFF2864E8)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF4A80F0).withValues(alpha: 0.3),
+                          color: const Color(0xFF2864E8).withValues(alpha: 0.3),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         )
@@ -174,7 +174,7 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
               )
             : null,
         automaticallyImplyLeading: false,
-        title: Text(TranslationService.t('my_messages', lang), style: TextStyle(color: theme.colorScheme.onSurface, fontWeight: FontWeight.w900, fontSize: 20)),
+        title: Text(TranslationService.t('my_messages', lang), style: TextStyle(color: theme.colorScheme.onSurface, fontWeight: FontWeight.w700, fontSize: 20)),
         centerTitle: false,
         actions: [
           PopupMenuButton<String>(
@@ -221,7 +221,7 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF4A80F0),
+                        backgroundColor: const Color(0xFF2864E8),
                         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
@@ -428,7 +428,7 @@ class _ChatListTileState extends State<_ChatListTile> {
                             right: 0, bottom: 0,
                             child: Container(
                               width: 14, height: 14,
-                              decoration: BoxDecoration(color: const Color(0xFF22C55E), shape: BoxShape.circle, border: Border.all(color: theme.colorScheme.surface, width: 2.5)),
+                              decoration: BoxDecoration(color: const Color(0xFF16A879), shape: BoxShape.circle, border: Border.all(color: theme.colorScheme.surface, width: 2.5)),
                             ),
                           ),
                       ],
@@ -441,12 +441,12 @@ class _ChatListTileState extends State<_ChatListTile> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Expanded(child: Text(displaySellerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: theme.colorScheme.onSurface))),
-                              Text(widget.time, style: TextStyle(color: widget.unreadCount > 0 ? const Color(0xFF4A80F0) : Colors.grey, fontSize: 11, fontWeight: FontWeight.bold)),
+                              Expanded(child: Text(displaySellerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: theme.colorScheme.onSurface))),
+                              Text(widget.time, style: TextStyle(color: widget.unreadCount > 0 ? const Color(0xFF2864E8) : Colors.grey, fontSize: 11, fontWeight: FontWeight.bold)),
                             ],
                           ),
                           const SizedBox(height: 2),
-                          Text(widget.adTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF4A80F0), fontSize: 12, fontWeight: FontWeight.bold)),
+                          Text(widget.adTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF2864E8), fontSize: 12, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 6),
                           Row(
                             children: [
@@ -455,7 +455,7 @@ class _ChatListTileState extends State<_ChatListTile> {
                                 Container(
                                   margin: const EdgeInsets.only(left: 10),
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(color: const Color(0xFF4A80F0), borderRadius: BorderRadius.circular(10)),
+                                  decoration: BoxDecoration(color: const Color(0xFF2864E8), borderRadius: BorderRadius.circular(10)),
                                   child: Text(widget.unreadCount > 99 ? '99+' : '${widget.unreadCount}', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
                                 ),
                             ],

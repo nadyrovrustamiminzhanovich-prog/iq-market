@@ -214,7 +214,7 @@ class _FullscreenMediaGalleryState extends State<FullscreenMediaGallery> {
                     child: VideoPlayer(controller),
                   )
                 : (_isLoading
-                    ? const CircularProgressIndicator(color: Color(0xFF4A80F0))
+                    ? const CircularProgressIndicator(color: Color(0xFF2864E8))
                     : const SizedBox.shrink()),
           ),
           if (!_isLoading)
@@ -265,7 +265,7 @@ class _FullscreenMediaGalleryState extends State<FullscreenMediaGallery> {
                       controller,
                       allowScrubbing: true,
                       colors: const VideoProgressColors(
-                        playedColor: Color(0xFF4A80F0),
+                        playedColor: Color(0xFF2864E8),
                         bufferedColor: Colors.white30,
                         backgroundColor: Colors.white12,
                       ),

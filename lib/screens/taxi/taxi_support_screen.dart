@@ -174,7 +174,7 @@ class _TaxiSupportScreenState extends State<TaxiSupportScreen> {
     return SliverAppBar(
       expandedHeight: 120,
       pinned: true,
-      backgroundColor: const Color(0xFF4A80F0),
+      backgroundColor: const Color(0xFF2864E8),
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
         onPressed: () => Navigator.pop(context),
@@ -183,7 +183,7 @@ class _TaxiSupportScreenState extends State<TaxiSupportScreen> {
         background: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF4A80F0), Color(0xFF6366F1)],
+              colors: [Color(0xFF2864E8), Color(0xFF6366F1)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -195,7 +195,7 @@ class _TaxiSupportScreenState extends State<TaxiSupportScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  Text(_t(provider, 'title'), style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 20)),
+                  Text(_t(provider, 'title'), style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 20)),
                   const SizedBox(height: 3),
                   Text('$count ${_t(provider, 'questions')}', style: GoogleFonts.inter(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600)),
                 ],
@@ -224,7 +224,7 @@ class _TaxiSupportScreenState extends State<TaxiSupportScreen> {
             offset: const Offset(0, 8),
           )
         ],
-        border: Border.all(color: const Color(0xFF4A80F0).withValues(alpha: 0.15), width: 1.5),
+        border: Border.all(color: const Color(0xFF2864E8).withValues(alpha: 0.15), width: 1.5),
       ),
       child: Material(
         color: Colors.transparent,
@@ -256,13 +256,13 @@ class _TaxiSupportScreenState extends State<TaxiSupportScreen> {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        const Color(0xFF4A80F0).withValues(alpha: 0.15),
+                        const Color(0xFF2864E8).withValues(alpha: 0.15),
                         const Color(0xFF6366F1).withValues(alpha: 0.05),
                       ],
                     ),
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Icon(Icons.psychology_rounded, color: Color(0xFF4A80F0), size: 28),
+                  child: const Icon(Icons.psychology_rounded, color: Color(0xFF2864E8), size: 28),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -272,7 +272,7 @@ class _TaxiSupportScreenState extends State<TaxiSupportScreen> {
                       Text(
                         _t(provider, 'ai_assistant_title'),
                         style: GoogleFonts.inter(
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           fontSize: 14,
                           color: const Color(0xFF1E293B),
                           letterSpacing: 0.5,
@@ -282,7 +282,7 @@ class _TaxiSupportScreenState extends State<TaxiSupportScreen> {
                       Text(
                         _t(provider, 'ai_assistant_desc'),
                         style: GoogleFonts.inter(
-                          color: const Color(0xFF4A80F0),
+                          color: const Color(0xFF2864E8),
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),
@@ -290,7 +290,7 @@ class _TaxiSupportScreenState extends State<TaxiSupportScreen> {
                     ],
                   ),
                 ),
-                const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFF4A80F0), size: 16),
+                const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFF2864E8), size: 16),
               ],
             ),
           ),
@@ -317,7 +317,7 @@ class _TaxiSupportScreenState extends State<TaxiSupportScreen> {
             hintText: _t(provider, 'search_hint'),
             hintStyle: GoogleFonts.inter(color: Colors.grey.shade400, fontSize: 13, fontWeight: FontWeight.w600),
             border: InputBorder.none,
-            icon: const Icon(Icons.search_rounded, color: Color(0xFF4A80F0)),
+            icon: const Icon(Icons.search_rounded, color: Color(0xFF2864E8)),
             suffixIcon: _query.isNotEmpty
                 ? IconButton(icon: const Icon(Icons.close_rounded, color: Colors.grey), onPressed: () => setState(() => _query = ''))
                 : null,
@@ -345,15 +345,15 @@ class _TaxiSupportScreenState extends State<TaxiSupportScreen> {
               margin: const EdgeInsets.only(right: 10),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               decoration: BoxDecoration(
-                color: sel ? const Color(0xFF4A80F0) : Colors.white,
+                color: sel ? const Color(0xFF2864E8) : Colors.white,
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(color: sel ? Colors.transparent : Colors.black.withValues(alpha: 0.04)),
-                boxShadow: sel ? [BoxShadow(color: const Color(0xFF4A80F0).withValues(alpha: 0.25), blurRadius: 10, offset: const Offset(0, 4))] : [],
+                boxShadow: sel ? [BoxShadow(color: const Color(0xFF2864E8).withValues(alpha: 0.25), blurRadius: 10, offset: const Offset(0, 4))] : [],
               ),
               child: Row(children: [
                 Icon(icons[i], color: sel ? Colors.white : Colors.grey, size: 15),
                 const SizedBox(width: 6),
-                Text(categories[i], style: GoogleFonts.inter(color: sel ? Colors.white : Colors.black87, fontWeight: FontWeight.w800, fontSize: 13)),
+                Text(categories[i], style: GoogleFonts.inter(color: sel ? Colors.white : Colors.black87, fontWeight: FontWeight.w700, fontSize: 13)),
               ]),
             ),
           );
@@ -377,7 +377,7 @@ class _TaxiSupportScreenState extends State<TaxiSupportScreen> {
           ),
         ],
         border: Border.all(
-          color: const Color(0xFF4A80F0).withValues(alpha: 0.08),
+          color: const Color(0xFF2864E8).withValues(alpha: 0.08),
           width: 1.5,
         ),
       ),
@@ -392,7 +392,7 @@ class _TaxiSupportScreenState extends State<TaxiSupportScreen> {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      const Color(0xFF4A80F0).withValues(alpha: 0.15),
+                      const Color(0xFF2864E8).withValues(alpha: 0.15),
                       const Color(0xFF6366F1).withValues(alpha: 0.05),
                     ],
                     begin: Alignment.topLeft,
@@ -400,7 +400,7 @@ class _TaxiSupportScreenState extends State<TaxiSupportScreen> {
                   ),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Icon(Icons.headset_mic_rounded, color: Color(0xFF4A80F0), size: 28),
+                child: const Icon(Icons.headset_mic_rounded, color: Color(0xFF2864E8), size: 28),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -413,7 +413,7 @@ class _TaxiSupportScreenState extends State<TaxiSupportScreen> {
                           child: Text(
                             _t(provider, 'operator_title'),
                             style: GoogleFonts.inter(
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w700,
                               fontSize: 15,
                               color: const Color(0xFF1E293B),
                             ),
@@ -443,7 +443,7 @@ class _TaxiSupportScreenState extends State<TaxiSupportScreen> {
                                 style: GoogleFonts.inter(
                                   color: const Color(0xFF25D366),
                                   fontSize: 8.5,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w700,
                                   letterSpacing: 0.5,
                                 ),
                               ),
@@ -456,7 +456,7 @@ class _TaxiSupportScreenState extends State<TaxiSupportScreen> {
                     Text(
                       _t(provider, 'operator_hours'),
                       style: GoogleFonts.inter(
-                        color: const Color(0xFF64748B),
+                        color: const Color(0xFF667085),
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -558,7 +558,7 @@ class _TaxiSupportScreenState extends State<TaxiSupportScreen> {
             Text(
               title,
               style: GoogleFonts.inter(
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 fontSize: 13,
                 color: Colors.white,
               ),
@@ -601,9 +601,9 @@ class _FaqTileState extends State<_FaqTile> with SingleTickerProviderStateMixin 
       case 'taxi':
         return const Color(0xFF6366F1);
       case 'account':
-        return const Color(0xFF10B981);
+        return const Color(0xFF16A879);
       default:
-        return const Color(0xFF4A80F0);
+        return const Color(0xFF2864E8);
     }
   }
 
@@ -643,7 +643,7 @@ class _FaqTileState extends State<_FaqTile> with SingleTickerProviderStateMixin 
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(widget.item['q']!, style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 13.5, color: const Color(0xFF1A1D1E))),
+                  child: Text(widget.item['q']!, style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13.5, color: const Color(0xFF172033))),
                 ),
                 AnimatedRotation(
                   turns: _open ? 0.5 : 0,

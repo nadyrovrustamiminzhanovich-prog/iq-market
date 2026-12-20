@@ -57,11 +57,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const Color primaryColor = Color(0xFF2563EB);
+    const Color primaryColor = Color(0xFF2864E8);
     const Color backgroundColor = Color(0xFFF8FAFC);
     const Color cardColor = Colors.white;
     const Color titleColor = Color(0xFF0F172A);
-    const Color subtitleColor = Color(0xFF64748B);
+    const Color subtitleColor = Color(0xFF667085);
 
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -149,7 +149,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(
                             fontSize: 22,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             color: titleColor,
                             letterSpacing: -0.4,
                           ),
@@ -251,7 +251,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.inter(
                                 fontSize: 18,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w700,
                                 color: titleColor,
                               ),
                             ),
@@ -290,7 +290,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                               textAlign: TextAlign.center,
                               style: GoogleFonts.inter(
                                 fontSize: 22,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w700,
                                 color: titleColor,
                               ),
                             ),
@@ -300,7 +300,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                               textAlign: TextAlign.center,
                               style: GoogleFonts.inter(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: subtitleColor,
                                 letterSpacing: 0.8,
                               ),
@@ -327,7 +327,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   widget.sectionTitle.toUpperCase(),
                   style: GoogleFonts.inter(
                     fontSize: 12,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: subtitleColor,
                     letterSpacing: 1.0,
                   ),
@@ -405,12 +405,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: const Color(0xFFEEF3FD),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(
                   icon,
-                  color: const Color(0xFF2563EB),
+                  color: const Color(0xFF2864E8),
                   size: 22,
                 ),
               ),

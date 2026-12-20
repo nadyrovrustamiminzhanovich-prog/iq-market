@@ -506,7 +506,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
           children: [
             Text(
               TranslationService.t('choose_source', Provider.of<AppConfigProvider>(context, listen: false).language),
-              style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 16, color: const Color(0xFF1E293B)),
+              style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16, color: const Color(0xFF1E293B)),
             ),
             const SizedBox(height: 24),
             Row(
@@ -519,13 +519,13 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                       Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+                          color: const Color(0xFF2864E8).withValues(alpha: 0.1),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.camera_alt_rounded, color: Color(0xFF2563EB), size: 30),
+                        child: const Icon(Icons.camera_alt_rounded, color: Color(0xFF2864E8), size: 30),
                       ),
                       const SizedBox(height: 10),
-                      Text(TranslationService.t('camera', Provider.of<AppConfigProvider>(context, listen: false).language), style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 12, color: const Color(0xFF475569))),
+                      Text(TranslationService.t('camera', Provider.of<AppConfigProvider>(context, listen: false).language), style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 12, color: const Color(0xFF667085))),
                     ],
                   ),
                 ),
@@ -536,13 +536,13 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                       Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF10B981).withValues(alpha: 0.1),
+                          color: const Color(0xFF16A879).withValues(alpha: 0.1),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.photo_library_rounded, color: Color(0xFF10B981), size: 30),
+                        child: const Icon(Icons.photo_library_rounded, color: Color(0xFF16A879), size: 30),
                       ),
                       const SizedBox(height: 10),
-                      Text(TranslationService.t('gallery', Provider.of<AppConfigProvider>(context, listen: false).language), style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 12, color: const Color(0xFF475569))),
+                      Text(TranslationService.t('gallery', Provider.of<AppConfigProvider>(context, listen: false).language), style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 12, color: const Color(0xFF667085))),
                     ],
                   ),
                 ),
@@ -781,7 +781,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
       return Scaffold(
         backgroundColor: t.bg,
         body: const Center(
-          child: CircularProgressIndicator(color: Color(0xFF2563EB)),
+          child: CircularProgressIndicator(color: Color(0xFF2864E8)),
         ),
       );
     }
@@ -805,7 +805,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
+          colors: [Color(0xFF1E3A8A), Color(0xFF2864E8)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -840,7 +840,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
               children: [
                 Text(
                   'Стать водителем IQ-Market',
-                  style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17),
+                  style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17),
                 ),
                 Text(
                   _step == 0
@@ -861,7 +861,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
             ),
             child: Text(
               '${_step + 1}/3',
-              style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13),
+              style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
             ),
           ),
         ],
@@ -882,8 +882,8 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
           final isDone = index < _step;
           final isActive = index == _step;
           final color = isDone
-              ? const Color(0xFF10B981)
-              : (isActive ? const Color(0xFF2563EB) : t.border);
+              ? const Color(0xFF16A879)
+              : (isActive ? const Color(0xFF2864E8) : t.border);
 
           return Expanded(
             child: Row(
@@ -892,7 +892,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                   Expanded(
                     child: Container(
                       height: 3,
-                      color: isDone ? const Color(0xFF10B981) : t.border.withValues(alpha: 0.4),
+                      color: isDone ? const Color(0xFF16A879) : t.border.withValues(alpha: 0.4),
                     ),
                   ),
                 Column(
@@ -903,8 +903,8 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                       height: isActive ? 38 : 30,
                       decoration: BoxDecoration(
                         color: isDone
-                            ? const Color(0xFF10B981)
-                            : (isActive ? const Color(0xFF2563EB).withValues(alpha: 0.1) : t.bg),
+                            ? const Color(0xFF16A879)
+                            : (isActive ? const Color(0xFF2864E8).withValues(alpha: 0.1) : t.bg),
                         shape: BoxShape.circle,
                         border: Border.all(color: color, width: isActive ? 2.5 : 1.5),
                       ),
@@ -912,7 +912,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                         child: isDone
                             ? const Icon(Icons.check_rounded, color: Colors.white, size: 16)
                             : Icon(stepIcons[index],
-                                color: isActive ? const Color(0xFF2563EB) : t.sub.withValues(alpha: 0.6),
+                                color: isActive ? const Color(0xFF2864E8) : t.sub.withValues(alpha: 0.6),
                                 size: isActive ? 18 : 14),
                       ),
                     ),
@@ -921,8 +921,8 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                       stepTitles[index],
                       style: GoogleFonts.inter(
                         fontSize: 10,
-                        fontWeight: isActive ? FontWeight.w900 : FontWeight.w600,
-                        color: isActive ? const Color(0xFF2563EB) : t.sub,
+                        fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
+                        color: isActive ? const Color(0xFF2864E8) : t.sub,
                       ),
                     ),
                   ],
@@ -931,7 +931,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                   Expanded(
                     child: Container(
                       height: 3,
-                      color: isDone ? const Color(0xFF10B981) : t.border.withValues(alpha: 0.4),
+                      color: isDone ? const Color(0xFF16A879) : t.border.withValues(alpha: 0.4),
                     ),
                   ),
               ],
@@ -1002,8 +1002,8 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                   children: [
                     Text(
                       'Зачем нужна проверка Telegram?',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w900,
+                      style: GoogleFonts.inter(
+                        fontWeight: FontWeight.w700,
                         fontSize: 14,
                         color: t.text,
                       ),
@@ -1029,7 +1029,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
         if (_tgStep == 0) ...[
           Text(
             'Введите ваш номер телефона',
-            style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w800, color: t.text),
+            style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: t.text),
           ),
           const SizedBox(height: 10),
           Container(
@@ -1049,7 +1049,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                 hintText: '+7 (700) 000-00-00',
                 hintStyle: TextStyle(color: t.sub.withValues(alpha: 0.4)),
                 border: InputBorder.none,
-                prefixIcon: Icon(Icons.phone_rounded, color: const Color(0xFF2563EB), size: 22),
+                prefixIcon: Icon(Icons.phone_rounded, color: const Color(0xFF2864E8), size: 22),
               ),
             ),
           ),
@@ -1099,7 +1099,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
               icon: const Icon(Icons.telegram_rounded, color: Colors.white, size: 22),
               label: Text(
                 'ОТКРЫТЬ TELEGRAM БОТА',
-                style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w900, fontSize: 14),
+                style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 14),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF0088CC),
@@ -1131,7 +1131,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
             ),
           ),
           const SizedBox(height: 20),
-          Text('Введите 6-значный код:', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w800, color: t.text)),
+          Text('Введите 6-значный код:', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: t.text)),
           const SizedBox(height: 14),
 
           TextField(
@@ -1141,7 +1141,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
             autofocus: true,
             enabled: !_isVerifyingOtp,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 8, color: t.text),
+            style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 8, color: t.text),
             textAlign: TextAlign.center,
             decoration: InputDecoration(
               counterText: "",
@@ -1168,14 +1168,14 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
             child: ElevatedButton(
               onPressed: (_otpCtrl.text.length == 6 && !_isVerifyingOtp) ? _verifyTelegramOtp : null,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2563EB),
+                backgroundColor: const Color(0xFF2864E8),
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                 elevation: 0,
               ),
               child: _isVerifyingOtp
                   ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
-                  : Text('ПОДТВЕРДИТЬ И ПЕРЕЙТИ К ШАГУ 2 →', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w900, fontSize: 13)),
+                  : Text('ПОДТВЕРДИТЬ И ПЕРЕЙТИ К ШАГУ 2 →', style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13)),
             ),
           ),
         ],
@@ -1190,7 +1190,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
       children: [
         Text(
           '1. Загрузите 2 фотографии',
-          style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w900, fontSize: 16),
+          style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w700, fontSize: 16),
         ),
         const SizedBox(height: 6),
         Text(
@@ -1206,7 +1206,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
         const SizedBox(height: 24),
         Text(
           '2. Укажите данные автомобиля',
-          style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w900, fontSize: 16),
+          style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w700, fontSize: 16),
         ),
         const SizedBox(height: 14),
 
@@ -1218,11 +1218,11 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
             decoration: BoxDecoration(
               color: t.card,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _selectedBrand != null ? const Color(0xFF2563EB) : t.border, width: _selectedBrand != null ? 2 : 1),
+              border: Border.all(color: _selectedBrand != null ? const Color(0xFF2864E8) : t.border, width: _selectedBrand != null ? 2 : 1),
             ),
             child: Row(
               children: [
-                const Icon(Icons.directions_car_filled_rounded, color: Color(0xFF2563EB), size: 20),
+                const Icon(Icons.directions_car_filled_rounded, color: Color(0xFF2864E8), size: 20),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -1246,11 +1246,11 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
               decoration: BoxDecoration(
                 color: t.card,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: _selectedModel != null ? const Color(0xFF2563EB) : t.border, width: _selectedModel != null ? 2 : 1),
+                border: Border.all(color: _selectedModel != null ? const Color(0xFF2864E8) : t.border, width: _selectedModel != null ? 2 : 1),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.list_alt_rounded, color: Color(0xFF2563EB), size: 20),
+                  const Icon(Icons.list_alt_rounded, color: Color(0xFF2864E8), size: 20),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -1276,14 +1276,14 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
           decoration: BoxDecoration(
             color: t.card,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _selectedColor != null ? const Color(0xFF2563EB) : t.border),
+            border: Border.all(color: _selectedColor != null ? const Color(0xFF2864E8) : t.border),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: _selectedColor,
               hint: Row(
                 children: [
-                  const Icon(Icons.color_lens_rounded, color: Color(0xFF2563EB), size: 20),
+                  const Icon(Icons.color_lens_rounded, color: Color(0xFF2864E8), size: 20),
                   const SizedBox(width: 12),
                   Text('Цвет кузова', style: GoogleFonts.inter(color: t.sub, fontWeight: FontWeight.w700, fontSize: 14)),
                 ],
@@ -1316,7 +1316,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                 side: BorderSide(color: t.border),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
-              child: const Icon(Icons.arrow_back_rounded, color: Color(0xFF2563EB)),
+              child: const Icon(Icons.arrow_back_rounded, color: Color(0xFF2864E8)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1327,20 +1327,20 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                   height: 54,
                   decoration: BoxDecoration(
                     gradient: _canSubmitStep2
-                        ? const LinearGradient(colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)])
+                        ? const LinearGradient(colors: [Color(0xFF2864E8), Color(0xFF1E52C7)])
                         : null,
                     color: _canSubmitStep2 ? null : t.border,
                     borderRadius: BorderRadius.circular(18),
                     boxShadow: _canSubmitStep2
-                        ? [BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 4))]
+                        ? [BoxShadow(color: const Color(0xFF2864E8).withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 4))]
                         : [],
                   ),
                   child: Center(
                     child: Text(
                       'ОТПРАВИТЬ НА ПРОВЕРКУ 🚀',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: GoogleFonts.inter(
                         color: _canSubmitStep2 ? Colors.white : t.sub,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                         fontSize: 13.5,
                       ),
                     ),
@@ -1376,7 +1376,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
               const SizedBox(height: 24),
               Text(
                 'Заявка отклонена ❌',
-                style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w900, fontSize: 22),
+                style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w700, fontSize: 22),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
@@ -1391,7 +1391,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                   children: [
                     Text(
                       'Причина отказа:',
-                      style: GoogleFonts.inter(color: Colors.red, fontWeight: FontWeight.w800, fontSize: 13),
+                      style: GoogleFonts.inter(color: Colors.red, fontWeight: FontWeight.w700, fontSize: 13),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -1409,9 +1409,9 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                 child: ElevatedButton.icon(
                   onPressed: _restartVerification,
                   icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 22),
-                  label: Text('ПОДАТЬ ЗАЯВКУ ЗАНОВО', style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
+                  label: Text('ПОДАТЬ ЗАЯВКУ ЗАНОВО', style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
+                    backgroundColor: const Color(0xFF2864E8),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                     elevation: 0,
                   ),
@@ -1446,7 +1446,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
             const SizedBox(height: 24),
             Text(
               _needsManual ? 'Заявка отправлена на проверку!' : 'Документы одобрены ИИ!',
-              style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w900, fontSize: 22),
+              style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w700, fontSize: 22),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
@@ -1473,7 +1473,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Уведомление в Бот', style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w800, fontSize: 13)),
+                        Text('Уведомление в Бот', style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w700, fontSize: 13)),
                         Text('Статус верификации автоматически обновится в приложении.', style: GoogleFonts.inter(color: t.sub, fontSize: 11)),
                       ],
                     ),
@@ -1492,7 +1492,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   elevation: 0,
                 ),
-                child: Text('ВЕРНУТЬСЯ НА ГЛАВНУЮ', style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
+                child: Text('ВЕРНУТЬСЯ НА ГЛАВНУЮ', style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
               ),
             ),
           ],
@@ -1515,22 +1515,22 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(colors: [
-                  const Color(0xFF2563EB).withValues(alpha: 0.3 + 0.4 * _dotCtrl.value),
-                  const Color(0xFF2563EB).withValues(alpha: 0.05),
+                  const Color(0xFF2864E8).withValues(alpha: 0.3 + 0.4 * _dotCtrl.value),
+                  const Color(0xFF2864E8).withValues(alpha: 0.05),
                 ]),
               ),
-              child: const Icon(Icons.smart_toy_rounded, color: Color(0xFF2563EB), size: 44),
+              child: const Icon(Icons.smart_toy_rounded, color: Color(0xFF2864E8), size: 44),
             ),
           ),
           const SizedBox(height: 24),
-          Text('ИИ проверяет документы...', style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w900, fontSize: 18)),
+          Text('ИИ проверяет документы...', style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w700, fontSize: 18)),
           const SizedBox(height: 10),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
             child: Text(_aiMsg, key: ValueKey(_aiMsg), textAlign: TextAlign.center, style: GoogleFonts.inter(color: t.sub, fontSize: 13)),
           ),
           const SizedBox(height: 28),
-          SizedBox(width: 180, child: LinearProgressIndicator(color: const Color(0xFF2563EB), backgroundColor: t.border, borderRadius: BorderRadius.circular(4), minHeight: 6)),
+          SizedBox(width: 180, child: LinearProgressIndicator(color: const Color(0xFF2864E8), backgroundColor: t.border, borderRadius: BorderRadius.circular(4), minHeight: 6)),
         ],
       ),
     );
@@ -1546,7 +1546,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
         decoration: BoxDecoration(
           color: t.card,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: file != null ? const Color(0xFF10B981) : t.border, width: file != null ? 2 : 1),
+          border: Border.all(color: file != null ? const Color(0xFF16A879) : t.border, width: file != null ? 2 : 1),
         ),
         child: file != null
             ? ClipRRect(
@@ -1560,7 +1560,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                       right: 8,
                       child: Container(
                         padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle),
+                        decoration: const BoxDecoration(color: Color(0xFF16A879), shape: BoxShape.circle),
                         child: const Icon(Icons.check, color: Colors.white, size: 14),
                       ),
                     ),
@@ -1572,8 +1572,8 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                   const SizedBox(width: 16),
                   Container(
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: const Color(0xFF2563EB).withValues(alpha: 0.1), shape: BoxShape.circle),
-                    child: const Icon(Icons.add_a_photo_rounded, color: Color(0xFF2563EB), size: 24),
+                    decoration: BoxDecoration(color: const Color(0xFF2864E8).withValues(alpha: 0.1), shape: BoxShape.circle),
+                    child: const Icon(Icons.add_a_photo_rounded, color: Color(0xFF2864E8), size: 24),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -1581,7 +1581,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title, style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w800, fontSize: 13.5)),
+                        Text(title, style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w700, fontSize: 13.5)),
                         const SizedBox(height: 2),
                         Text(sub, style: GoogleFonts.inter(color: t.sub, fontSize: 11)),
                       ],
@@ -1613,11 +1613,11 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: GoogleFonts.inter(color: t.sub.withValues(alpha: 0.5)),
-            prefixIcon: Icon(icon, color: const Color(0xFF2563EB), size: 20),
+            prefixIcon: Icon(icon, color: const Color(0xFF2864E8), size: 20),
             filled: true,
             fillColor: t.card,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: t.border)),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF2563EB), width: 2)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF2864E8), width: 2)),
             contentPadding: const EdgeInsets.symmetric(vertical: 14),
           ),
         ),
@@ -1638,7 +1638,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
           child: Column(
             children: [
               Container(width: 40, height: 4, margin: const EdgeInsets.symmetric(vertical: 12), decoration: BoxDecoration(color: t.border, borderRadius: BorderRadius.circular(10))),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text('Выберите марку авто', style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w900, fontSize: 18))),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text('Выберите марку авто', style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w700, fontSize: 18))),
               const SizedBox(height: 14),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -1647,7 +1647,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                   style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w700),
                   decoration: InputDecoration(
                     hintText: 'Поиск марки...',
-                    prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF2563EB)),
+                    prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF2864E8)),
                     filled: true,
                     fillColor: t.card,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
@@ -1675,17 +1675,17 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                         decoration: BoxDecoration(
-                          color: _selectedBrand == b ? const Color(0xFF2563EB).withValues(alpha: 0.1) : t.card,
+                          color: _selectedBrand == b ? const Color(0xFF2864E8).withValues(alpha: 0.1) : t.card,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: _selectedBrand == b ? const Color(0xFF2563EB) : Colors.transparent, width: 1.5),
+                          border: Border.all(color: _selectedBrand == b ? const Color(0xFF2864E8) : Colors.transparent, width: 1.5),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.directions_car_filled_rounded, color: _selectedBrand == b ? const Color(0xFF2563EB) : t.sub, size: 20),
+                            Icon(Icons.directions_car_filled_rounded, color: _selectedBrand == b ? const Color(0xFF2864E8) : t.sub, size: 20),
                             const SizedBox(width: 12),
                             Text(b, style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w700)),
                             const Spacer(),
-                            if (_selectedBrand == b) const Icon(Icons.check_circle_rounded, color: Color(0xFF2563EB), size: 18),
+                            if (_selectedBrand == b) const Icon(Icons.check_circle_rounded, color: Color(0xFF2864E8), size: 18),
                           ],
                         ),
                       ),
@@ -1714,7 +1714,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
           child: Column(
             children: [
               Container(width: 40, height: 4, margin: const EdgeInsets.symmetric(vertical: 12), decoration: BoxDecoration(color: t.border, borderRadius: BorderRadius.circular(10))),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text('Модель $_selectedBrand', style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w900, fontSize: 18))),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text('Модель $_selectedBrand', style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w700, fontSize: 18))),
               const SizedBox(height: 14),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -1723,7 +1723,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                   style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w700),
                   decoration: InputDecoration(
                     hintText: 'Поиск модели...',
-                    prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF2563EB)),
+                    prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF2864E8)),
                     filled: true,
                     fillColor: t.card,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
@@ -1750,15 +1750,15 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                         decoration: BoxDecoration(
-                          color: _selectedModel == m ? const Color(0xFF2563EB).withValues(alpha: 0.1) : t.card,
+                          color: _selectedModel == m ? const Color(0xFF2864E8).withValues(alpha: 0.1) : t.card,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: _selectedModel == m ? const Color(0xFF2563EB) : Colors.transparent, width: 1.5),
+                          border: Border.all(color: _selectedModel == m ? const Color(0xFF2864E8) : Colors.transparent, width: 1.5),
                         ),
                         child: Row(
                           children: [
                             Text(m, style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w700)),
                             const Spacer(),
-                            if (_selectedModel == m) const Icon(Icons.check_circle_rounded, color: Color(0xFF2563EB), size: 18),
+                            if (_selectedModel == m) const Icon(Icons.check_circle_rounded, color: Color(0xFF2864E8), size: 18),
                           ],
                         ),
                       ),

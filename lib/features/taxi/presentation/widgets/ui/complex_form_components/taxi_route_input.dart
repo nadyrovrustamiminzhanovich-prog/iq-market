@@ -37,7 +37,7 @@ class TaxiRouteInputWidget extends StatelessWidget {
             child: Container(
               width: 1.5,
               decoration: BoxDecoration(
-                color: const Color(0xFF4A80F0).withValues(alpha: 0.3),
+                color: const Color(0xFF2864E8).withValues(alpha: 0.3),
               ),
             ),
           ),
@@ -66,7 +66,7 @@ class TaxiRouteInputWidget extends StatelessWidget {
                     shape: BoxShape.circle,
                     border: Border.all(color: const Color(0xFFF1F5F9)),
                   ),
-                  child: const Icon(Icons.swap_vert_rounded, color: Color(0xFF4A80F0), size: 20),
+                  child: const Icon(Icons.swap_vert_rounded, color: Color(0xFF2864E8), size: 20),
                 ),
               ),
             ),

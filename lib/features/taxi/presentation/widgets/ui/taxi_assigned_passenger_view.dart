@@ -73,23 +73,23 @@ class _TaxiAssignedPassengerViewState extends State<TaxiAssignedPassengerView> {
                   children: [
                     Row(
                       children: [
-                        Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF4A80F0), shape: BoxShape.circle)),
+                        Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF2864E8), shape: BoxShape.circle)),
                         const SizedBox(width: 8),
                         Text(
                           'АКТИВНЫЙ ЗАКАЗ',
-                          style: GoogleFonts.inter(fontWeight: FontWeight.w900, color: const Color(0xFF4A80F0), fontSize: 11, letterSpacing: 1),
+                          style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: const Color(0xFF2864E8), fontSize: 11, letterSpacing: 1),
                         ),
                       ],
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF4A80F0),
+                        color: const Color(0xFF2864E8),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         '$price ₸',
-                        style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14),
+                        style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
                       ),
                     ),
                   ],
@@ -97,12 +97,12 @@ class _TaxiAssignedPassengerViewState extends State<TaxiAssignedPassengerView> {
                 const SizedBox(height: 16),
                 Text(
                   '${data['from']} → ${data['to']}',
-                  style: GoogleFonts.inter(color: const Color(0xFF4A80F0), fontWeight: FontWeight.w800, fontSize: 16),
+                  style: GoogleFonts.inter(color: const Color(0xFF2864E8), fontWeight: FontWeight.w700, fontSize: 16),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Выезд: ${TaxiProvider.formatTaxiDisplayDate(data, provider.curLang)} в ${data['time']}',
-                  style: GoogleFonts.inter(color: const Color(0xFF4A80F0), fontSize: 15, fontWeight: FontWeight.w600),
+                  style: GoogleFonts.inter(color: const Color(0xFF2864E8), fontSize: 15, fontWeight: FontWeight.w600),
                 ),
               ],
             ),
@@ -129,7 +129,7 @@ class _TaxiAssignedPassengerViewState extends State<TaxiAssignedPassengerView> {
                       radius: 30,
                       backgroundColor: const Color(0xFFF1F5F9),
                       backgroundImage: passengerImg.isNotEmpty ? NetworkImage(passengerImg) : null,
-                      child: passengerImg.isEmpty ? const Icon(Icons.person, color: Color(0xFF64748B), size: 28) : null,
+                      child: passengerImg.isEmpty ? const Icon(Icons.person, color: Color(0xFF667085), size: 28) : null,
                     ),
                     const SizedBox(width: 16),
                     Expanded(
@@ -138,7 +138,7 @@ class _TaxiAssignedPassengerViewState extends State<TaxiAssignedPassengerView> {
                         children: [
                           Text(
                             passengerName,
-                            style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 16, color: const Color(0xFF1E293B)),
+                            style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16, color: const Color(0xFF1E293B)),
                           ),
                           const SizedBox(height: 4),
                           TaxiRatingWidget(provider: provider, t: t, userId: passengerId, targetRole: 'passenger'),
@@ -154,12 +154,12 @@ class _TaxiAssignedPassengerViewState extends State<TaxiAssignedPassengerView> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF64748B), size: 16),
+                      const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF667085), size: 16),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           data['comment'],
-                          style: GoogleFonts.inter(fontSize: 12.5, color: const Color(0xFF475569), height: 1.3, fontStyle: FontStyle.italic),
+                          style: GoogleFonts.inter(fontSize: 12.5, color: const Color(0xFF667085), height: 1.3, fontStyle: FontStyle.italic),
                         ),
                       ),
                     ],
@@ -198,12 +198,12 @@ class _TaxiAssignedPassengerViewState extends State<TaxiAssignedPassengerView> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.phone_rounded, color: Color(0xFF4A80F0), size: 20),
+                          const Icon(Icons.phone_rounded, color: Color(0xFF2864E8), size: 20),
                           const SizedBox(width: 8),
                           Text(
                             'Позвонить',
                             style: GoogleFonts.inter(
-                              color: const Color(0xFF4A80F0),
+                              color: const Color(0xFF2864E8),
                               fontWeight: FontWeight.w700,
                               fontSize: 14,
                             ),
@@ -247,12 +247,12 @@ class _TaxiAssignedPassengerViewState extends State<TaxiAssignedPassengerView> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF4A80F0), size: 20),
+                          const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF2864E8), size: 20),
                           const SizedBox(width: 8),
                           Text(
                             'Написать',
                             style: GoogleFonts.inter(
-                              color: const Color(0xFF4A80F0),
+                              color: const Color(0xFF2864E8),
                               fontWeight: FontWeight.w700,
                               fontSize: 14,
                             ),
@@ -324,7 +324,7 @@ class _TaxiAssignedPassengerViewState extends State<TaxiAssignedPassengerView> {
                       )
                     : Text(
                         'ЗАВЕРШИТЬ ПОЕЗДКУ',
-                        style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: 0.5),
+                        style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14, letterSpacing: 0.5),
                       ),
               ),
             ),
@@ -338,13 +338,13 @@ class _TaxiAssignedPassengerViewState extends State<TaxiAssignedPassengerView> {
                 builder: (ctx) => AlertDialog(
                   backgroundColor: t.bg,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                  title: Text(provider.translate('cancelRideTitle'), style: GoogleFonts.inter(fontWeight: FontWeight.w900, color: t.text)),
+                  title: Text(provider.translate('cancelRideTitle'), style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: t.text)),
                   content: Text(provider.translate('cancelCurrentRideDesc'), style: GoogleFonts.inter(color: t.sub, fontSize: 13)),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(provider.translate('noBtn'), style: GoogleFonts.inter(color: t.sub, fontWeight: FontWeight.bold))),
                     TextButton(
                       onPressed: () => Navigator.pop(ctx, true),
-                      child: Text(provider.translate('yesCancelBtn'), style: GoogleFonts.inter(color: Colors.red, fontWeight: FontWeight.w900)),
+                      child: Text(provider.translate('yesCancelBtn'), style: GoogleFonts.inter(color: Colors.red, fontWeight: FontWeight.w700)),
                     ),
                   ],
                 ),

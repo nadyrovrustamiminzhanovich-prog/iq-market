@@ -92,7 +92,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF4F7FC),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -103,7 +103,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         title: Text(
           'ПОЛЬЗОВАТЕЛИ',
           style: GoogleFonts.inter(
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
             fontSize: 16,
             letterSpacing: 0.5,
             color: const Color(0xFF0F172A),
@@ -211,9 +211,9 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   children: [
                     Row(
                       children: [
-                        _summaryPill('Всего', '$total', const Color(0xFF4A80F0)),
+                        _summaryPill('Всего', '$total', const Color(0xFF2864E8)),
                         const SizedBox(width: 8),
-                        _summaryPill('Онлайн', '$onlineCount', const Color(0xFF10B981), showDot: true),
+                        _summaryPill('Онлайн', '$onlineCount', const Color(0xFF16A879), showDot: true),
                         const SizedBox(width: 8),
                         _summaryPill('Сегодня', '+$newTodayCount', const Color(0xFF6366F1)),
                         const SizedBox(width: 8),
@@ -293,14 +293,14 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
           Icon(
             selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
             size: 18,
-            color: selected ? const Color(0xFF4A80F0) : Colors.grey[400],
+            color: selected ? const Color(0xFF2864E8) : Colors.grey[400],
           ),
           const SizedBox(width: 10),
           Text(
             label,
             style: GoogleFonts.inter(
               fontSize: 13,
-              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
               color: const Color(0xFF0F172A),
             ),
           ),
@@ -336,7 +336,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   value,
                   style: GoogleFonts.inter(
                     fontSize: 15,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     color: color,
                   ),
                 ),
@@ -350,7 +350,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               style: GoogleFonts.inter(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF475569),
+                color: const Color(0xFF667085),
               ),
             ),
           ],
@@ -377,7 +377,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
             style: GoogleFonts.inter(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: selected ? Colors.white : const Color(0xFF475569),
+              color: selected ? Colors.white : const Color(0xFF667085),
             ),
           ),
         ),
@@ -397,7 +397,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         text,
         style: GoogleFonts.inter(
           fontSize: 9,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w700,
           color: color,
           letterSpacing: 0.3,
         ),
@@ -464,9 +464,9 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                             ? Text(
                                 initial,
                                 style: GoogleFonts.inter(
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 18,
-                                  color: const Color(0xFF475569),
+                                  color: const Color(0xFF667085),
                                 ),
                               )
                             : null,
@@ -479,7 +479,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                             width: 13,
                             height: 13,
                             decoration: BoxDecoration(
-                              color: const Color(0xFF10B981),
+                              color: const Color(0xFF16A879),
                               shape: BoxShape.circle,
                               border: Border.all(color: Colors.white, width: 2),
                             ),
@@ -504,8 +504,8 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                                 '#$position',
                                 style: GoogleFonts.inter(
                                   fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: const Color(0xFF64748B),
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF667085),
                                 ),
                               ),
                             ),
@@ -516,7 +516,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.inter(
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 15,
                                   color: const Color(0xFF0F172A),
                                 ),
@@ -527,7 +527,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                               Icon(
                                 PhosphorIcons.sealCheck(PhosphorIconsStyle.fill),
                                 size: 16,
-                                color: const Color(0xFF4A80F0),
+                                color: const Color(0xFF2864E8),
                               ),
                             ],
                           ],
@@ -537,7 +537,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                           spacing: 6,
                           runSpacing: 4,
                           children: [
-                            if (isNew) _badge('NEW', const Color(0xFF10B981)),
+                            if (isNew) _badge('NEW', const Color(0xFF16A879)),
                             if (isAdmin) _badge('ADMIN', const Color(0xFF6366F1)),
                             if (isBanned) _badge('БАН', Colors.redAccent),
                             if (user.isTelegramVerified) _badge('TG', const Color(0xFF0EA5E9)),
@@ -551,7 +551,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(
                             fontSize: 12,
-                            color: const Color(0xFF64748B),
+                            color: const Color(0xFF667085),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -571,7 +571,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 ),
                 child: Row(
                   children: [
-                    Icon(PhosphorIcons.calendarBlank(), size: 13, color: const Color(0xFF64748B)),
+                    Icon(PhosphorIcons.calendarBlank(), size: 13, color: const Color(0xFF667085)),
                     const SizedBox(width: 5),
                     Expanded(
                       child: Text(
@@ -591,7 +591,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                       style: GoogleFonts.inter(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: user.isOnline ? const Color(0xFF10B981) : const Color(0xFF64748B),
+                        color: user.isOnline ? const Color(0xFF16A879) : const Color(0xFF667085),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -704,7 +704,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 context: context,
                 builder: (ctx) => AlertDialog(
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                  title: Text('Заблокировать пользователя?', style: GoogleFonts.inter(fontWeight: FontWeight.w900)),
+                  title: Text('Заблокировать пользователя?', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
                   content: Text('Аккаунт «${user.name}» будет заблокирован.'),
                   actions: [
                     TextButton(
@@ -753,7 +753,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
           value: 'open',
           child: Row(
             children: [
-              Icon(PhosphorIcons.identificationCard(), size: 20, color: const Color(0xFF4A80F0)),
+              Icon(PhosphorIcons.identificationCard(), size: 20, color: const Color(0xFF2864E8)),
               const SizedBox(width: 12),
               const Text('Открыть карточку'),
             ],
@@ -786,13 +786,13 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               Icon(
                 isBanned ? PhosphorIcons.lockOpen() : PhosphorIcons.prohibit(),
                 size: 20,
-                color: isBanned ? const Color(0xFF10B981) : Colors.redAccent,
+                color: isBanned ? const Color(0xFF16A879) : Colors.redAccent,
               ),
               const SizedBox(width: 12),
               Text(
                 isBanned ? 'Разблокировать' : 'Заблокировать',
                 style: TextStyle(
-                  color: isBanned ? const Color(0xFF10B981) : Colors.redAccent,
+                  color: isBanned ? const Color(0xFF16A879) : Colors.redAccent,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -812,7 +812,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
           const SizedBox(height: 16),
           Text(
             'Пользователи не найдены',
-            style: GoogleFonts.inter(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.grey),
+            style: GoogleFonts.inter(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.grey),
           ),
         ],
       ),

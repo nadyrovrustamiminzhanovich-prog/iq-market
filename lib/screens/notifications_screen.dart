@@ -123,18 +123,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF4F7FC),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF1A1D1E), size: 20),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF172033), size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           _t('title'), // ✅ Переводится на все 3 языка (было захардкожено 'Мои сообщения')
-          style: const TextStyle(color: Color(0xFF1A1D1E), fontWeight: FontWeight.w900, fontSize: 18),
+          style: const TextStyle(color: Color(0xFF172033), fontWeight: FontWeight.w700, fontSize: 18),
         ),
         actions: [
           TextButton(
@@ -142,16 +142,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
               await NotificationService.markAllAsRead();
               await ChatService.markAllChatsAsRead();
             },
-            child: Text(_t('mark_all'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF4A80F0))),
+            child: Text(_t('mark_all'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF2864E8))),
           ),
         ],
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: const Color(0xFF4A80F0),
+          indicatorColor: const Color(0xFF2864E8),
           indicatorWeight: 3,
-          labelColor: const Color(0xFF4A80F0),
+          labelColor: const Color(0xFF2864E8),
           unselectedLabelColor: Colors.grey,
-          labelStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+          labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
           tabs: [
             Tab(text: _t('chats')),
             Tab(text: _t('notifications')),
@@ -200,7 +200,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF4A80F0),
+                      backgroundColor: const Color(0xFF2864E8),
                       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
@@ -267,10 +267,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: notif.isRead ? Colors.white : const Color(0xFF4A80F0).withValues(alpha: 0.04),
+        color: notif.isRead ? Colors.white : const Color(0xFF2864E8).withValues(alpha: 0.04),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: notif.isRead ? Colors.transparent : const Color(0xFF4A80F0).withValues(alpha: 0.15),
+          color: notif.isRead ? Colors.transparent : const Color(0xFF2864E8).withValues(alpha: 0.15),
           width: 1,
         ),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 10, offset: const Offset(0, 4))],
@@ -296,7 +296,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
                     if (!notif.isRead)
                       Container(
                         width: 10, height: 10,
-                        decoration: BoxDecoration(color: const Color(0xFF4A80F0), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                        decoration: BoxDecoration(color: const Color(0xFF2864E8), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
                       ),
                   ],
                 ),
@@ -309,14 +309,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Expanded(
-                            child: Text(notif.title, style: TextStyle(fontWeight: notif.isRead ? FontWeight.w700 : FontWeight.w900, fontSize: 15, color: const Color(0xFF1A1D1E))),
+                            child: Text(notif.title, style: TextStyle(fontWeight: notif.isRead ? FontWeight.w700 : FontWeight.w700, fontSize: 15, color: const Color(0xFF172033))),
                           ),
                           const SizedBox(width: 8),
                           Text(_formatTimestamp(notif.timestamp), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.grey, fontSize: 11, fontWeight: FontWeight.bold)),
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(notif.body, style: TextStyle(color: const Color(0xFF64748B), fontSize: 13, height: 1.4)),
+                      Text(notif.body, style: TextStyle(color: const Color(0xFF667085), fontSize: 13, height: 1.4)),
                     ],
                   ),
                 ),
@@ -393,7 +393,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
             Expanded(
               child: Text(
                 _t('ad_rejected_title'),
-                style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 16, color: const Color(0xFF1E293B)),
+                style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16, color: const Color(0xFF1E293B)),
               ),
             ),
           ],
@@ -404,7 +404,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
           children: [
             Text(
               '${_t('ad_rejected_desc1')}$adTitle${_t('ad_rejected_desc2')}',
-              style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF64748B), height: 1.5),
+              style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF667085), height: 1.5),
             ),
             const SizedBox(height: 16),
             Container(
@@ -433,7 +433,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
             const SizedBox(height: 12),
             Text(
               _t('ad_rejected_info'),
-              style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF64748B), height: 1.45),
+              style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF667085), height: 1.45),
             ),
           ],
         ),
@@ -441,7 +441,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF4A80F0),
+              backgroundColor: const Color(0xFF2864E8),
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               minimumSize: const Size(100, 40),
@@ -487,7 +487,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF4A80F0),
+                      backgroundColor: const Color(0xFF2864E8),
                       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
@@ -537,7 +537,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         decoration: BoxDecoration(
-          color: unreadCount > 0 ? const Color(0xFF4A80F0).withValues(alpha: 0.03) : Colors.transparent,
+          color: unreadCount > 0 ? const Color(0xFF2864E8).withValues(alpha: 0.03) : Colors.transparent,
           border: const Border(bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
         ),
         child: Row(
@@ -568,15 +568,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
                           ad.userName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFF1A1D1E)),
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: Color(0xFF172033)),
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(time, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: unreadCount > 0 ? const Color(0xFF4A80F0) : Colors.grey, fontSize: 11, fontWeight: FontWeight.bold)),
+                      Text(time, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: unreadCount > 0 ? const Color(0xFF2864E8) : Colors.grey, fontSize: 11, fontWeight: FontWeight.bold)),
                     ],
                   ),
                   const SizedBox(height: 2),
-                  Text(ad.title, style: const TextStyle(color: Color(0xFF4A80F0), fontSize: 12, fontWeight: FontWeight.bold)),
+                  Text(ad.title, style: const TextStyle(color: Color(0xFF2864E8), fontSize: 12, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
                   Row(
                     children: [
@@ -586,7 +586,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
                           maxLines: 1, 
                           overflow: TextOverflow.ellipsis, 
                           style: TextStyle(
-                            color: const Color(0xFF64748B), 
+                            color: const Color(0xFF667085), 
                             fontSize: 14, 
                             fontWeight: unreadCount > 0 ? FontWeight.bold : FontWeight.normal
                           )
@@ -597,7 +597,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
                         Icon(
                           chat['isRead'] == true ? Icons.done_all_rounded : Icons.done_rounded, 
                           size: 16, 
-                          color: chat['isRead'] == true ? const Color(0xFF4A80F0) : Colors.grey[400]
+                          color: chat['isRead'] == true ? const Color(0xFF2864E8) : Colors.grey[400]
                         ),
                       ],
                     ],
@@ -609,7 +609,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
               Container(
                 margin: const EdgeInsets.only(left: 10),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: const Color(0xFF4A80F0), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: const Color(0xFF2864E8), borderRadius: BorderRadius.circular(10)),
                 child: Text(unreadCount > 99 ? '99+' : '$unreadCount', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
               ),
           ],
@@ -646,13 +646,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
 
   Color _getColorForType(String type) {
     switch (type) {
-      case 'chat': return const Color(0xFF4A80F0);
-      case 'driver_verified': return const Color(0xFF10B981);
+      case 'chat': return const Color(0xFF2864E8);
+      case 'driver_verified': return const Color(0xFF16A879);
       case 'system': return Colors.grey;
       case 'order': return Colors.orange;
       case 'ad_expiring': return Colors.orange;
       case 'review_deleted': return Colors.redAccent;
-      default: return const Color(0xFF4A80F0);
+      default: return const Color(0xFF2864E8);
     }
   }
 

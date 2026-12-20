@@ -56,7 +56,7 @@ class ForceUpdateScreen extends StatelessWidget {
                   children: [
                     const Icon(
                       Icons.system_update_rounded,
-                      color: Color(0xFF4A80F0),
+                      color: Color(0xFF2864E8),
                       size: 28,
                     ),
                     const SizedBox(width: 10),
@@ -65,7 +65,7 @@ class ForceUpdateScreen extends StatelessWidget {
                         TranslationService.t('update_required_title', lang),
                         style: GoogleFonts.inter(
                           fontSize: 24,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           color: const Color(0xFF1E293B),
                         ),
                       ),
@@ -80,7 +80,7 @@ class ForceUpdateScreen extends StatelessWidget {
                   style: GoogleFonts.inter(
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
-                    color: const Color(0xFF64748B),
+                    color: const Color(0xFF667085),
                     height: 1.6,
                   ),
                 ),
@@ -108,7 +108,7 @@ class ForceUpdateScreen extends StatelessWidget {
                   child: ElevatedButton(
                     onPressed: _launchStore,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF4A80F0),
+                      backgroundColor: const Color(0xFF2864E8),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -158,7 +158,7 @@ class ForceUpdateScreen extends StatelessWidget {
             style: GoogleFonts.inter(
               fontSize: 12,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected ? const Color(0xFF1E293B) : const Color(0xFF64748B),
+              color: isSelected ? const Color(0xFF1E293B) : const Color(0xFF667085),
             ),
           ),
         ),

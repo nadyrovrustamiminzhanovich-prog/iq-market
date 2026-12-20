@@ -24,7 +24,7 @@ class TaxiSosBottomSheet {
 
   // ── Данные экстренных служб ───────────────────────────────────────────────
   static const List<_EmergencyService> _services = [
-    _EmergencyService(number: '102', labelKey: 'police',        descKey: 'police_desc',       icon: Icons.local_police_rounded,        color: Color(0xFF3B82F6), bg: Color(0xFFEFF6FF)),
+    _EmergencyService(number: '102', labelKey: 'police',        descKey: 'police_desc',       icon: Icons.local_police_rounded,        color: Color(0xFF2864E8), bg: Color(0xFFEEF3FD)),
     _EmergencyService(number: '103', labelKey: 'ambulance',     descKey: 'ambulance_desc',    icon: Icons.medical_services_rounded,   color: Color(0xFFF43F5E), bg: Color(0xFFFFF1F2)),
     _EmergencyService(number: '101', labelKey: 'fire',          descKey: 'fire_desc',         icon: Icons.local_fire_department_rounded, color: Color(0xFFF97316), bg: Color(0xFFFFF7ED)),
     _EmergencyService(number: '104', labelKey: 'gas',           descKey: 'gas_desc',          icon: Icons.oil_barrel_rounded,         color: Color(0xFFEAB308), bg: Color(0xFFFEFCE8)),
@@ -85,7 +85,7 @@ class _SosSheet extends StatelessWidget {
             const SizedBox(height: 24),
             Text(
               provider.translate('other_emergency_services'),
-              style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w900, color: t.sub, letterSpacing: 1.0),
+              style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: t.sub, letterSpacing: 1.0),
             ),
             const SizedBox(height: 12),
             ...TaxiSosBottomSheet._services.map((svc) => _buildServiceTile(svc, provider)),
@@ -117,7 +117,7 @@ class _SosSheet extends StatelessWidget {
         const SizedBox(width: 16),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(provider.translate('sos_service'), style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w900, color: const Color(0xFF9F1239), letterSpacing: 0.5)),
+            Text(provider.translate('sos_service'), style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700, color: const Color(0xFF9F1239), letterSpacing: 0.5)),
             const SizedBox(height: 3),
             Text(provider.translate('sos_subtitle'), style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFFBE123C), fontWeight: FontWeight.w600)),
           ]),
@@ -144,7 +144,7 @@ class _SosSheet extends StatelessWidget {
       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         const Icon(Icons.phone_in_talk_rounded, color: Colors.white, size: 26),
         const SizedBox(width: 12),
-        Flexible(child: Text(provider.translate('call_112'), style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 0.5), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        Flexible(child: Text(provider.translate('call_112'), style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13, letterSpacing: 0.5), maxLines: 1, overflow: TextOverflow.ellipsis)),
       ]),
     ),
   );
@@ -173,15 +173,15 @@ class _SosSheet extends StatelessWidget {
         ),
         const SizedBox(width: 16),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(provider.translate(svc.labelKey), style: GoogleFonts.inter(color: const Color(0xFF1E293B), fontWeight: FontWeight.w800, fontSize: 15)),
+          Text(provider.translate(svc.labelKey), style: GoogleFonts.inter(color: const Color(0xFF1E293B), fontWeight: FontWeight.w700, fontSize: 15)),
           const SizedBox(height: 2),
-          Text(provider.translate(svc.descKey), style: GoogleFonts.inter(color: const Color(0xFF64748B), fontWeight: FontWeight.w600, fontSize: 11)),
+          Text(provider.translate(svc.descKey), style: GoogleFonts.inter(color: const Color(0xFF667085), fontWeight: FontWeight.w600, fontSize: 11)),
         ])),
         const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(color: svc.color, borderRadius: BorderRadius.circular(14)),
-          child: Text(svc.number, style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
+          child: Text(svc.number, style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
         ),
       ]),
     ),

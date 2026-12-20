@@ -65,7 +65,7 @@ class TaxiRoleCard extends StatelessWidget {
             children: [
               Icon(
                 icon, 
-                color: isSelected ? Colors.white : const Color(0xFF64748B), 
+                color: isSelected ? Colors.white : const Color(0xFF667085), 
                 size: 18
               ),
               const SizedBox(width: 8),
@@ -74,7 +74,7 @@ class TaxiRoleCard extends StatelessWidget {
                 style: GoogleFonts.inter(
                   fontSize: 14,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                  color: isSelected ? Colors.white : const Color(0xFF64748B),
+                  color: isSelected ? Colors.white : const Color(0xFF667085),
                 ),
               ),
             ],

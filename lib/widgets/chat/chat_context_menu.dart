@@ -76,7 +76,7 @@ class ChatContextMenu {
                       if (msg.type == 'text') ...[
                         _buildMenuItem(
                           icon: Icons.copy_rounded,
-                          iconColor: const Color(0xFF3B82F6),
+                          iconColor: const Color(0xFF2864E8),
                           title: TranslationService.t('copy_text', lang),
                           textDark: textDark,
                           isDark: isDark,
@@ -96,7 +96,7 @@ class ChatContextMenu {
                       ],
                       _buildMenuItem(
                         icon: Icons.visibility_off_outlined,
-                        iconColor: const Color(0xFF64748B),
+                        iconColor: const Color(0xFF667085),
                         title: TranslationService.t('delete_for_me', lang),
                         textDark: textDark,
                         isDark: isDark,
@@ -224,7 +224,7 @@ class ChatContextMenu {
         title: Text(
           TranslationService.t('delete_msg_title', lang),
           style: GoogleFonts.inter(
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
             fontSize: 18,
             color: isDark ? Colors.white : const Color(0xFF0F172A),
           ),
@@ -234,7 +234,7 @@ class ChatContextMenu {
           style: GoogleFonts.inter(
             fontSize: 14,
             height: 1.4,
-            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF667085),
           ),
         ),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -245,14 +245,14 @@ class ChatContextMenu {
               TranslationService.t('cancel', lang),
               style: GoogleFonts.inter(
                 fontWeight: FontWeight.w600,
-                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF667085),
               ),
             ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: destructive ? const Color(0xFFEF4444) : const Color(0xFF3B82F6),
+              backgroundColor: destructive ? const Color(0xFFEF4444) : const Color(0xFF2864E8),
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),

@@ -28,7 +28,7 @@ void showTaxiDriverRideConfirmationSheet({
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: const Color(0xFFF8FAFC),
+    backgroundColor: const Color(0xFFF4F7FC),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
@@ -240,12 +240,12 @@ class _TaxiDriverRideConfirmationSheetContentState
                     margin: const EdgeInsets.symmetric(horizontal: 6),
                     decoration: BoxDecoration(
                       color: seats == i + 1
-                          ? const Color(0xFF4A80F0)
+                          ? const Color(0xFF2864E8)
                           : widget.t.card,
                       borderRadius: BorderRadius.circular(15),
                       border: Border.all(
                         color: seats == i + 1
-                            ? const Color(0xFF4A80F0)
+                            ? const Color(0xFF2864E8)
                             : widget.t.border,
                       ),
                     ),
@@ -280,7 +280,7 @@ class _TaxiDriverRideConfirmationSheetContentState
       builder: (ctx, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: ColorScheme.dark(
-            primary: const Color(0xFF4A80F0),
+            primary: const Color(0xFF2864E8),
             onPrimary: Colors.white,
             surface: widget.t.card,
             onSurface: widget.t.text,
@@ -330,7 +330,7 @@ class _TaxiDriverRideConfirmationSheetContentState
         builder: (ctx, child) => Theme(
           data: Theme.of(context).copyWith(
             colorScheme: ColorScheme.dark(
-              primary: const Color(0xFF4A80F0),
+              primary: const Color(0xFF2864E8),
               onPrimary: Colors.white,
               surface: widget.t.card,
               onSurface: widget.t.text,
@@ -574,11 +574,11 @@ class _TaxiDriverRideConfirmationSheetContentState
                       width: double.infinity,
                       height: 52,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF2563EB),
+                        color: const Color(0xFF2864E8),
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF2563EB).withValues(alpha: 0.3),
+                            color: const Color(0xFF2864E8).withValues(alpha: 0.3),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
@@ -589,7 +589,7 @@ class _TaxiDriverRideConfirmationSheetContentState
                           btnText,
                           style: GoogleFonts.inter(
                             color: Colors.white,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             fontSize: 16,
                             letterSpacing: 0.5,
                           ),
@@ -637,13 +637,13 @@ class _TaxiDriverRideConfirmationSheetContentState
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: const Color(0xFFEEF3FD),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Center(
                     child: Icon(
                       Icons.directions_car_outlined,
-                      color: Color(0xFF2563EB),
+                      color: Color(0xFF2864E8),
                       size: 18,
                     ),
                   ),
@@ -658,7 +658,7 @@ class _TaxiDriverRideConfirmationSheetContentState
                         style: GoogleFonts.inter(
                           fontSize: 11,
                           color: const Color(0xFF1E293B),
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           letterSpacing: 0.5,
                         ),
                       ),
@@ -666,7 +666,7 @@ class _TaxiDriverRideConfirmationSheetContentState
                       Text(
                         displayCarName,
                         style: GoogleFonts.inter(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: const Color(0xFF0F172A),
                           fontSize: 15,
                         ),
@@ -675,7 +675,7 @@ class _TaxiDriverRideConfirmationSheetContentState
                       Text(
                         displayMeta,
                         style: GoogleFonts.inter(
-                          color: const Color(0xFF64748B),
+                          color: const Color(0xFF667085),
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -686,20 +686,20 @@ class _TaxiDriverRideConfirmationSheetContentState
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: const Color(0xFFEEF3FD),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.edit_outlined, size: 14, color: Color(0xFF2563EB)),
+                      const Icon(Icons.edit_outlined, size: 14, color: Color(0xFF2864E8)),
                       const SizedBox(width: 4),
                       Text(
                         'Изменить',
                         style: GoogleFonts.inter(
                           fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF2563EB),
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF2864E8),
                         ),
                       ),
                     ],
@@ -741,7 +741,7 @@ class _TaxiDriverRideConfirmationSheetContentState
                           style: GoogleFonts.inter(
                             color: Colors.white,
                             fontSize: 10,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],
@@ -752,7 +752,7 @@ class _TaxiDriverRideConfirmationSheetContentState
                     displayPlate,
                     style: GoogleFonts.firaCode(
                       fontSize: 14,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       color: const Color(0xFF000000),
                       letterSpacing: 2.0,
                     ),
@@ -804,7 +804,7 @@ class _TaxiDriverRideConfirmationSheetContentState
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
                   child: Text(
                     'ДАННЫЕ АВТОМОБИЛЯ',
-                    style: GoogleFonts.inter(fontWeight: FontWeight.w900, color: widget.t.text, fontSize: 16),
+                    style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: widget.t.text, fontSize: 16),
                   ),
                 ),
                 Expanded(
@@ -865,10 +865,10 @@ class _TaxiDriverRideConfirmationSheetContentState
                               duration: const Duration(milliseconds: 200),
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               decoration: BoxDecoration(
-                                color: isSelected ? const Color(0xFF4A80F0).withValues(alpha: 0.1) : widget.t.card,
+                                color: isSelected ? const Color(0xFF2864E8).withValues(alpha: 0.1) : widget.t.card,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
-                                  color: isSelected ? const Color(0xFF4A80F0) : widget.t.border,
+                                  color: isSelected ? const Color(0xFF2864E8) : widget.t.border,
                                   width: isSelected ? 2 : 1,
                                 ),
                               ),
@@ -947,12 +947,12 @@ class _TaxiDriverRideConfirmationSheetContentState
                               Navigator.pop(ctx);
                             },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF4A80F0),
+                        backgroundColor: const Color(0xFF2864E8),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       ),
                       child: Text(
                         'СОХРАНИТЬ',
-                        style: GoogleFonts.inter(fontWeight: FontWeight.w900, color: Colors.white),
+                        style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: Colors.white),
                       ),
                     ),
                   ),
@@ -984,7 +984,7 @@ class _TaxiDriverRideConfirmationSheetContentState
         ),
         child: Row(
           children: [
-            Icon(icon, color: disabled ? widget.t.sub.withValues(alpha: 0.3) : const Color(0xFF4A80F0), size: 22),
+            Icon(icon, color: disabled ? widget.t.sub.withValues(alpha: 0.3) : const Color(0xFF2864E8), size: 22),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -1038,7 +1038,7 @@ class _TaxiDriverRideConfirmationSheetContentState
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Text(widget.provider.translate('selectBrandTitle'), style: GoogleFonts.inter(color: widget.t.text, fontWeight: FontWeight.w900, fontSize: 16)),
+                  child: Text(widget.provider.translate('selectBrandTitle'), style: GoogleFonts.inter(color: widget.t.text, fontWeight: FontWeight.w700, fontSize: 16)),
                 ),
                 const SizedBox(height: 16),
                 Padding(
@@ -1048,7 +1048,7 @@ class _TaxiDriverRideConfirmationSheetContentState
                     style: GoogleFonts.inter(color: widget.t.text, fontWeight: FontWeight.bold),
                     decoration: InputDecoration(
                       hintText: widget.provider.translate('searchBrandHint'),
-                      prefixIcon: const Icon(Icons.search, color: Color(0xFF4A80F0)),
+                      prefixIcon: const Icon(Icons.search, color: Color(0xFF2864E8)),
                       filled: true,
                       fillColor: widget.t.card,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
@@ -1068,7 +1068,7 @@ class _TaxiDriverRideConfirmationSheetContentState
                           onSelected(b);
                           Navigator.pop(ctx);
                         },
-                        leading: const Icon(Icons.directions_car_filled_rounded, color: Color(0xFF4A80F0)),
+                        leading: const Icon(Icons.directions_car_filled_rounded, color: Color(0xFF2864E8)),
                         title: Text(b, style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: widget.t.text)),
                       );
                     },
@@ -1141,7 +1141,7 @@ class _TaxiDriverRideConfirmationSheetContentState
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Text(widget.provider.translate('selectModelTitle').replaceAll('{brand}', brand), style: GoogleFonts.inter(color: widget.t.text, fontWeight: FontWeight.w900, fontSize: 16)),
+                  child: Text(widget.provider.translate('selectModelTitle').replaceAll('{brand}', brand), style: GoogleFonts.inter(color: widget.t.text, fontWeight: FontWeight.w700, fontSize: 16)),
                 ),
                 const SizedBox(height: 16),
                 Padding(
@@ -1151,7 +1151,7 @@ class _TaxiDriverRideConfirmationSheetContentState
                     style: GoogleFonts.inter(color: widget.t.text, fontWeight: FontWeight.bold),
                     decoration: InputDecoration(
                       hintText: widget.provider.translate('searchModelHint'),
-                      prefixIcon: const Icon(Icons.search, color: Color(0xFF4A80F0)),
+                      prefixIcon: const Icon(Icons.search, color: Color(0xFF2864E8)),
                       filled: true,
                       fillColor: widget.t.card,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
@@ -1204,7 +1204,7 @@ class _TaxiDriverRideConfirmationSheetContentState
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(widget.provider.translate('selectYearTitle'), style: GoogleFonts.inter(color: widget.t.text, fontWeight: FontWeight.w900, fontSize: 16)),
+              child: Text(widget.provider.translate('selectYearTitle'), style: GoogleFonts.inter(color: widget.t.text, fontWeight: FontWeight.w700, fontSize: 16)),
             ),
             const SizedBox(height: 12),
             Expanded(

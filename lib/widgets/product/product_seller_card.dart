@@ -48,7 +48,7 @@ class ProductSellerCard extends StatelessWidget {
                 children: [
                   Text(
                     seller?.name ?? ad.userName,
-                    style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800),
+                    style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700),
                   ),
                   Text(
                     UserModel.formatMemberSince(sellerRegDate, lang),

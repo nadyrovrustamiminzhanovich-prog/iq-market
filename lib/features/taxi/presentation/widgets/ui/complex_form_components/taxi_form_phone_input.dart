@@ -38,12 +38,12 @@ class TaxiFormPhoneInputWidget extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: hasPhoneError ? const Color(0xFFFFE4E6) : const Color(0xFFEFF6FF),
+              color: hasPhoneError ? const Color(0xFFFFE4E6) : const Color(0xFFEEF3FD),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
               Icons.phone_iphone_rounded, 
-              color: hasPhoneError ? const Color(0xFFE11D48) : const Color(0xFF1E5EE6), 
+              color: hasPhoneError ? const Color(0xFFE11D48) : const Color(0xFF2864E8), 
               size: 18,
             ),
           ),

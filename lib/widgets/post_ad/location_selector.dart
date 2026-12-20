@@ -28,7 +28,7 @@ class LocationSelector extends StatelessWidget {
           children: [
             Text(
               TranslationService.t('select_city', lang), 
-              style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 15, color: const Color(0xFF0F172A)),
+              style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 15, color: const Color(0xFF0F172A)),
             ),
             const Text(' *', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 15)),
           ],
@@ -50,10 +50,10 @@ class LocationSelector extends StatelessWidget {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEBF3FF),
+                    color: const Color(0xFFEEF3FD),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.location_on_rounded, color: Color(0xFF1A73E8), size: 20),
+                  child: const Icon(Icons.location_on_rounded, color: Color(0xFF2864E8), size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -66,7 +66,7 @@ class LocationSelector extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF64748B), size: 24),
+                const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF667085), size: 24),
               ],
             ),
           ),
@@ -122,7 +122,7 @@ class LocationSelector extends StatelessWidget {
                   style: GoogleFonts.inter(fontWeight: FontWeight.w500),
                   decoration: InputDecoration(
                     hintText: TranslationService.t('search_city', lang),
-                    prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF4A80F0)),
+                    prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF2864E8)),
                     filled: true,
                     fillColor: const Color(0xFFF1F5F9),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
@@ -137,7 +137,7 @@ class LocationSelector extends StatelessWidget {
                         itemLabelBuilder != null ? itemLabelBuilder(filtered[i]) : filtered[i],
                         style: GoogleFonts.inter(fontWeight: FontWeight.w500),
                       ),
-                      trailing: selectedLocation == filtered[i] ? const Icon(Icons.check_circle, color: Color(0xFF4A80F0)) : null,
+                      trailing: selectedLocation == filtered[i] ? const Icon(Icons.check_circle, color: Color(0xFF2864E8)) : null,
                       onTap: () {
                         onLocationSelected(filtered[i]);
                         Navigator.pop(context);

@@ -1,0 +1,753 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:iqmarket/features/directory/data/directory_service.dart';
+import 'package:iqmarket/features/directory/data/models/directory_models.dart';
+import 'package:iqmarket/features/directory/presentation/screens/directory_detail_screen.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_action_helpers.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_photo_viewer.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_section_icon.dart';
+import 'package:iqmarket/providers/app_config_provider.dart';
+import 'package:iqmarket/services/translation_service.dart';
+import 'package:iqmarket/theme/app_colors.dart';
+import 'package:iqmarket/utils/fuzzy_matcher.dart';
+import 'package:iqmarket/utils/search_normalizer.dart';
+import 'package:iqmarket/widgets/home/voice_search_bottom_sheet.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:provider/provider.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
+
+/// Глобальный поиск по ВСЕМ организациям и услугам Справочника
+/// (Кафе и еда, Медицина, Автоуслуги, Мастера, Базы отдыха, Справочник).
+class DirectoryGlobalSearchScreen extends StatefulWidget {
+  final String initialCity;
+  final String initialQuery;
+  final List<DirectoryItemModel>? initialItems;
+
+  const DirectoryGlobalSearchScreen({
+    super.key,
+    this.initialCity = 'Все',
+    this.initialQuery = '',
+    this.initialItems,
+  });
+
+  @override
+  State<DirectoryGlobalSearchScreen> createState() =>
+      _DirectoryGlobalSearchScreenState();
+}
+
+class _DirectoryGlobalSearchScreenState
+    extends State<DirectoryGlobalSearchScreen> {
+  static const List<List<String>> _applianceConceptGroups = [
+    ['холодильник', 'морозильник', 'тоңазытқыш', 'тоңлатқу', 'fridge'],
+    ['стиралк', 'стиральн', 'кір жуғыш', 'кир ююш', 'washing'],
+    ['кондиционер', 'кондер', 'кондёр', 'сплит', 'фреон'],
+  ];
+
+  late final TextEditingController _searchController;
+  late final stt.SpeechToText _speech = stt.SpeechToText();
+  DirectorySection? _selectedSection;
+  String _searchQuery = '';
+  bool _isLoading = true;
+  String? _error;
+  List<DirectoryItemModel> _allItems = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _searchQuery = widget.initialQuery;
+    _searchController = TextEditingController(text: widget.initialQuery);
+    SearchNormalizer.ensureLoaded().then((_) {
+      if (mounted && _searchQuery.trim().isNotEmpty) {
+        setState(() {});
+      }
+    });
+    if (widget.initialItems != null) {
+      _allItems = widget.initialItems!;
+      _isLoading = false;
+    } else {
+      _loadAll();
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadAll({bool forceRefresh = false}) async {
+    setState(() {
+      if (_allItems.isEmpty) _isLoading = true;
+      _error = null;
+    });
+    try {
+      final list = await DirectoryService.getApprovedItems(
+        section: null,
+        city: widget.initialCity,
+        forceRefresh: forceRefresh,
+      );
+      if (!mounted) return;
+      setState(() {
+        _allItems = list;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _listen(String lang) async {
+    final result = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => VoiceSearchBottomSheet(
+        speech: _speech,
+        lang: lang,
+      ),
+    );
+    if (result != null && result.trim().isNotEmpty && mounted) {
+      setState(() {
+        _searchQuery = result.trim();
+        _searchController.text = _searchQuery;
+      });
+    }
+  }
+
+  bool _matchesSmartAppliance(DirectoryItemModel item, String queryLower) {
+    if (item.section != DirectorySection.masters) return false;
+    final haystack = '${item.title} ${item.description} ${item.tags.join(' ')}'
+        .toLowerCase();
+    for (final group in _applianceConceptGroups) {
+      final matchesGroupQuery = group.any((term) => queryLower.contains(term));
+      if (matchesGroupQuery &&
+          (item.subCategory == 'Бытовая техника' ||
+              group.any((term) => haystack.contains(term)))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  List<DirectoryItemModel> _filteredItems() {
+    final q = _searchQuery.trim();
+    final qLower = q.toLowerCase();
+
+    return _allItems.where((item) {
+      if (_selectedSection != null && item.section != _selectedSection) {
+        return false;
+      }
+      if (q.isEmpty) return true;
+
+      final menuText = item.menuItems
+          .map((m) => '${m.name} ${m.category} ${m.description}')
+          .join(' ');
+      final haystack = [
+        item.title,
+        item.subCategory,
+        item.section.flatTitle('Русский'),
+        item.description,
+        item.tags.join(' '),
+        item.address,
+        item.city,
+        menuText,
+      ].join(' ');
+
+      if (FuzzyMatcher.isMatch(q, haystack)) return true;
+      if (_matchesSmartAppliance(item, qLower)) return true;
+      return false;
+    }).toList();
+  }
+
+  List<DirectoryMenuItem> _matchingDishes(DirectoryItemModel item) {
+    final q = _searchQuery.trim().toLowerCase();
+    if (q.isEmpty || item.menuItems.isEmpty) return const [];
+    return item.menuItems
+        .where((m) =>
+            m.name.toLowerCase().contains(q) ||
+            m.description.toLowerCase().contains(q))
+        .take(3)
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = Provider.of<AppConfigProvider>(context).language;
+    final items = _filteredItems();
+
+    return Scaffold(
+      backgroundColor: AppColors.bgLight,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        titleSpacing: 0,
+        leadingWidth: 44,
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            size: 20,
+            color: AppColors.textDark,
+          ),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            TranslationService.t('dir_search_all_title', lang),
+            maxLines: 1,
+            style: GoogleFonts.inter(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textDark,
+            ),
+          ),
+        ),
+      ),
+      body: Column(
+        children: [
+          Container(
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            child: Column(
+              children: [
+                Container(
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: AppColors.bgLight,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.borderLight),
+                  ),
+                  child: TextField(
+                    controller: _searchController,
+                    autofocus: widget.initialItems == null,
+                    textInputAction: TextInputAction.search,
+                    onChanged: (v) => setState(() => _searchQuery = v),
+                    style: GoogleFonts.inter(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w400,
+                      color: AppColors.textDark,
+                    ),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                      prefixIcon: const Icon(
+                        PhosphorIconsRegular.magnifyingGlass,
+                        size: 19,
+                        color: AppColors.subtextLight,
+                      ),
+                      hintText:
+                          TranslationService.t('dir_search_all_hint', lang),
+                      hintStyle: GoogleFonts.inter(
+                        fontSize: 13.5,
+                        color: AppColors.subtextLight,
+                      ),
+                      suffixIcon: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_searchQuery.isNotEmpty)
+                            IconButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                              icon: const Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: AppColors.subtextLight,
+                              ),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          IconButton(
+                            onPressed: () => _listen(lang),
+                            icon: const Icon(
+                              PhosphorIconsRegular.microphone,
+                              size: 19,
+                              color: AppColors.primary,
+                            ),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 34,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    children: [
+                      _sectionChip(
+                        label: TranslationService.t('all', lang),
+                        selected: _selectedSection == null,
+                        color: AppColors.primary,
+                        onTap: () => setState(() => _selectedSection = null),
+                      ),
+                      for (final sec in DirectorySection.values) ...[
+                        const SizedBox(width: 8),
+                        _sectionChip(
+                          label: sec.flatTitle(lang),
+                          selected: _selectedSection == sec,
+                          color: sec.accentColor,
+                          onTap: () => setState(() => _selectedSection = sec),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                TranslationService.t(
+                                    'dir_reviews_load_err', lang),
+                                style: GoogleFonts.inter(
+                                  fontSize: 14,
+                                  color: AppColors.subtextLight,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () => _loadAll(forceRefresh: true),
+                                child: Text(
+                                  TranslationService.t('try_again', lang),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : items.isEmpty
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    PhosphorIconsRegular.magnifyingGlass,
+                                    size: 46,
+                                    color: Color(0xFFCBD5E1),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    TranslationService.t(
+                                        'dir_empty_title', lang),
+                                    style: GoogleFonts.inter(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textDark,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : RefreshIndicator(
+                            onRefresh: () => _loadAll(forceRefresh: true),
+                            color: AppColors.primary,
+                            child: ListView.separated(
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                              itemCount: items.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 10),
+                              itemBuilder: (context, index) {
+                                final item = items[index];
+                                return _GlobalSearchResultCard(
+                                  item: item,
+                                  lang: lang,
+                                  matchingDishes: _matchingDishes(item),
+                                  onTap: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => DirectoryDetailScreen(
+                                        item: item,
+                                        initialMenuSearch: _searchQuery.trim(),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionChip({
+    required String label,
+    required bool selected,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: selected ? color : AppColors.bgLight,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected ? color : AppColors.borderLight,
+            ),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            style: GoogleFonts.inter(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : AppColors.textDark,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GlobalSearchResultCard extends StatelessWidget {
+  final DirectoryItemModel item;
+  final String lang;
+  final List<DirectoryMenuItem> matchingDishes;
+  final VoidCallback onTap;
+
+  const _GlobalSearchResultCard({
+    required this.item,
+    required this.lang,
+    required this.matchingDishes,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final openStatus = DirectoryScheduleHelpers.evaluateOpenStatus(
+      item.workingHours,
+      is24Hours: item.is24Hours,
+    );
+    final isVerifiedApproved = item.isVerified && item.status == 'approved';
+
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.borderLight),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  GestureDetector(
+                    onTap: item.photos.isNotEmpty
+                        ? () => DirectoryPhotoViewer.openUrls(
+                              context,
+                              item.photos,
+                              title: item.title,
+                            )
+                        : null,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: SizedBox(
+                        width: 68,
+                        height: 68,
+                        child: item.photos.isNotEmpty
+                            ? CachedNetworkImage(
+                                imageUrl: item.photos.first,
+                                fit: BoxFit.cover,
+                                errorWidget: (_, __, ___) =>
+                                    _sectionPlaceholder(),
+                              )
+                            : _sectionPlaceholder(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      DirectoryActionHelpers.capitalizeFirst(
+                                        item.title,
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 16.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textDark,
+                                        height: 1.2,
+                                      ),
+                                    ),
+                                  ),
+                                  if (isVerifiedApproved) ...[
+                                    const SizedBox(width: 4),
+                                    const Icon(
+                                      Icons.verified_rounded,
+                                      size: 16,
+                                      color: AppColors.primary,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            if (openStatus.isOpen != null)
+                              _statusPill(openStatus),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: item.section.gradientColors.first,
+                                borderRadius: BorderRadius.circular(7),
+                              ),
+                              child: Text(
+                                item.section.flatTitle(lang),
+                                style: GoogleFonts.inter(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: item.section.accentColor,
+                                ),
+                              ),
+                            ),
+                            if (item.reviewsCount > 0)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.star_rounded,
+                                    size: 14,
+                                    color: AppColors.warning,
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Text(
+                                    item.ratingAvg.toStringAsFixed(1),
+                                    style: GoogleFonts.inter(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textDark,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                        if (item.address.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            '${DirectoryActionHelpers.capitalizeFirst(item.address)} • ${item.city}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w400,
+                              color: AppColors.subtextLight,
+                            ),
+                          ),
+                        ],
+                        if (matchingDishes.isNotEmpty) ...[
+                          const SizedBox(height: 5),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: matchingDishes
+                                .map(
+                                  (d) => Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFF6EB),
+                                      borderRadius: BorderRadius.circular(7),
+                                    ),
+                                    child: Text(
+                                      '${DirectoryActionHelpers.capitalizeFirst(d.name)} • ${DirectoryActionHelpers.formatTenge(d.price)}',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFFC26A18),
+                                      ),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (item.whatsapp.isNotEmpty || item.phone.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    if (item.whatsapp.isNotEmpty)
+                      Expanded(
+                        child: _quickBtn(
+                          icon: Icons.chat_rounded,
+                          label: TranslationService.t('dir_whatsapp', lang),
+                          bg: AppColors.successLight,
+                          fg: AppColors.success,
+                          onTap: () => DirectoryActionHelpers.openWhatsApp(
+                            context,
+                            item.whatsapp,
+                            title: item.title,
+                          ),
+                        ),
+                      ),
+                    if (item.whatsapp.isNotEmpty && item.phone.isNotEmpty)
+                      const SizedBox(width: 8),
+                    if (item.phone.isNotEmpty)
+                      Expanded(
+                        child: _quickBtn(
+                          icon: Icons.call_rounded,
+                          label: TranslationService.t('dir_call', lang),
+                          bg: AppColors.primaryLight,
+                          fg: AppColors.primary,
+                          onTap: () => DirectoryActionHelpers.callPhone(
+                            context,
+                            item.phone,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionPlaceholder() {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: item.section.gradientColors,
+        ),
+      ),
+      child: Center(
+        child: DirectorySectionIcon(section: item.section, size: 28),
+      ),
+    );
+  }
+
+  Widget _statusPill(DirectoryOpenStatus status) {
+    final bool open = status.isOpen == true;
+    final String label = status.is24Hours
+        ? '24/7'
+        : TranslationService.t(open ? 'dir_open_now' : 'dir_closed_now', lang);
+    final Color fg = open ? AppColors.success : AppColors.danger;
+    final Color bg = open ? AppColors.successLight : AppColors.dangerLight;
+
+    return Container(
+      margin: const EdgeInsets.only(left: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.inter(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+          color: fg,
+        ),
+      ),
+    );
+  }
+
+  Widget _quickBtn({
+    required IconData icon,
+    required String label,
+    required Color bg,
+    required Color fg,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 15, color: fg),
+              const SizedBox(width: 5),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: fg,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

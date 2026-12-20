@@ -33,6 +33,7 @@ class DirectoryDishEditorSheet {
     'Напитки',
     'Выпечка',
     'Фастфуд',
+    'Другое',
   ];
 
   static const List<String> hotSpringsCategories = [
@@ -41,6 +42,7 @@ class DirectoryDishEditorSheet {
     'Коттеджи',
     'Баня / Сауна',
     'Доп. услуги',
+    'Другое',
   ];
 
   static Future<DirectoryDishDraft?> show(
@@ -50,6 +52,7 @@ class DirectoryDishEditorSheet {
     File? existingLocalPhoto,
     bool focusDescription = false,
     bool isHotSprings = false,
+    bool canAddPhoto = true,
   }) async {
     final result = await showModalBottomSheet<DirectoryDishDraft>(
       context: context,
@@ -65,6 +68,7 @@ class DirectoryDishEditorSheet {
         existingLocalPhoto: existingLocalPhoto,
         focusDescription: focusDescription,
         isHotSprings: isHotSprings,
+        canAddPhoto: canAddPhoto,
       ),
     );
     return result;
@@ -77,6 +81,7 @@ class _DishEditorBody extends StatefulWidget {
   final File? existingLocalPhoto;
   final bool focusDescription;
   final bool isHotSprings;
+  final bool canAddPhoto;
 
   const _DishEditorBody({
     required this.lang,
@@ -84,6 +89,7 @@ class _DishEditorBody extends StatefulWidget {
     this.existingLocalPhoto,
     this.focusDescription = false,
     this.isHotSprings = false,
+    this.canAddPhoto = true,
   });
 
   @override
@@ -141,25 +147,35 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
         labelStyle: GoogleFonts.inter(
           fontSize: 13.5,
           fontWeight: FontWeight.w500,
-          color: const Color(0xFF64748B),
+          color: const Color(0xFF667085),
         ),
         hintStyle: GoogleFonts.inter(
           fontSize: 13.5,
           color: const Color(0xFF94A3B8),
         ),
         filled: true,
-        fillColor: const Color(0xFFF8FAFC),
+        fillColor: const Color(0xFFF4F7FC),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderSide: const BorderSide(color: Color(0xFFE4E9F2)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderSide: const BorderSide(color: Color(0xFFE4E9F2)),
         ),
       );
 
   Future<void> _pickPhoto() async {
+    if (!_hasPhoto && !widget.canAddPhoto) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            TranslationService.t('dir_dish_photo_max_err', widget.lang),
+          ),
+        ),
+      );
+      return;
+    }
     final x = await _picker.pickImage(source: ImageSource.gallery);
     if (x != null && mounted) {
       setState(() {
@@ -259,8 +275,8 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
               ),
               style: GoogleFonts.inter(
                 fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF0F172A),
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF172033),
               ),
             ),
             const SizedBox(height: 12),
@@ -274,12 +290,12 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                     TranslationService.translateDirectorySubCategory(c, lang),
                   ),
                   selected: sel,
-                  selectedColor: const Color(0xFF2563EB),
+                  selectedColor: const Color(0xFF2864E8),
                   backgroundColor: Colors.white,
                   labelStyle: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: sel ? Colors.white : const Color(0xFF334155),
+                    color: sel ? Colors.white : const Color(0xFF172033),
                   ),
                   onSelected: (_) => setState(() => _category = c),
                 );
@@ -389,7 +405,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
               style: GoogleFonts.inter(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color: const Color(0xFF0F172A),
+                color: const Color(0xFF172033),
               ),
               decoration: _deco(
                 TranslationService.t(
@@ -414,7 +430,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
               style: GoogleFonts.inter(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color: const Color(0xFF0F172A),
+                color: const Color(0xFF172033),
               ),
               decoration: _deco(
                 TranslationService.t('dir_dish_price_label', lang),
@@ -434,7 +450,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
               style: GoogleFonts.inter(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color: const Color(0xFF0F172A),
+                color: const Color(0xFF172033),
               ),
               decoration: _deco(
                 TranslationService.t(
@@ -458,7 +474,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
               child: ElevatedButton(
                 onPressed: _submit,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563EB),
+                  backgroundColor: const Color(0xFF2864E8),
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(

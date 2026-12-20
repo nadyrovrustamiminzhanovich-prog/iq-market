@@ -271,7 +271,7 @@ class _PreloadSplashScreenState extends State<PreloadSplashScreen>
                     width: 32,
                     height: 32,
                     child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF4A80F0)),
+                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF2864E8)),
                       strokeWidth: 2.5,
                     ),
                   ),
@@ -330,7 +330,7 @@ class ErrorScreen extends StatelessWidget {
                 'Ошибка подключения',
                 style: GoogleFonts.inter(
                   fontSize: 22,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                   color: const Color(0xFF1E293B),
                 ),
               ),
@@ -341,7 +341,7 @@ class ErrorScreen extends StatelessWidget {
                 style: GoogleFonts.inter(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: const Color(0xFF64748B),
+                  color: const Color(0xFF667085),
                   height: 1.5,
                 ),
               ),
@@ -352,7 +352,7 @@ class ErrorScreen extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: onRetry,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF4A80F0),
+                    backgroundColor: const Color(0xFF2864E8),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),

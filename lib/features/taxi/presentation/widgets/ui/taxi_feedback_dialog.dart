@@ -68,7 +68,7 @@ void showTaxiFeedbackDialog(
               style: GoogleFonts.inter(
                 fontSize: 22,
                 color: t.text,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 24),
@@ -129,7 +129,7 @@ void showTaxiFeedbackDialog(
                       gradient: isSelected
                           ? const LinearGradient(
                               colors: [
-                                Color(0xFF4A80F0),
+                                Color(0xFF2864E8),
                                 Color(0xFF6366F1),
                               ],
                             )
@@ -141,7 +141,7 @@ void showTaxiFeedbackDialog(
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
-                                color: const Color(0xFF4A80F0)
+                                color: const Color(0xFF2864E8)
                                     .withValues(alpha: 0.3),
                                 blurRadius: 8,
                                 offset: const Offset(0, 3),
@@ -253,7 +253,7 @@ void showTaxiFeedbackDialog(
                           'ОТПРАВИТЬ ОТЗЫВ',
                           style: GoogleFonts.inter(
                             fontSize: 15,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             color: Colors.white,
                           ),
                         ),

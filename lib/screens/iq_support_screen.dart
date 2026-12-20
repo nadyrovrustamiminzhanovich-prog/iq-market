@@ -329,7 +329,7 @@ class _IqSupportScreenState extends State<IqSupportScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF4F7FC),
       body: Column(
         children: [
           _buildHeader(),
@@ -347,7 +347,7 @@ class _IqSupportScreenState extends State<IqSupportScreen>
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
+          colors: [Color(0xFF1E3A8A), Color(0xFF2864E8)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -387,9 +387,9 @@ class _IqSupportScreenState extends State<IqSupportScreen>
                       children: [
                         Text(
                           _t('title'),
-                          style: GoogleFonts.plusJakartaSans(
+                          style: GoogleFonts.inter(
                             color: Colors.white,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             fontSize: 18,
                             letterSpacing: 0.3,
                           ),
@@ -460,8 +460,8 @@ class _IqSupportScreenState extends State<IqSupportScreen>
               const SizedBox(width: 6),
               Text(
                 label,
-                style: GoogleFonts.plusJakartaSans(
-                  fontWeight: FontWeight.w900,
+                style: GoogleFonts.inter(
+                  fontWeight: FontWeight.w700,
                   fontSize: 13,
                   color: selected
                       ? const Color(0xFF1E3A8A)
@@ -507,7 +507,7 @@ class _IqSupportScreenState extends State<IqSupportScreen>
                       SnackBar(
                         content: Text(_t('copy')),
                         duration: const Duration(seconds: 1),
-                        backgroundColor: const Color(0xFF2563EB),
+                        backgroundColor: const Color(0xFF2864E8),
                       ),
                     );
                   }
@@ -522,7 +522,7 @@ class _IqSupportScreenState extends State<IqSupportScreen>
                   decoration: BoxDecoration(
                     gradient: isMe
                         ? const LinearGradient(
-                            colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+                            colors: [Color(0xFF2864E8), Color(0xFF1E52C7)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           )
@@ -542,7 +542,7 @@ class _IqSupportScreenState extends State<IqSupportScreen>
                     boxShadow: [
                       BoxShadow(
                         color: (isMe
-                                ? const Color(0xFF2563EB)
+                                ? const Color(0xFF2864E8)
                                 : Colors.black)
                             .withValues(alpha: isMe ? 0.25 : 0.03),
                         blurRadius: 12,
@@ -606,7 +606,7 @@ class _IqSupportScreenState extends State<IqSupportScreen>
 
     if (type == BotReplyType.faqMatch.name) {
       label = _lang == 'KZ' ? 'Жауап базасы' : _lang == 'UG' ? 'Базидин' : 'База ответов';
-      color = const Color(0xFF10B981);
+      color = const Color(0xFF16A879);
       icon = Icons.bolt_rounded;
     } else if (isOffline) {
       label = _lang == 'KZ' ? 'Офлайн' : _lang == 'UG' ? 'Оффлайн' : 'Офлайн';
@@ -614,7 +614,7 @@ class _IqSupportScreenState extends State<IqSupportScreen>
       icon = Icons.offline_bolt_rounded;
     } else {
       label = 'IQ GPT';
-      color = const Color(0xFF2563EB);
+      color = const Color(0xFF2864E8);
       icon = Icons.auto_awesome_rounded;
     }
 
@@ -627,7 +627,7 @@ class _IqSupportScreenState extends State<IqSupportScreen>
           label,
           style: GoogleFonts.inter(
             fontSize: 10,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: color,
           ),
         ),
@@ -647,7 +647,7 @@ class _IqSupportScreenState extends State<IqSupportScreen>
             width: 8,
             height: 8,
             decoration: BoxDecoration(
-              color: const Color(0xFF2563EB).withValues(alpha: val),
+              color: const Color(0xFF2864E8).withValues(alpha: val),
               shape: BoxShape.circle,
             ),
           ),
@@ -662,7 +662,7 @@ class _IqSupportScreenState extends State<IqSupportScreen>
       children: [
         _miniContactBtn(
           icon: PhosphorIcons.whatsappLogo(PhosphorIconsStyle.fill),
-          color: const Color(0xFF10B981),
+          color: const Color(0xFF16A879),
           label: 'WhatsApp',
           onTap: _openWhatsApp,
         ),
@@ -707,7 +707,7 @@ class _IqSupportScreenState extends State<IqSupportScreen>
               label,
               style: GoogleFonts.inter(
                 color: Colors.white,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 fontSize: 12,
               ),
             ),
@@ -731,8 +731,8 @@ class _IqSupportScreenState extends State<IqSupportScreen>
               _t('templates_title').toUpperCase(),
               style: GoogleFonts.inter(
                 fontSize: 10,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF64748B),
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF667085),
                 letterSpacing: 0.5,
               ),
             ),
@@ -799,11 +799,11 @@ class _IqSupportScreenState extends State<IqSupportScreen>
         children: [
           Row(
             children: [
-              const Icon(Icons.headset_mic_rounded, size: 14, color: Color(0xFF64748B)),
+              const Icon(Icons.headset_mic_rounded, size: 14, color: Color(0xFF667085)),
               const SizedBox(width: 6),
               Text(
                 'Живой оператор:',
-                style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF64748B)),
+                style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF667085)),
               ),
             ],
           ),
@@ -814,15 +814,15 @@ class _IqSupportScreenState extends State<IqSupportScreen>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
+                    color: const Color(0xFFEAF8F3),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
+                    border: Border.all(color: const Color(0xFF16A879).withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     children: [
-                      Icon(PhosphorIcons.whatsappLogo(PhosphorIconsStyle.fill), color: const Color(0xFF10B981), size: 13),
+                      Icon(PhosphorIcons.whatsappLogo(PhosphorIconsStyle.fill), color: const Color(0xFF16A879), size: 13),
                       const SizedBox(width: 4),
-                      Text('WhatsApp', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w800, color: const Color(0xFF047857))),
+                      Text('WhatsApp', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF16A879))),
                     ],
                   ),
                 ),
@@ -841,7 +841,7 @@ class _IqSupportScreenState extends State<IqSupportScreen>
                     children: [
                       Icon(PhosphorIcons.telegramLogo(PhosphorIconsStyle.fill), color: const Color(0xFF0284C7), size: 13),
                       const SizedBox(width: 4),
-                      Text('Telegram', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w800, color: const Color(0xFF0369A1))),
+                      Text('Telegram', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF0369A1))),
                     ],
                   ),
                 ),
@@ -904,7 +904,7 @@ class _IqSupportScreenState extends State<IqSupportScreen>
                           colors: [Color(0xFFCBD5E1), Color(0xFFCBD5E1)],
                         )
                       : const LinearGradient(
-                          colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+                          colors: [Color(0xFF2864E8), Color(0xFF1E52C7)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -913,7 +913,7 @@ class _IqSupportScreenState extends State<IqSupportScreen>
                       ? []
                       : [
                           BoxShadow(
-                            color: const Color(0xFF2563EB).withValues(alpha: 0.35),
+                            color: const Color(0xFF2864E8).withValues(alpha: 0.35),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),

@@ -35,9 +35,9 @@ class TaxiInfoChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: const Color(0xFF4A80F0), size: 13),
+          Icon(icon, color: const Color(0xFF2864E8), size: 13),
           const SizedBox(width: 6),
-          Text(text, style: GoogleFonts.inter(color: const Color(0xFF64748B), fontSize: 11, fontWeight: FontWeight.bold)),
+          Text(text, style: GoogleFonts.inter(color: const Color(0xFF667085), fontSize: 11, fontWeight: FontWeight.bold)),
         ],
       ),
     );
@@ -62,7 +62,7 @@ class TaxiBlueInfoChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeColor = color ?? const Color(0xFF4A80F0);
+    final activeColor = color ?? const Color(0xFF2864E8);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -112,7 +112,7 @@ class TaxiSummaryItem extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: const Color(0xFF4A80F0)),
+          Icon(icon, size: 13, color: const Color(0xFF2864E8)),
           const SizedBox(width: 6),
           Text(value, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: t.text)),
         ],

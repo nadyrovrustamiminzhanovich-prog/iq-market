@@ -182,19 +182,19 @@ class _CallAgreementSheetState extends State<_CallAgreementSheet>
                     width: 72, height: 72,
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF4A80F0), Color(0xFF6366F1)],
+                        colors: [Color(0xFF2864E8), Color(0xFF6366F1)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                       shape: BoxShape.circle,
-                      boxShadow: [BoxShadow(color: const Color(0xFF4A80F0).withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 8))],
+                      boxShadow: [BoxShadow(color: const Color(0xFF2864E8).withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 8))],
                     ),
                     child: const Icon(Icons.phone_in_talk_rounded, color: Colors.white, size: 34),
                   ),
                   const SizedBox(height: 18),
                   Text(
                     'Вы договорились?',
-                    style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w900, color: t.text),
+                    style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w700, color: t.text),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
@@ -218,7 +218,7 @@ class _CallAgreementSheetState extends State<_CallAgreementSheet>
                           width: 52, height: 52,
                           decoration: const BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: LinearGradient(colors: [Color(0xFF4A80F0), Color(0xFF6366F1)]),
+                            gradient: LinearGradient(colors: [Color(0xFF2864E8), Color(0xFF6366F1)]),
                           ),
                           child: ClipOval(
                             child: widget.counterpartImg.isNotEmpty && widget.counterpartImg.startsWith('http')
@@ -233,7 +233,7 @@ class _CallAgreementSheetState extends State<_CallAgreementSheet>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(widget.counterpartName,
-                                  style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800, color: t.text)),
+                                  style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700, color: t.text)),
                               const SizedBox(height: 3),
                               Row(children: [
                                 Icon(Icons.phone_rounded, size: 13, color: t.sub),
@@ -246,7 +246,7 @@ class _CallAgreementSheetState extends State<_CallAgreementSheet>
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: isPassenger
-                                      ? const Color(0xFF4A80F0).withValues(alpha: 0.12)
+                                      ? const Color(0xFF2864E8).withValues(alpha: 0.12)
                                       : const Color(0xFF84CC16).withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
@@ -254,7 +254,7 @@ class _CallAgreementSheetState extends State<_CallAgreementSheet>
                                   isPassenger ? '🚗 Водитель' : '🧍 Пассажир',
                                   style: GoogleFonts.inter(
                                     fontSize: 11, fontWeight: FontWeight.w700,
-                                    color: isPassenger ? const Color(0xFF4A80F0) : const Color(0xFF4D7C0F),
+                                    color: isPassenger ? const Color(0xFF2864E8) : const Color(0xFF4D7C0F),
                                   ),
                                 ),
                               ),
@@ -268,7 +268,7 @@ class _CallAgreementSheetState extends State<_CallAgreementSheet>
                   if (_agreed == true) ...[
                     if (widget.provider.phone.isEmpty) ...[
                       const SizedBox(height: 16),
-                      Text('ВАШ НОМЕР ТЕЛЕФОНА (ДЛЯ СВЯЗИ)', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w800, color: t.sub, letterSpacing: 0.8)),
+                      Text('ВАШ НОМЕР ТЕЛЕФОНА (ДЛЯ СВЯЗИ)', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w700, color: t.sub, letterSpacing: 0.8)),
                       const SizedBox(height: 8),
                       Container(
                         decoration: BoxDecoration(
@@ -291,13 +291,13 @@ class _CallAgreementSheetState extends State<_CallAgreementSheet>
                       ),
                     ],
                     const SizedBox(height: 20),
-                    Text(widget.provider.translate('ridePriceLabel'), style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w800, color: t.sub, letterSpacing: 0.8)),
+                    Text(widget.provider.translate('ridePriceLabel'), style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w700, color: t.sub, letterSpacing: 0.8)),
                     const SizedBox(height: 10),
                     Container(
                       decoration: BoxDecoration(
                         color: t.card,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFF4A80F0).withValues(alpha: 0.4), width: 1.5),
+                        border: Border.all(color: const Color(0xFF2864E8).withValues(alpha: 0.4), width: 1.5),
                       ),
                       child: Row(
                         children: [
@@ -311,7 +311,7 @@ class _CallAgreementSheetState extends State<_CallAgreementSheet>
                                 LengthLimitingTextInputFormatter(7),
                               ],
                               autofocus: true,
-                              style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w900, color: t.text),
+                              style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w700, color: t.text),
                               onChanged: (val) {
                                 final clean = val.replaceAll(RegExp(r'\D'), '');
                                 int parsed = clean.isNotEmpty ? (int.tryParse(clean) ?? 0) : 0;
@@ -331,7 +331,7 @@ class _CallAgreementSheetState extends State<_CallAgreementSheet>
                           ),
                           Padding(
                             padding: const EdgeInsets.only(right: 16),
-                            child: Text('₸', style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w900, color: const Color(0xFF4A80F0))),
+                            child: Text('₸', style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w700, color: const Color(0xFF2864E8))),
                           ),
                         ],
                       ),
@@ -371,7 +371,7 @@ class _CallAgreementSheetState extends State<_CallAgreementSheet>
                                     const SizedBox(width: 10),
                                     Text(
                                       _agreed == true ? 'Записать поездку в историю' : 'Да, уехали вместе ✓',
-                                      style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
+                                      style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
                                     ),
                                   ],
                                 ),

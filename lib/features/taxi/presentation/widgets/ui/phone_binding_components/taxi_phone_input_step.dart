@@ -129,7 +129,7 @@ class TaxiPhoneInputStep extends StatelessWidget {
                       provider.translate('send_otp_btn'),
                       style: GoogleFonts.inter(
                         fontSize: 14,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                         color: Colors.white,
                         letterSpacing: 0.5,
                       ),

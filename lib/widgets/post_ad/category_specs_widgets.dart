@@ -294,7 +294,7 @@ class _SelectorField extends StatelessWidget {
               children: [
                 Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(10))),
                 const SizedBox(height: 16),
-                Text(title, style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 18)),
+                Text(title, style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 18)),
                 const SizedBox(height: 16),
                 if (options.length > 8) ...[
                   TextField(
@@ -302,7 +302,7 @@ class _SelectorField extends StatelessWidget {
                     style: GoogleFonts.inter(fontWeight: FontWeight.w700),
                     decoration: InputDecoration(
                       hintText: TranslationService.t('search_hint_dialog', lang),
-                      prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF4A80F0)),
+                      prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF2864E8)),
                       filled: true,
                       fillColor: const Color(0xFFF1F5F9),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),

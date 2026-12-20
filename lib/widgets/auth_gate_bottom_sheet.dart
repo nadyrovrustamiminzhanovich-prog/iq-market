@@ -192,9 +192,9 @@ class _AuthGateBottomSheetState extends State<AuthGateBottomSheet> with SingleTi
           Text(
             titleText,
             textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
+            style: GoogleFonts.inter(
               fontSize: 22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: const Color(0xFF0F172A),
               height: 1.2,
             ),
@@ -210,7 +210,7 @@ class _AuthGateBottomSheetState extends State<AuthGateBottomSheet> with SingleTi
               style: GoogleFonts.inter(
                 fontSize: 15,
                 fontWeight: FontWeight.w500,
-                color: const Color(0xFF475569),
+                color: const Color(0xFF667085),
                 height: 1.5,
               ),
             ),
@@ -224,13 +224,13 @@ class _AuthGateBottomSheetState extends State<AuthGateBottomSheet> with SingleTi
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
               gradient: const LinearGradient(
-                colors: [Color(0xFF4A80F0), Color(0xFF3B82F6)],
+                colors: [Color(0xFF2864E8), Color(0xFF2864E8)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF4A80F0).withValues(alpha: 0.35),
+                  color: const Color(0xFF2864E8).withValues(alpha: 0.35),
                   blurRadius: 16,
                   offset: const Offset(0, 6),
                 )
@@ -258,9 +258,9 @@ class _AuthGateBottomSheetState extends State<AuthGateBottomSheet> with SingleTi
               ),
               child: Text(
                 ctaText,
-                style: GoogleFonts.plusJakartaSans(
+                style: GoogleFonts.inter(
                   fontSize: 16,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: Colors.white,
                 ),
               ),
@@ -281,7 +281,7 @@ class _AuthGateBottomSheetState extends State<AuthGateBottomSheet> with SingleTi
               ),
               child: Text(
                 closeText,
-                style: GoogleFonts.plusJakartaSans(
+                style: GoogleFonts.inter(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: const Color(0xFF94A3B8),

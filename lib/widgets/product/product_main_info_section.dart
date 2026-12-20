@@ -58,8 +58,8 @@ class ProductMainInfoSection extends StatelessWidget {
           label,
           style: GoogleFonts.inter(
             fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: const Color(0xFF475569),
+            fontWeight: FontWeight.w500,
+            color: const Color(0xFF667085),
           ),
         ),
       );
@@ -75,7 +75,7 @@ class ProductMainInfoSection extends StatelessWidget {
             child: ElevatedButton(
               onPressed: onBargainTap,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF4A80F0),
+                backgroundColor: const Color(0xFF2864E8),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -91,9 +91,9 @@ class ProductMainInfoSection extends StatelessWidget {
                       TranslationService.t('bargain_propose', lang),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
+                      style: GoogleFonts.inter(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
                         color: Colors.white,
                       ),
                     ),
@@ -111,7 +111,7 @@ class ProductMainInfoSection extends StatelessWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                   title: Row(
                     children: [
-                      const Icon(Icons.sell_rounded, color: Color(0xFF4A80F0)),
+                      const Icon(Icons.sell_rounded, color: Color(0xFF2864E8)),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -140,9 +140,9 @@ class ProductMainInfoSection extends StatelessWidget {
               decoration: BoxDecoration(
                 color: const Color(0xFFF1F5F9),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFF4A80F0).withValues(alpha: 0.2)),
+                border: Border.all(color: const Color(0xFF2864E8).withValues(alpha: 0.2)),
               ),
-              child: const Icon(Icons.help_outline_rounded, color: Color(0xFF4A80F0), size: 22),
+              child: const Icon(Icons.help_outline_rounded, color: Color(0xFF2864E8), size: 22),
             ),
           ),
         ],
@@ -164,27 +164,27 @@ class ProductMainInfoSection extends StatelessWidget {
                       : (lang == 'Уйғурчә' ? 'Тапилған нәрсиләр' : 'Бюро находок'))
                   : (isFree ? TranslationService.t('free', lang) : _formatPrice(ad.price)),
               style: GoogleFonts.inter(
-                fontSize: 32,
-                fontWeight: FontWeight.w900,
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
                 color: _isLostFound && ad.price <= 0
                     ? const Color(0xFFF59E0B)
-                    : (isFree ? const Color(0xFF10B981) : const Color(0xFF4A80F0)),
+                    : (isFree ? const Color(0xFF16A879) : const Color(0xFF2864E8)),
               ),
             ),
             const SizedBox(height: 8),
             Text(
               ad.title,
               style: GoogleFonts.inter(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF0F172A),
-                height: 1.2,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF172033),
+                height: 1.25,
               ),
             ),
             const SizedBox(height: 16),
             Row(
               children: [
-                const Icon(Icons.location_on_rounded, size: 16, color: Color(0xFF4A80F0)),
+                const Icon(Icons.location_on_rounded, size: 16, color: Color(0xFF2864E8)),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -193,8 +193,8 @@ class ProductMainInfoSection extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.inter(
                       fontSize: 14,
-                      color: const Color(0xFF1E293B),
-                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF667085),
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -253,7 +253,11 @@ class ProductMainInfoSection extends StatelessWidget {
           children: [
             Text(
               TranslationService.t('description_label', lang),
-              style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w800),
+              style: GoogleFonts.inter(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF172033),
+              ),
             ),
             const SizedBox(height: 12),
             Text(
@@ -262,7 +266,8 @@ class ProductMainInfoSection extends StatelessWidget {
                   : ad.description,
               style: GoogleFonts.inter(
                 fontSize: 15,
-                color: const Color(0xFF334155),
+                fontWeight: FontWeight.w400,
+                color: const Color(0xFF172033),
                 height: 1.6,
               ),
             ),

@@ -5,6 +5,7 @@ import 'package:iqmarket/services/translation_service.dart';
 enum DirectorySection {
   cafe,
   medicine,
+  autoServices,
   masters,
   emergency,
   hotSprings,
@@ -25,19 +26,17 @@ class DirectorySubCategoryGroup {
 }
 
 extension DirectorySectionX on DirectorySection {
+  static const Set<String> legacyAutoSubCategories = {
+    'СТО и авто',
+    'Автоэлектрик',
+    'Автострахование',
+    'Эвакуатор',
+    'Автозапчасти',
+    'Шиномонтаж',
+    'Автомойка',
+  };
+
   static const List<DirectorySubCategoryGroup> mastersGroups = [
-    DirectorySubCategoryGroup(
-      id: 'auto',
-      titleKey: 'dir_masters_group_auto',
-      icon: Icons.directions_car_rounded,
-      subCategories: [
-        'СТО и авто',
-        'Автоэлектрик',
-        'Автострахование',
-        'Эвакуатор',
-        'Автозапчасти',
-      ],
-    ),
     DirectorySubCategoryGroup(
       id: 'tech',
       titleKey: 'dir_masters_group_tech',
@@ -66,6 +65,8 @@ extension DirectorySectionX on DirectorySection {
         return 'cafe';
       case DirectorySection.medicine:
         return 'medicine';
+      case DirectorySection.autoServices:
+        return 'auto_services';
       case DirectorySection.masters:
         return 'masters';
       case DirectorySection.emergency:
@@ -79,6 +80,8 @@ extension DirectorySectionX on DirectorySection {
     switch (value) {
       case 'medicine':
         return DirectorySection.medicine;
+      case 'auto_services':
+        return DirectorySection.autoServices;
       case 'masters':
         return DirectorySection.masters;
       case 'emergency':
@@ -97,6 +100,8 @@ extension DirectorySectionX on DirectorySection {
         return TranslationService.t('dir_cafe_title', lang);
       case DirectorySection.medicine:
         return TranslationService.t('dir_med_title', lang);
+      case DirectorySection.autoServices:
+        return TranslationService.t('dir_auto_title', lang);
       case DirectorySection.masters:
         return TranslationService.t('dir_masters_title', lang);
       case DirectorySection.emergency:
@@ -112,6 +117,8 @@ extension DirectorySectionX on DirectorySection {
         return TranslationService.t('dir_cafe_title_flat', lang);
       case DirectorySection.medicine:
         return TranslationService.t('dir_med_title', lang);
+      case DirectorySection.autoServices:
+        return TranslationService.t('dir_auto_title_flat', lang);
       case DirectorySection.masters:
         return TranslationService.t('dir_masters_title_flat', lang);
       case DirectorySection.emergency:
@@ -127,6 +134,8 @@ extension DirectorySectionX on DirectorySection {
         return TranslationService.t('dir_cafe_sub', lang);
       case DirectorySection.medicine:
         return TranslationService.t('dir_med_sub', lang);
+      case DirectorySection.autoServices:
+        return TranslationService.t('dir_auto_sub', lang);
       case DirectorySection.masters:
         return TranslationService.t('dir_masters_sub', lang);
       case DirectorySection.emergency:
@@ -142,6 +151,8 @@ extension DirectorySectionX on DirectorySection {
         return 'assets/images/directory/cafe_3d.png';
       case DirectorySection.medicine:
         return 'assets/images/directory/medicine_3d.png';
+      case DirectorySection.autoServices:
+        return 'assets/images/directory/masters_3d.png';
       case DirectorySection.masters:
         return 'assets/images/directory/masters_3d.png';
       case DirectorySection.emergency:
@@ -157,6 +168,8 @@ extension DirectorySectionX on DirectorySection {
         return Icons.restaurant_rounded;
       case DirectorySection.medicine:
         return Icons.medical_services_rounded;
+      case DirectorySection.autoServices:
+        return Icons.directions_car_rounded;
       case DirectorySection.masters:
         return Icons.build_rounded;
       case DirectorySection.emergency:
@@ -169,45 +182,51 @@ extension DirectorySectionX on DirectorySection {
   List<Color> get gradientColors {
     switch (this) {
       case DirectorySection.cafe:
-        return const [Color(0xFFFFF6E5), Color(0xFFFFDFB0)];
+        return const [Color(0xFFFFF6EB), Color(0xFFFDEBD6)];
       case DirectorySection.medicine:
-        return const [Color(0xFFEBFAF3), Color(0xFFBDF2DA)];
+        return const [Color(0xFFEBF9F4), Color(0xFFD5F2E8)];
+      case DirectorySection.autoServices:
+        return const [Color(0xFFF1F1FC), Color(0xFFE3E2FA)];
       case DirectorySection.masters:
-        return const [Color(0xFFEDF5FF), Color(0xFFC6DFFF)];
+        return const [Color(0xFFEEF6FD), Color(0xFFDAEBFB)];
       case DirectorySection.emergency:
-        return const [Color(0xFFFFF0F2), Color(0xFFFFC9D2)];
+        return const [Color(0xFFFDF0F3), Color(0xFFFADCE3)];
       case DirectorySection.hotSprings:
-        return const [Color(0xFFE0F7FA), Color(0xFFB2EBF2)];
+        return const [Color(0xFFEBFAFB), Color(0xFFD3F2F5)];
     }
   }
 
   Color get borderColor {
     switch (this) {
       case DirectorySection.cafe:
-        return const Color(0xFFFAD7A0);
+        return const Color(0xFFF7D4AC);
       case DirectorySection.medicine:
-        return const Color(0xFF9CE8C8);
+        return const Color(0xFFA7E4CF);
+      case DirectorySection.autoServices:
+        return const Color(0xFFC5C4F2);
       case DirectorySection.masters:
-        return const Color(0xFFAED1FE);
+        return const Color(0xFFB5D6F6);
       case DirectorySection.emergency:
-        return const Color(0xFFFBB1BE);
+        return const Color(0xFFF3BAC7);
       case DirectorySection.hotSprings:
-        return const Color(0xFF80DEEA);
+        return const Color(0xFFA2E2E9);
     }
   }
 
   Color get accentColor {
     switch (this) {
       case DirectorySection.cafe:
-        return const Color(0xFFEA580C);
+        return const Color(0xFFF2A04B);
       case DirectorySection.medicine:
-        return const Color(0xFF059669);
+        return const Color(0xFF16A879);
+      case DirectorySection.autoServices:
+        return const Color(0xFF6866D9);
       case DirectorySection.masters:
-        return const Color(0xFF2563EB);
+        return const Color(0xFF3989DF);
       case DirectorySection.emergency:
-        return const Color(0xFFE11D48);
+        return const Color(0xFFE45F7C);
       case DirectorySection.hotSprings:
-        return const Color(0xFF0891B2);
+        return const Color(0xFF18A9B8);
     }
   }
 
@@ -218,9 +237,7 @@ extension DirectorySectionX on DirectorySection {
           'Все',
           'Кафе',
           'Столовая',
-          'Самса и тандыр',
-          'Суши и пицца',
-          'Донер и фастфуд',
+          'Фастфуд',
           'Домашняя еда / Полуфабрикаты',
           'Торты и выпечка',
           'Банкетный зал',
@@ -234,13 +251,12 @@ extension DirectorySectionX on DirectorySection {
           'Частная клиника',
           'Лаборатория',
           'Стоматология',
-          'Медсестра / Капельницы',
           'Оптика',
           'Ветеринар',
           'Массаж',
           'Другое',
         ];
-      case DirectorySection.masters:
+      case DirectorySection.autoServices:
         return const [
           'Все',
           'СТО и авто',
@@ -248,6 +264,11 @@ extension DirectorySectionX on DirectorySection {
           'Автострахование',
           'Эвакуатор',
           'Автозапчасти',
+          'Другое',
+        ];
+      case DirectorySection.masters:
+        return const [
+          'Все',
           'Бытовая техника',
           'Телефоны и ПК',
           'Электрик',
@@ -289,38 +310,9 @@ extension DirectorySectionX on DirectorySection {
   List<String> get presetTags {
     switch (this) {
       case DirectorySection.cafe:
-        return const [
-          'Халяль',
-          'Кабинки',
-          'Летняя терраса',
-          'На вынос',
-          'Круглосуточно',
-          'Детская зона',
-          'Wi-Fi',
-          'Живая музыка',
-        ];
       case DirectorySection.medicine:
-        return const [
-          'Круглосуточно 24/7',
-          'УЗИ',
-          'Анализы',
-          'Приём детей',
-          'Выезд на дом',
-          'Процедурный кабинет',
-          'Без очереди',
-          'По записи',
-          'Льготные лекарства',
-        ];
+      case DirectorySection.autoServices:
       case DirectorySection.masters:
-        return const [
-          'Выезд на дом',
-          'Гарантия',
-          'Срочный выезд',
-          'Бесплатная диагностика',
-          'Свои запчасти',
-          'Без выходных',
-          'Опыт 5+ лет',
-        ];
       case DirectorySection.emergency:
         return const [];
       case DirectorySection.hotSprings:
@@ -328,10 +320,8 @@ extension DirectorySectionX on DirectorySection {
           'Открытый бассейн',
           'Крытый бассейн',
           'Детский бассейн',
-          'Коттеджи',
           'Кафе на территории',
           'Мангал и беседки',
-          'Баня / Сауна',
           'Парковка',
           'Wi-Fi',
         ];
@@ -403,7 +393,6 @@ class DirectoryItemModel {
   static const List<String> standardPaymentMethods = [
     'Наличные',
     'Kaspi QR',
-    'Перевод на карту',
     'Банковская карта',
   ];
 
@@ -421,7 +410,9 @@ class DirectoryItemModel {
   final String deliveryType; // 'none' | 'courier' | 'free'
   final bool allowChat;
 
-  bool get hasDelivery => deliveryType == 'free' || deliveryType == 'courier';
+  bool get hasDelivery =>
+      section == DirectorySection.cafe &&
+      (deliveryType == 'free' || deliveryType == 'courier');
 
   static String _normalizeDeliveryType(String? raw) =>
       (raw == 'free' || raw == 'courier') ? raw! : 'none';
@@ -631,10 +622,17 @@ class DirectoryItemModel {
             .toList()
         : const [];
 
+    final rawSub = map['subCategory']?.toString() ?? '';
+    var parsedSection = DirectorySectionX.fromId(map['section']?.toString());
+    if (parsedSection == DirectorySection.masters &&
+        DirectorySectionX.legacyAutoSubCategories.contains(rawSub)) {
+      parsedSection = DirectorySection.autoServices;
+    }
+
     return DirectoryItemModel(
       id: id,
-      section: DirectorySectionX.fromId(map['section']?.toString()),
-      subCategory: map['subCategory']?.toString() ?? '',
+      section: parsedSection,
+      subCategory: rawSub,
       title: map['title']?.toString() ?? '',
       description: map['description']?.toString() ?? '',
       city: map['city']?.toString() ?? 'Чунджа',
@@ -689,6 +687,10 @@ class DirectoryReviewModel {
   final String userName;
   final int rating;
   final String comment;
+  final List<String> photos;
+  final String ownerReply;
+  final DateTime? ownerReplyAt;
+  final String ownerReplyAuthorName;
   final DateTime createdAt;
 
   const DirectoryReviewModel({
@@ -698,8 +700,40 @@ class DirectoryReviewModel {
     required this.userName,
     required this.rating,
     required this.comment,
+    this.photos = const [],
+    this.ownerReply = '',
+    this.ownerReplyAt,
+    this.ownerReplyAuthorName = '',
     required this.createdAt,
   });
+
+  DirectoryReviewModel copyWith({
+    String? id,
+    String? itemId,
+    String? userId,
+    String? userName,
+    int? rating,
+    String? comment,
+    List<String>? photos,
+    String? ownerReply,
+    DateTime? ownerReplyAt,
+    String? ownerReplyAuthorName,
+    DateTime? createdAt,
+  }) {
+    return DirectoryReviewModel(
+      id: id ?? this.id,
+      itemId: itemId ?? this.itemId,
+      userId: userId ?? this.userId,
+      userName: userName ?? this.userName,
+      rating: rating ?? this.rating,
+      comment: comment ?? this.comment,
+      photos: photos ?? this.photos,
+      ownerReply: ownerReply ?? this.ownerReply,
+      ownerReplyAt: ownerReplyAt ?? this.ownerReplyAt,
+      ownerReplyAuthorName: ownerReplyAuthorName ?? this.ownerReplyAuthorName,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
 
   Map<String, dynamic> toMap({bool useServerTimestamp = false}) => {
         'itemId': itemId,
@@ -707,6 +741,12 @@ class DirectoryReviewModel {
         'userName': userName,
         'rating': rating,
         'comment': comment,
+        'photos': photos.take(3).toList(),
+        if (ownerReply.isNotEmpty) 'ownerReply': ownerReply,
+        if (ownerReplyAt != null)
+          'ownerReplyAt': Timestamp.fromDate(ownerReplyAt!),
+        if (ownerReplyAuthorName.isNotEmpty)
+          'ownerReplyAuthorName': ownerReplyAuthorName,
         'createdAt': useServerTimestamp
             ? FieldValue.serverTimestamp()
             : Timestamp.fromDate(createdAt),
@@ -718,6 +758,21 @@ class DirectoryReviewModel {
         ? rawDate.toDate()
         : (rawDate is String ? DateTime.tryParse(rawDate) : null) ??
             DateTime.now();
+
+    final rawReplyDate = map['ownerReplyAt'];
+    final DateTime? parsedReplyDate = rawReplyDate is Timestamp
+        ? rawReplyDate.toDate()
+        : (rawReplyDate is String ? DateTime.tryParse(rawReplyDate) : null);
+
+    final rawPhotos = map['photos'];
+    final List<String> parsedPhotos = rawPhotos is List
+        ? rawPhotos
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .take(3)
+            .toList()
+        : const [];
+
     return DirectoryReviewModel(
       id: id,
       itemId: map['itemId']?.toString() ?? '',
@@ -725,6 +780,10 @@ class DirectoryReviewModel {
       userName: map['userName']?.toString() ?? 'Пользователь',
       rating: (map['rating'] is num) ? (map['rating'] as num).toInt() : 5,
       comment: map['comment']?.toString() ?? '',
+      photos: parsedPhotos,
+      ownerReply: map['ownerReply']?.toString() ?? '',
+      ownerReplyAt: parsedReplyDate,
+      ownerReplyAuthorName: map['ownerReplyAuthorName']?.toString() ?? '',
       createdAt: parsedDate,
     );
   }

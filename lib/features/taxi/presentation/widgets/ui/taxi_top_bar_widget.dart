@@ -59,11 +59,11 @@ class TaxiTopBarWidget extends StatelessWidget implements PreferredSizeWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFF4A80F0),
+              color: const Color(0xFF2864E8),
               borderRadius: BorderRadius.circular(8),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF4A80F0).withValues(alpha: 0.3),
+                  color: const Color(0xFF2864E8).withValues(alpha: 0.3),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
@@ -73,7 +73,7 @@ class TaxiTopBarWidget extends StatelessWidget implements PreferredSizeWidget {
               'IQ',
               style: GoogleFonts.inter(
                 fontSize: 14,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 color: Colors.white,
                 letterSpacing: 1,
               ),
@@ -84,7 +84,7 @@ class TaxiTopBarWidget extends StatelessWidget implements PreferredSizeWidget {
             'TAXI',
             style: GoogleFonts.inter(
               fontSize: 18,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               color: const Color(0xFF1E293B),
               letterSpacing: 1,
             ),

@@ -325,7 +325,7 @@ class _TaxiProfileViewScreenState extends State<TaxiProfileViewScreen> {
                                     bottom: 5, right: 5,
                                     child: Container(
                                       padding: const EdgeInsets.all(6),
-                                      decoration: BoxDecoration(color: const Color(0xFF2563EB), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                                      decoration: BoxDecoration(color: const Color(0xFF2864E8), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
                                       child: const Icon(Icons.check, color: Colors.white, size: 14),
                                     ),
                                   ),
@@ -346,7 +346,7 @@ class _TaxiProfileViewScreenState extends State<TaxiProfileViewScreen> {
                                     u['name'] ?? 'Пользователь',
                                     style: GoogleFonts.inter(
                                       color: t.text,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                       fontSize: 24,
                                     ),
                                   ),
@@ -355,12 +355,12 @@ class _TaxiProfileViewScreenState extends State<TaxiProfileViewScreen> {
                                     Row(
                                       mainAxisAlignment: widget.isDriver ? MainAxisAlignment.start : MainAxisAlignment.center,
                                       children: [
-                                        const Icon(Icons.verified_rounded, color: Color(0xFF2563EB), size: 18),
+                                        const Icon(Icons.verified_rounded, color: Color(0xFF2864E8), size: 18),
                                         const SizedBox(width: 6),
                                         Text(
                                           widget.isDriver ? 'Верифицированный водитель' : 'Верифицирован в Telegram',
                                           style: GoogleFonts.inter(
-                                            color: const Color(0xFF2563EB),
+                                            color: const Color(0xFF2864E8),
                                             fontWeight: FontWeight.w700,
                                             fontSize: 12,
                                           ),
@@ -442,10 +442,10 @@ class _TaxiProfileViewScreenState extends State<TaxiProfileViewScreen> {
                                     Container(
                                       padding: const EdgeInsets.all(10),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+                                        color: const Color(0xFF2864E8).withValues(alpha: 0.1),
                                         borderRadius: BorderRadius.circular(14),
                                       ),
-                                      child: const Icon(Icons.directions_car_rounded, color: Color(0xFF2563EB), size: 24),
+                                      child: const Icon(Icons.directions_car_rounded, color: Color(0xFF2864E8), size: 24),
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
@@ -456,7 +456,7 @@ class _TaxiProfileViewScreenState extends State<TaxiProfileViewScreen> {
                                             carModel.isNotEmpty ? carModel : 'Toyota Camry 70',
                                             style: GoogleFonts.inter(
                                               color: t.text,
-                                              fontWeight: FontWeight.w800,
+                                              fontWeight: FontWeight.w700,
                                               fontSize: 16,
                                             ),
                                           ),
@@ -499,18 +499,18 @@ class _TaxiProfileViewScreenState extends State<TaxiProfileViewScreen> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+                                    color: const Color(0xFF2864E8).withValues(alpha: 0.08),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.verified_user_rounded, color: Color(0xFF2563EB), size: 14),
+                                      const Icon(Icons.verified_user_rounded, color: Color(0xFF2864E8), size: 14),
                                       const SizedBox(width: 6),
                                       Text(
                                         _isDriverVerified ? 'Автомобиль верифицирован' : 'Документы на проверке',
                                         style: GoogleFonts.inter(
-                                          color: const Color(0xFF2563EB),
+                                          color: const Color(0xFF2864E8),
                                           fontWeight: FontWeight.w700,
                                           fontSize: 11,
                                         ),
@@ -538,12 +538,12 @@ class _TaxiProfileViewScreenState extends State<TaxiProfileViewScreen> {
                                   padding: const EdgeInsets.symmetric(vertical: 10),
                                   decoration: BoxDecoration(
                                     color: _activeReviewTab == 0
-                                        ? const Color(0xFF2563EB)
+                                        ? const Color(0xFF2864E8)
                                         : t.card,
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
                                       color: _activeReviewTab == 0
-                                          ? const Color(0xFF2563EB)
+                                          ? const Color(0xFF2864E8)
                                           : t.border,
                                     ),
                                   ),
@@ -568,12 +568,12 @@ class _TaxiProfileViewScreenState extends State<TaxiProfileViewScreen> {
                                   padding: const EdgeInsets.symmetric(vertical: 10),
                                   decoration: BoxDecoration(
                                     color: _activeReviewTab == 1
-                                        ? const Color(0xFF2563EB)
+                                        ? const Color(0xFF2864E8)
                                         : t.card,
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
                                       color: _activeReviewTab == 1
-                                          ? const Color(0xFF2563EB)
+                                          ? const Color(0xFF2864E8)
                                           : t.border,
                                     ),
                                   ),
@@ -659,7 +659,7 @@ class _TaxiProfileViewScreenState extends State<TaxiProfileViewScreen> {
             value,
             style: GoogleFonts.inter(
               color: t.text,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               fontSize: 18,
             ),
           ),
@@ -753,7 +753,7 @@ class _TaxiProfileViewScreenState extends State<TaxiProfileViewScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
                           color: isPassenger
-                              ? const Color(0xFF4A80F0).withValues(alpha: 0.1)
+                              ? const Color(0xFF2864E8).withValues(alpha: 0.1)
                               : Colors.amber.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
                         ),
@@ -761,10 +761,10 @@ class _TaxiProfileViewScreenState extends State<TaxiProfileViewScreen> {
                           roleLabel,
                           style: GoogleFonts.inter(
                             color: isPassenger
-                                ? const Color(0xFF4A80F0)
+                                ? const Color(0xFF2864E8)
                                 : const Color(0xFFB45309),
                             fontSize: 9,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -817,7 +817,7 @@ class _TaxiProfileViewScreenState extends State<TaxiProfileViewScreen> {
           provider.curLang == 'kz' 
               ? 'Телеграм арқылы кіру' 
               : (provider.curLang == 'uyg' ? 'Телеграм арқылық кириш' : 'Вход через Telegram'), 
-          style: GoogleFonts.inter(fontWeight: FontWeight.w900, color: t.text),
+          style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: t.text),
         ),
         content: Text(
           provider.curLang == 'kz'

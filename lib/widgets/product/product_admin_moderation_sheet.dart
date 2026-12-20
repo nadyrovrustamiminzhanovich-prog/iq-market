@@ -61,7 +61,7 @@ class ProductAdminModerationSheet {
                       children: [
                         Text(
                           TranslationService.t('delete_review_sheet_title', lang),
-                          style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w900),
+                          style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -89,7 +89,7 @@ class ProductAdminModerationSheet {
                                 style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700),
                               ),
                               selected: isSelected,
-                              selectedColor: const Color(0xFF4A80F0).withValues(alpha: 0.15),
+                              selectedColor: const Color(0xFF2864E8).withValues(alpha: 0.15),
                               onSelected: (_) {
                                 setModalState(() {
                                   selectedLabelKey = tpl['labelKey'];
@@ -168,7 +168,7 @@ class ProductAdminModerationSheet {
                                   )
                                 : Text(
                                     TranslationService.t('delete_review_submit_btn', lang),
-                                    style: GoogleFonts.inter(fontWeight: FontWeight.w800),
+                                    style: GoogleFonts.inter(fontWeight: FontWeight.w700),
                                   ),
                           ),
                         ),

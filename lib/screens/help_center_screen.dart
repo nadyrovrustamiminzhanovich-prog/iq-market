@@ -264,11 +264,11 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                 children: [
                   Text(
                     _t('faq_all_title').replaceAll('{count}', all.length.toString()),
-                    style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w900, color: const Color(0xFF0F172A)),
+                    style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A)),
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(ctx),
-                    icon: const Icon(Icons.close_rounded, color: Color(0xFF64748B)),
+                    icon: const Icon(Icons.close_rounded, color: Color(0xFF667085)),
                   ),
                 ],
               ),
@@ -317,12 +317,12 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                     onPressed: _showAllFaqsSheet,
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+                      side: const BorderSide(color: Color(0xFF2864E8), width: 1.5),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     child: Text(
                       _t('faq_show_all').replaceAll('{count}', _filtered.length.toString()),
-                      style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 14, color: const Color(0xFF2563EB)),
+                      style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 14, color: const Color(0xFF2864E8)),
                     ),
                   ),
                 ),
@@ -348,14 +348,14 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
+            colors: [Color(0xFF1E3A8A), Color(0xFF2864E8)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF2563EB).withValues(alpha: 0.3),
+              color: const Color(0xFF2864E8).withValues(alpha: 0.3),
               blurRadius: 14,
               offset: const Offset(0, 6),
             ),
@@ -379,9 +379,9 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                 children: [
                   Text(
                     _t('ai_chat_title'),
-                    style: GoogleFonts.plusJakartaSans(
+                    style: GoogleFonts.inter(
                       color: Colors.white,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       fontSize: 16,
                     ),
                   ),
@@ -403,7 +403,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                           style: GoogleFonts.inter(
                             color: const Color(0xFF1E3A8A),
                             fontSize: 13,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(width: 3),
@@ -433,7 +433,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
         background: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
+              colors: [Color(0xFF1E3A8A), Color(0xFF2864E8)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -445,7 +445,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  Text(_t('title'), style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24)),
+                  Text(_t('title'), style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 24)),
                 ],
               ),
             ),
@@ -473,7 +473,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             hintText: _t('search_hint'),
             hintStyle: GoogleFonts.inter(color: const Color(0xFF94A3B8), fontSize: 13, fontWeight: FontWeight.w600),
             border: InputBorder.none,
-            icon: const Icon(Icons.search_rounded, color: Color(0xFF2563EB)),
+            icon: const Icon(Icons.search_rounded, color: Color(0xFF2864E8)),
             suffixIcon: _query.isNotEmpty
                 ? IconButton(icon: const Icon(Icons.close_rounded, color: Color(0xFF94A3B8)), onPressed: () => setState(() => _query = ''))
                 : null,
@@ -490,7 +490,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
         children: [
           Icon(Icons.search_off_rounded, color: Colors.grey.shade300, size: 48),
           const SizedBox(height: 12),
-          Text(_t('no_results'), style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 15, color: const Color(0xFF64748B))),
+          Text(_t('no_results'), style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 15, color: const Color(0xFF667085))),
           const SizedBox(height: 4),
           Text(_t('no_results_sub'), textAlign: TextAlign.center, style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF94A3B8))),
         ],
@@ -507,7 +507,7 @@ class _FaqTile extends StatefulWidget {
 }
 
 class _FaqTileState extends State<_FaqTile> with SingleTickerProviderStateMixin {
-  static const Color _accent = Color(0xFF4A80F0);
+  static const Color _accent = Color(0xFF2864E8);
   bool _open = false;
   late AnimationController _ctrl;
   late Animation<double> _anim;
@@ -550,7 +550,7 @@ class _FaqTileState extends State<_FaqTile> with SingleTickerProviderStateMixin 
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(widget.item['q']!, style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 13.5, color: const Color(0xFF1A1D1E))),
+                  child: Text(widget.item['q']!, style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13.5, color: const Color(0xFF172033))),
                 ),
                 AnimatedRotation(
                   turns: _open ? 0.5 : 0,

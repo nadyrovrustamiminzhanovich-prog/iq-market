@@ -79,7 +79,7 @@ class TaxiHistoryRideCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(provider.translate('cost'), style: GoogleFonts.inter(color: t.sub)),
-                  Text(price, style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w900)),
+                  Text(price, style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w700)),
                 ],
               ),
               if (comment.isNotEmpty) ...[

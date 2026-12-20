@@ -23,7 +23,7 @@ void showTaxiTripCompletionDialog(
       builder: (c, ss) => AlertDialog(
         backgroundColor: t.bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
-        title: Text(provider.translate('completeRideTitle'), style: GoogleFonts.inter(fontWeight: FontWeight.w900, color: t.text)),
+        title: Text(provider.translate('completeRideTitle'), style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: t.text)),
         content: isProcessing
             ? const SizedBox(
                 height: 100,

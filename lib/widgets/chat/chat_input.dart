@@ -99,7 +99,7 @@ class _ChatInputState extends State<ChatInput> {
                             const SizedBox(width: 4),
                             // Plus button on the left of input (as in screenshot)
                             IconButton(
-                              icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF3B82F6), size: 26),
+                              icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF2864E8), size: 26),
                               onPressed: widget.onAttach,
                             ),
                             Expanded(
@@ -126,7 +126,7 @@ class _ChatInputState extends State<ChatInput> {
                             IconButton(
                               icon: Icon(
                                 widget.showEmoji ? Icons.keyboard_rounded : Icons.sentiment_satisfied_alt_rounded,
-                                color: const Color(0xFF64748B),
+                                color: const Color(0xFF667085),
                                 size: 24,
                               ),
                               onPressed: widget.onToggleEmoji, 
@@ -189,13 +189,13 @@ class _ChatInputState extends State<ChatInput> {
                     decoration: BoxDecoration(
                       color: widget.isRecording 
                         ? (_dragX <= _cancelThreshold ? Colors.black54 : Colors.redAccent) 
-                        : const Color(0xFF3B82F6), 
+                        : const Color(0xFF2864E8), 
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
                           color: (widget.isRecording 
                             ? (_dragX <= _cancelThreshold ? Colors.black54 : Colors.redAccent) 
-                            : const Color(0xFF3B82F6)).withValues(alpha: 0.2),
+                            : const Color(0xFF2864E8)).withValues(alpha: 0.2),
                           blurRadius: 8,
                           offset: const Offset(0, 3),
                         )
@@ -238,7 +238,7 @@ class _RecordingBar extends StatelessWidget {
     final secondsRemaining = VoiceLimitsConfig.maxDurationSeconds - seconds;
     final isWarning = secondsRemaining <= VoiceLimitsConfig.warningThresholdSeconds;
     final cancelColor = Color.lerp(
-      const Color(0xFF64748B),
+      const Color(0xFF667085),
       Colors.redAccent,
       dragProgress,
     )!;

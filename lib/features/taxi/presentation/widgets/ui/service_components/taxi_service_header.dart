@@ -19,7 +19,7 @@ class TaxiServiceHeader extends StatelessWidget {
                   'Межгород и\nмежду сёлами',
                   style: GoogleFonts.inter(
                     fontSize: 20,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     color: const Color(0xFF1E293B),
                     height: 1.1,
                   ),
@@ -29,7 +29,7 @@ class TaxiServiceHeader extends StatelessWidget {
                   'Поездки с комфортом на любые расстояния',
                   style: GoogleFonts.inter(
                     fontSize: 13,
-                    color: const Color(0xFF64748B),
+                    color: const Color(0xFF667085),
                     fontWeight: FontWeight.w500,
                   ),
                 ),

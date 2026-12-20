@@ -6,9 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iqmarket/features/directory/data/models/directory_models.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_detail_screen.dart';
+import 'package:iqmarket/features/directory/presentation/screens/directory_global_search_screen.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_list_screen.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_submit_screen.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_action_helpers.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_dish_editor_sheet.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_photo_viewer.dart';
 import 'package:iqmarket/models/ad_model.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
@@ -85,15 +87,25 @@ void main() {
           'Все',
           'Кафе',
           'Столовая',
-          'Самса и тандыр',
-          'Суши и пицца',
-          'Донер и фастфуд',
+          'Фастфуд',
           'Домашняя еда / Полуфабрикаты',
           'Торты и выпечка',
           'Банкетный зал',
           'Мясная лавка / Халяль',
           'Другое',
         ],
+      );
+      expect(
+        DirectorySection.cafe.subCategories.contains('Самса и тандыр'),
+        isFalse,
+      );
+      expect(
+        DirectorySection.cafe.subCategories.contains('Суши и пицца'),
+        isFalse,
+      );
+      expect(
+        DirectorySection.cafe.subCategories.contains('Донер и фастфуд'),
+        isFalse,
       );
       expect(
         DirectorySection.cafe.subCategories.contains('Своя доставка'),
@@ -125,18 +137,53 @@ void main() {
           'Частная клиника',
           'Лаборатория',
           'Стоматология',
-          'Медсестра / Капельницы',
           'Оптика',
           'Ветеринар',
           'Массаж',
           'Другое',
         ],
       );
+      expect(DirectorySection.medicine.subCategories.contains('Медсестра / Капельницы'), isFalse);
+      expect(DirectorySection.cafe.presetTags, isEmpty);
+      expect(DirectorySection.medicine.presetTags, isEmpty);
+      expect(DirectorySection.autoServices.presetTags, isEmpty);
+      expect(DirectorySection.masters.presetTags, isEmpty);
+      expect(DirectorySection.emergency.presetTags, isEmpty);
+      expect(DirectorySection.hotSprings.presetTags.contains('Коттеджи'), isFalse);
+      expect(DirectorySection.hotSprings.presetTags.contains('Баня / Сауна'), isFalse);
+
+      // Schedule formatting & roundtrip
+      expect(
+        DirectoryScheduleHelpers.formatSchedule(
+          {1, 2, 3, 4, 5, 6, 7},
+          const TimeOfDay(hour: 9, minute: 0),
+          const TimeOfDay(hour: 22, minute: 0),
+        ),
+        'Ежедневно, 09:00 – 22:00',
+      );
+      expect(
+        DirectoryScheduleHelpers.formatSchedule(
+          {1, 2, 3, 4, 5},
+          const TimeOfDay(hour: 9, minute: 0),
+          const TimeOfDay(hour: 18, minute: 0),
+        ),
+        'Пн–Пт, 09:00 – 18:00',
+      );
+      final parsedMonFri =
+          DirectoryScheduleHelpers.parseSchedule('Пн–Пт, 09:00 – 18:00');
+      expect(parsedMonFri.days, {1, 2, 3, 4, 5});
+      expect(parsedMonFri.open, const TimeOfDay(hour: 9, minute: 0));
+      expect(parsedMonFri.close, const TimeOfDay(hour: 18, minute: 0));
+      final parsedCustom =
+          DirectoryScheduleHelpers.parseSchedule('Пн, Ср, Пт, 10:00 – 19:00');
+      expect(parsedCustom.days, {1, 3, 5});
+      expect(parsedCustom.open, const TimeOfDay(hour: 10, minute: 0));
+      expect(parsedCustom.close, const TimeOfDay(hour: 19, minute: 0));
     });
 
-    test('Masters subcategories merge appliances and group into Авто / Техника / Дом и услуги', () {
+    test('AutoServices and Masters subcategories are separated with 2 groups in Masters and 3 payment methods', () {
       expect(
-        DirectorySection.masters.subCategories,
+        DirectorySection.autoServices.subCategories,
         const [
           'Все',
           'СТО и авто',
@@ -144,6 +191,13 @@ void main() {
           'Автострахование',
           'Эвакуатор',
           'Автозапчасти',
+          'Другое',
+        ],
+      );
+      expect(
+        DirectorySection.masters.subCategories,
+        const [
+          'Все',
           'Бытовая техника',
           'Телефоны и ПК',
           'Электрик',
@@ -154,9 +208,38 @@ void main() {
         ],
       );
       expect(DirectorySectionX.mastersGroups.map((g) => g.id).toList(),
-          const ['auto', 'tech', 'home']);
-      expect(DirectorySectionX.mastersGroups[1].subCategories,
+          const ['tech', 'home']);
+      expect(DirectorySectionX.mastersGroups[0].subCategories,
           const ['Бытовая техника', 'Телефоны и ПК']);
+      expect(
+        DirectoryItemModel.standardPaymentMethods,
+        const ['Наличные', 'Kaspi QR', 'Банковская карта'],
+      );
+
+      final legacyAuto = DirectoryItemModel.fromMap(
+        {
+          'section': 'masters',
+          'subCategory': 'СТО и авто',
+          'title': 'СТО «Тулпар»',
+          'city': 'Чунджа',
+          'authorId': 'u1',
+        },
+        'legacy_auto_1',
+      );
+      expect(legacyAuto.section, DirectorySection.autoServices);
+
+      final medWithCourier = DirectoryItemModel.fromMap(
+        {
+          'section': 'medicine',
+          'subCategory': 'Аптека',
+          'title': 'Аптека «Шипа»',
+          'city': 'Чунджа',
+          'deliveryType': 'courier',
+          'authorId': 'u2',
+        },
+        'med_delivery_1',
+      );
+      expect(medWithCourier.hasDelivery, isFalse);
     });
 
     test('fromMap normalizes legacy deliveryType own to none', () {
@@ -245,16 +328,26 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Полезное рядом'), findsOneWidget);
-      expect(find.text('Добавить'), findsOneWidget);
+      expect(find.text('Добавить'), findsNothing);
       expect(find.textContaining('Кафе'), findsOneWidget);
       expect(find.text('Медицина'), findsOneWidget);
+      expect(find.textContaining('Авто'), findsOneWidget);
       expect(find.textContaining('Мастера'), findsOneWidget);
+      expect(find.textContaining('Базы'), findsOneWidget);
       expect(find.text('Справочник'), findsOneWidget);
+      expect(find.text('Горячие источники, цены и бронь'), findsNothing);
 
       await tester.tap(find.text('Медицина'));
       expect(tappedSection, DirectorySection.medicine);
 
+      await tester.tap(find.text('Полезное рядом'));
+      await tester.pumpAndSettle();
+      expect(find.text('Базы отдыха'), findsOneWidget);
+      expect(find.text('Автоуслуги'), findsOneWidget);
+      expect(find.text('Добавить'), findsOneWidget);
+
       await tester.tap(find.text('Добавить'));
+      await tester.pumpAndSettle();
       expect(addTapped, isTrue);
     });
   });
@@ -355,9 +448,9 @@ void main() {
     });
 
     testWidgets(
-        'DirectorySubmitScreen shows delivery only for Аптека inside Medicine',
+        'DirectorySubmitScreen hides delivery in Medicine and shows only 3 payment methods',
         (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 1200));
+      await tester.binding.setSurfaceSize(const Size(390, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
@@ -372,26 +465,32 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Default subcategory in Medicine is Аптека -> Доставка is visible
-      expect(find.text('Доставка'), findsOneWidget);
+      // Delivery is completely removed from Medicine (including Аптека)
+      expect(find.text('Доставка'), findsNothing);
 
-      // Switch to Стоматология -> Доставка disappears
       final dentistChip = find.widgetWithText(ChoiceChip, 'Стоматология');
       await tester.tap(dentistChip);
       await tester.pumpAndSettle();
       expect(find.text('Доставка'), findsNothing);
 
-      // Switch to Частная клиника -> Доставка stays hidden
-      final clinicChip = find.widgetWithText(ChoiceChip, 'Частная клиника');
-      await tester.tap(clinicChip);
-      await tester.pumpAndSettle();
-      expect(find.text('Доставка'), findsNothing);
-
-      // Switch back to Аптека -> Доставка reappears
       final pharmacyChip = find.widgetWithText(ChoiceChip, 'Аптека');
       await tester.tap(pharmacyChip);
       await tester.pumpAndSettle();
-      expect(find.text('Доставка'), findsOneWidget);
+      expect(find.text('Доставка'), findsNothing);
+
+      // Scroll to payment methods and verify only 3 standard options remain
+      final cashChip = find.widgetWithText(FilterChip, 'Наличные');
+      await tester.scrollUntilVisible(
+        cashChip,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(cashChip, findsOneWidget);
+      expect(find.widgetWithText(FilterChip, 'Kaspi QR'), findsOneWidget);
+      expect(find.widgetWithText(FilterChip, 'Банковская карта'), findsOneWidget);
+      expect(find.text('Перевод на карту'), findsNothing);
+      expect(find.text('+ Свой вариант'), findsNothing);
     });
 
     testWidgets('DirectoryDetailScreen renders cafe menu and tabs cleanly',
@@ -713,8 +812,11 @@ void main() {
         find.widgetWithText(TextField, 'Цена (₸) *'),
         '1800',
       );
+      expect(DirectoryDishEditorSheet.defaultCategories.last, 'Другое');
+      expect(DirectoryDishEditorSheet.hotSpringsCategories.last, 'Другое');
+
       await tester.enterText(
-        find.widgetWithText(TextField, 'Описание блюда (состав, вес)'),
+        find.widgetWithText(TextField, 'Описание блюда (необязательно)'),
         'Баранина, лазерный рис, морковь, 450 г',
       );
 
@@ -739,7 +841,7 @@ void main() {
       );
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Описание блюда (состав, вес)'),
+        find.widgetWithText(TextField, 'Описание блюда (необязательно)'),
         'Обновлённое описание: с чесноком и айвой, 450 г',
       );
       final saveDishBtn = find.widgetWithText(ElevatedButton, 'Сохранить');
@@ -793,6 +895,86 @@ void main() {
       await tester.tap(freeChipFinder);
       await tester.pump();
       expect(tester.widget<ChoiceChip>(freeChipFinder).selected, isFalse);
+    });
+
+    testWidgets(
+        'DirectoryListScreen for cafe shows Фастфуд and matches legacy fast food items',
+        (tester) async {
+      final now = DateTime(2026, 12, 20);
+      final items = [
+        DirectoryItemModel(
+          id: 'ff_1',
+          section: DirectorySection.cafe,
+          subCategory: 'Самса и тандыр',
+          title: 'Тандыр у дома',
+          city: 'Чунджа',
+          status: 'approved',
+          authorId: 'u1',
+          createdAt: now,
+          updatedAt: now,
+        ),
+        DirectoryItemModel(
+          id: 'ff_2',
+          section: DirectorySection.cafe,
+          subCategory: 'Суши и пицца',
+          title: 'Пицца Микс',
+          city: 'Чунджа',
+          status: 'approved',
+          authorId: 'u2',
+          createdAt: now,
+          updatedAt: now,
+        ),
+        DirectoryItemModel(
+          id: 'ff_3',
+          section: DirectorySection.cafe,
+          subCategory: 'Донер и фастфуд',
+          title: 'Донер Хаус',
+          city: 'Чунджа',
+          status: 'approved',
+          authorId: 'u3',
+          createdAt: now,
+          updatedAt: now,
+        ),
+        DirectoryItemModel(
+          id: 'ff_4',
+          section: DirectorySection.cafe,
+          subCategory: 'Столовая',
+          title: 'Столовая Центральная',
+          city: 'Чунджа',
+          status: 'approved',
+          authorId: 'u4',
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => AppConfigProvider(useFirebase: false),
+          child: MaterialApp(
+            home: DirectoryListScreen(
+              section: DirectorySection.cafe,
+              initialCity: 'Чунджа',
+              initialItems: items,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final fastFoodChip = find.text('Фастфуд');
+      expect(fastFoodChip, findsOneWidget);
+      expect(find.text('Самса и тандыр'), findsNothing);
+      expect(find.text('Суши и пицца'), findsNothing);
+      expect(find.text('Донер и фастфуд'), findsNothing);
+
+      await tester.tap(fastFoodChip);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Тандыр у дома'), findsOneWidget);
+      expect(find.text('Пицца Микс'), findsOneWidget);
+      expect(find.text('Донер Хаус'), findsOneWidget);
+      expect(find.text('Столовая Центральная'), findsNothing);
     });
 
     testWidgets(
@@ -878,7 +1060,7 @@ void main() {
     });
 
     testWidgets(
-        'DirectorySubmitScreen for masters shows 3 groups with Бытовая техника and Телефоны и ПК',
+        'DirectorySubmitScreen for masters shows 2 groups without Авто',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -895,11 +1077,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Авто'), findsOneWidget);
+      expect(find.text('Авто'), findsNothing);
       expect(find.text('Техника'), findsOneWidget);
       expect(find.text('Дом и услуги'), findsOneWidget);
       expect(find.widgetWithText(ChoiceChip, 'Бытовая техника'), findsOneWidget);
       expect(find.widgetWithText(ChoiceChip, 'Телефоны и ПК'), findsOneWidget);
+      expect(find.widgetWithText(ChoiceChip, 'СТО и авто'), findsNothing);
       expect(find.widgetWithText(ChoiceChip, 'Холодильники'), findsNothing);
       expect(find.widgetWithText(ChoiceChip, 'Стиральные машины'), findsNothing);
       expect(find.widgetWithText(ChoiceChip, 'Кондиционеры'), findsNothing);
@@ -910,21 +1093,10 @@ void main() {
     });
 
     testWidgets(
-        'DirectoryListScreen for masters groups filters into 3 blocks and supports smart appliance search',
+        'DirectoryListScreen for masters groups filters into 2 blocks and supports smart appliance search',
         (tester) async {
       final now = DateTime(2026, 12, 20);
       final items = [
-        DirectoryItemModel(
-          id: 'm_auto',
-          section: DirectorySection.masters,
-          subCategory: 'СТО и авто',
-          title: 'СТО «Тулпар»',
-          city: 'Чунджа',
-          status: 'approved',
-          authorId: 'u1',
-          createdAt: now,
-          updatedAt: now,
-        ),
         DirectoryItemModel(
           id: 'm_fridge',
           section: DirectorySection.masters,
@@ -990,8 +1162,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 3 group tabs visible
-      expect(find.text('Авто'), findsOneWidget);
+      // 2 group tabs visible (Авто moved to separate section)
+      expect(find.text('Авто'), findsNothing);
       expect(find.text('Техника'), findsOneWidget);
       expect(find.text('Дом и услуги'), findsOneWidget);
 
@@ -1106,6 +1278,7 @@ void main() {
             name: 'Гуйру лагман',
             category: 'Горячее',
             price: 1600,
+            description: 'гуйру лагман',
           ),
         ],
         status: 'approved',
@@ -1139,8 +1312,23 @@ void main() {
       final listErr = tester.takeException();
       expect(listErr, isNull,
           reason: 'Overflow on DirectoryListScreen: ${captured.join('\n')}');
+      // Button order in list matches detail screen: WhatsApp -> Позвонить
+      expect(
+        tester.getTopLeft(find.text('WhatsApp')).dx,
+        lessThan(tester.getTopLeft(find.text('Позвонить')).dx),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Проверено администратором'),
+        200,
+        scrollable: find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
       final moderationText = tester.widget<Text>(
-        find.text('Все организации и мастера проходят проверку администратора'),
+        find.text('Проверено администратором'),
       );
       expect(moderationText.maxLines, isNull);
       expect(moderationText.overflow, isNull);
@@ -1184,7 +1372,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull,
           reason: 'Overflow on Dish Detail Sheet');
-      Navigator.of(tester.element(find.text('Описание блюда'))).pop();
+      expect(find.text('Описание блюда'), findsNothing);
+      Navigator.of(tester.element(find.text('Горячее'))).pop();
       await tester.pumpAndSettle();
 
       // Tap "О заведении" tab and verify structured contact rows without overflow
@@ -1281,7 +1470,7 @@ void main() {
       expect(find.byIcon(Icons.location_on_rounded), findsOneWidget);
       expect(find.textContaining('Чунджа'), findsOneWidget);
       final priceWidget = tester.widget<Text>(priceFinder);
-      expect(priceWidget.style?.color, const Color(0xFF2563EB));
+      expect(priceWidget.style?.color, const Color(0xFF2864E8));
       expect(tester.takeException(), isNull,
           reason: 'Overflow on ProductCard at 320px + 1.10x font');
     });
@@ -1347,7 +1536,7 @@ void main() {
       expect(tester.takeException(), isNull,
           reason: 'Overflow on admin DirectorySubmitScreen at 320px + 1.10x');
 
-      // 3) Check title field maxLength == 100
+      // 3) Check default city prefix and title field maxLength == 100
       final titleFormFinder = find.widgetWithText(TextFormField, 'Название *');
       await tester.scrollUntilVisible(
         titleFormFinder,
@@ -1355,6 +1544,8 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
+      expect(find.text('Город: Чунджа'), findsOneWidget);
+      expect(find.textContaining('Населённый пункт'), findsNothing);
       final titleField = tester.widget<TextField>(
         find.descendant(
           of: titleFormFinder,
@@ -1363,7 +1554,7 @@ void main() {
       );
       expect(titleField.maxLength, 100);
 
-      // 4) Expand optional section and check description field maxLength == 2000
+      // 4) Expand optional section: compact schedule picker visible, no features block for Cafe
       final optionalFinder =
           find.text('Дополнительно (график, соцсети, 2GIS)');
       await tester.scrollUntilVisible(
@@ -1374,6 +1565,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(optionalFinder);
       await tester.pumpAndSettle();
+
+      expect(find.text('Режим работы'), findsOneWidget);
+      expect(find.text('24/7'), findsOneWidget);
+      expect(find.text('Ежедневно'), findsOneWidget);
+      expect(find.text('Пн–Пт'), findsOneWidget);
+      expect(find.text('Другие особенности'), findsNothing);
 
       final descFinder = find.widgetWithText(TextFormField, 'Описание');
       await tester.scrollUntilVisible(
@@ -1390,13 +1587,22 @@ void main() {
       );
       expect(descField.maxLength, 2000);
 
-      // 5) Check dish editor sheet name maxLength == 100 and description maxLength == 2000
+      // 5) Check cover photos limit label and dish editor sheet name/desc limits
       await tester.binding.setSurfaceSize(const Size(390, 844));
       await tester.pumpAndSettle();
+      final photosLabelFinder = find.text('Фотографии (до 3 шт.)');
+      await tester.scrollUntilVisible(
+        photosLabelFinder,
+        -250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(photosLabelFinder, findsOneWidget);
+
       final addDishBtn = find.text('Добавить блюдо');
       await tester.scrollUntilVisible(
         addDishBtn,
-        -250,
+        250,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
@@ -1407,10 +1613,396 @@ void main() {
         find.widgetWithText(TextField, 'Название блюда *'),
       );
       final dishDescField = tester.widget<TextField>(
-        find.widgetWithText(TextField, 'Описание блюда (состав, вес)'),
+        find.widgetWithText(TextField, 'Описание блюда (необязательно)'),
       );
       expect(dishNameField.maxLength, 100);
       expect(dishDescField.maxLength, 2000);
+    });
+  });
+
+  group('Directory upgrades: schedule status, reviews, gallery, global search',
+      () {
+    test('evaluateOpenStatus handles open, closed, weekday, overnight, 24/7',
+        () {
+      // Понедельник 2026-12-21
+      final openTime = DateTime(2026, 12, 21, 14, 30);
+      final closedTime = DateTime(2026, 12, 21, 23, 0);
+      final sundayNoon = DateTime(2026, 12, 20, 12, 0);
+
+      final stOpen = DirectoryScheduleHelpers.evaluateOpenStatus(
+        'Ежедневно, 09:00 – 22:00',
+        now: openTime,
+      );
+      expect(stOpen.isOpen, true);
+      expect(stOpen.is24Hours, false);
+
+      final stClosed = DirectoryScheduleHelpers.evaluateOpenStatus(
+        'Ежедневно, 09:00 – 22:00',
+        now: closedTime,
+      );
+      expect(stClosed.isOpen, false);
+      expect(stClosed.is24Hours, false);
+
+      final stSunday = DirectoryScheduleHelpers.evaluateOpenStatus(
+        'Пн–Пт, 09:00 – 18:00',
+        now: sundayNoon,
+      );
+      expect(stSunday.isOpen, false);
+
+      final stNightOpen = DirectoryScheduleHelpers.evaluateOpenStatus(
+        'Ежедневно, 18:00 – 03:00',
+        now: DateTime(2026, 12, 21, 1, 30),
+      );
+      expect(stNightOpen.isOpen, true);
+
+      final stNightClosed = DirectoryScheduleHelpers.evaluateOpenStatus(
+        'Ежедневно, 18:00 – 03:00',
+        now: DateTime(2026, 12, 21, 10, 0),
+      );
+      expect(stNightClosed.isOpen, false);
+
+      final stMidnightEnd = DirectoryScheduleHelpers.evaluateOpenStatus(
+        'Ежедневно, 09:00 – 00:00',
+        now: DateTime(2026, 12, 21, 23, 30),
+      );
+      expect(stMidnightEnd.isOpen, true);
+
+      final st24 = DirectoryScheduleHelpers.evaluateOpenStatus(
+        '',
+        is24Hours: true,
+        now: closedTime,
+      );
+      expect(st24.isOpen, true);
+      expect(st24.is24Hours, true);
+
+      final stEmpty = DirectoryScheduleHelpers.evaluateOpenStatus(
+        '',
+        now: openTime,
+      );
+      expect(stEmpty.isOpen, isNull);
+      expect(stEmpty.is24Hours, false);
+    });
+
+    test('DirectoryReviewModel roundtrip with photos and ownerReply', () {
+      final created = DateTime(2026, 12, 19, 15, 0);
+      final replied = DateTime(2026, 12, 20, 10, 0);
+      final rev = DirectoryReviewModel(
+        id: 'r1',
+        itemId: 'cafe_1',
+        userId: 'u1',
+        userName: 'Алия',
+        rating: 5,
+        comment: 'Очень вкусный лагман!',
+        photos: const [
+          'https://example.com/1.jpg',
+          'https://example.com/2.jpg',
+          'https://example.com/3.jpg',
+          'https://example.com/4.jpg',
+        ],
+        ownerReply: 'Спасибо за отзыв, ждём вас снова!',
+        ownerReplyAt: replied,
+        ownerReplyAuthorName: 'Кафе Восток',
+        createdAt: created,
+      );
+      final map = rev.toMap();
+      final decoded = DirectoryReviewModel.fromMap(map, 'r1');
+      expect(decoded.photos.length, 3);
+      expect(decoded.ownerReply, 'Спасибо за отзыв, ждём вас снова!');
+      expect(decoded.ownerReplyAuthorName, 'Кафе Восток');
+      expect(decoded.ownerReplyAt, isNotNull);
+
+      // Обратная совместимость со старыми отзывами без photos/ownerReply
+      final legacy = DirectoryReviewModel.fromMap(
+        {
+          'itemId': 'cafe_1',
+          'userId': 'u2',
+          'userName': 'Марат',
+          'rating': 4,
+          'comment': 'Хорошо',
+        },
+        'r2',
+      );
+      expect(legacy.photos, isEmpty);
+      expect(legacy.ownerReply, isEmpty);
+      expect(legacy.ownerReplyAt, isNull);
+    });
+
+    testWidgets(
+        'DirectoryDetailScreen shows closed status, hides unverified badge, shows review date/reply/button',
+        (tester) async {
+      final config = AppConfigProvider(useFirebase: false);
+      config.setLanguage('Русский');
+      final now = DateTime.now();
+      // Выбираем заведомо прошедший 1-минутный интервал, чтобы статус был «Закрыто»
+      final closedHour = (now.hour + 2) % 24;
+      final openHour = (now.hour + 1) % 24;
+      final item = DirectoryItemModel(
+        id: 'cafe_closed_test',
+        section: DirectorySection.cafe,
+        subCategory: 'Кафе',
+        title: 'Тестовое кафе',
+        description: 'Описание',
+        city: 'Чунджа',
+        address: 'ул. Абая, 10',
+        phone: '+77001112233',
+        workingHours:
+            'Ежедневно, ${openHour.toString().padLeft(2, '0')}:00 – ${closedHour.toString().padLeft(2, '0')}:00',
+        is24Hours: false,
+        photos: const [
+          'https://example.com/a.jpg',
+          'https://example.com/b.jpg',
+        ],
+        status: 'approved',
+        authorId: 'owner_uid',
+        isVerified: false,
+        ratingAvg: 5.0,
+        reviewsCount: 1,
+        createdAt: DateTime(2026, 12, 10),
+        updatedAt: DateTime(2026, 12, 10),
+      );
+
+      final review = DirectoryReviewModel(
+        id: 'u9_cafe_closed_test',
+        itemId: item.id,
+        userId: 'u9',
+        userName: 'Айгуль',
+        rating: 5,
+        comment: 'Уютное место',
+        photos: const ['https://example.com/rev1.jpg'],
+        ownerReply: 'Благодарим за визит!',
+        ownerReplyAt: DateTime(2026, 12, 15),
+        ownerReplyAuthorName: 'Тестовое кафе',
+        createdAt: DateTime(2026, 12, 14),
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppConfigProvider>.value(
+          value: config,
+          child: MaterialApp(
+            home: DirectoryDetailScreen(
+              item: item,
+              initialReviews: [review],
+              currentUserIdOverride: 'owner_uid',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Статус автоматически «Закрыто» и галочка «Проверено» скрыта (isVerified == false)
+      expect(find.text('Закрыто'), findsWidgets);
+      expect(find.byIcon(Icons.verified_rounded), findsNothing);
+      // Индикатор фотогалереи 1/2
+      expect(find.text('1/2'), findsOneWidget);
+
+      // Переходим на вкладку «Отзывы (1)»
+      await tester.tap(find.text('Отзывы (1)'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Айгуль'), findsOneWidget);
+      expect(find.text('14.12.2026'), findsOneWidget);
+      expect(find.text('Ответ заведения'), findsOneWidget);
+      expect(find.text('Благодарим за визит!'), findsOneWidget);
+      expect(find.text('Изменить ответ'), findsOneWidget);
+    });
+
+    testWidgets(
+        'DirectoryGlobalSearchScreen searches across sections and filters by chip',
+        (tester) async {
+      final config = AppConfigProvider(useFirebase: false);
+      config.setLanguage('Русский');
+      final now = DateTime(2026, 12, 15);
+      final items = [
+        DirectoryItemModel(
+          id: 'c1',
+          section: DirectorySection.cafe,
+          subCategory: 'Кафе',
+          title: 'Нармина',
+          city: 'Чунджа',
+          phone: '+77001111111',
+          status: 'approved',
+          authorId: 'u1',
+          isVerified: true,
+          createdAt: now,
+          updatedAt: now,
+        ),
+        DirectoryItemModel(
+          id: 'm1',
+          section: DirectorySection.medicine,
+          subCategory: 'Аптека',
+          title: 'Еврофарма',
+          city: 'Чунджа',
+          phone: '+77002222222',
+          status: 'approved',
+          authorId: 'u2',
+          isVerified: true,
+          createdAt: now,
+          updatedAt: now,
+        ),
+        DirectoryItemModel(
+          id: 's1',
+          section: DirectorySection.masters,
+          subCategory: 'Бытовая техника',
+          title: 'Мастер Марат',
+          description: 'Ремонт холодильников и стиралок',
+          city: 'Чунджа',
+          phone: '+77003333333',
+          status: 'approved',
+          authorId: 'u3',
+          isVerified: false,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppConfigProvider>.value(
+          value: config,
+          child: MaterialApp(
+            home: DirectoryGlobalSearchScreen(initialItems: items),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Нармина'), findsOneWidget);
+      expect(find.text('Еврофарма'), findsOneWidget);
+      expect(find.text('Мастер Марат'), findsOneWidget);
+
+      // Умный поиск по слову «холодильник» находит мастера по бытовой технике
+      await tester.enterText(find.byType(TextField), 'холодильник');
+      await tester.pumpAndSettle();
+      expect(find.text('Мастер Марат'), findsOneWidget);
+      expect(find.text('Нармина'), findsNothing);
+      expect(find.text('Еврофарма'), findsNothing);
+
+      // Сброс поиска и фильтр по чипу «Медицина»
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Медицина').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Еврофарма'), findsOneWidget);
+      expect(find.text('Нармина'), findsNothing);
+      expect(find.text('Мастер Марат'), findsNothing);
+    });
+
+    testWidgets(
+        'DirectorySubmitScreen isolates section fields and opens live Preview',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final config = AppConfigProvider(useFirebase: false);
+      config.setLanguage('Русский');
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppConfigProvider>.value(
+          value: config,
+          child: const MaterialApp(
+            home: DirectorySubmitScreen(
+              initialSection: DirectorySection.cafe,
+              isAdminMode: false,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Для Кафе показываются доставка и меню
+      final freeDelivery = find.text('Бесплатная доставка');
+      await tester.scrollUntilVisible(
+        freeDelivery,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(freeDelivery, findsOneWidget);
+
+      final titleField = find.byType(TextFormField).first;
+      await tester.scrollUntilVisible(
+        titleField,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.enterText(titleField, 'Кафе Самал');
+      await tester.pumpAndSettle();
+
+      final addDishBtn = find.text('Добавить блюдо');
+      await tester.scrollUntilVisible(
+        addDishBtn,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(addDishBtn, findsOneWidget);
+
+      // Открываем «Дополнительно» и проверяем подсказку именно для кафе
+      final optionalHeader = find.text('Дополнительно (график, соцсети, 2GIS)');
+      await tester.scrollUntilVisible(
+        optionalHeader,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(optionalHeader);
+      await tester.pumpAndSettle();
+      await tester.tap(optionalHeader);
+      await tester.pumpAndSettle();
+      final cafeHint = find.text(
+        'Например: уйгурская и европейская кухня, халяль, уютный зал',
+      );
+      await tester.scrollUntilVisible(
+        cafeHint,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(cafeHint, findsOneWidget);
+      expect(
+        find.text('Например: лекарства, приём врачей, анализы, консультация'),
+        findsNothing,
+      );
+
+      // Переходим к кнопке «Предпросмотр»
+      final previewBtn = find.text('Предпросмотр');
+      await tester.scrollUntilVisible(
+        previewBtn,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(previewBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(previewBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Предпросмотр карточки'), findsOneWidget);
+      expect(find.text('Так вашу карточку увидят пользователи'), findsOneWidget);
+      expect(find.text('Кафе Самал'), findsOneWidget);
+
+      // Возвращаемся кнопкой «Изменить»
+      await tester.tap(find.text('Изменить'));
+      await tester.pumpAndSettle();
+      expect(find.text('Предпросмотр карточки'), findsNothing);
+
+      // Переключаемся на «Медицина»: меню и доставка исчезают, подсказка меняется
+      final medSectionTile = find.text('Медицина');
+      await tester.scrollUntilVisible(
+        medSectionTile,
+        -350,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(medSectionTile);
+      await tester.pumpAndSettle();
+      await tester.tap(medSectionTile);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Добавить блюдо'), findsNothing);
+      expect(find.text('Бесплатная доставка'), findsNothing);
+      final medHint = find.text(
+        'Например: лекарства, приём врачей, анализы, консультация',
+      );
+      await tester.scrollUntilVisible(
+        medHint,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(medHint, findsOneWidget);
     });
   });
 }

@@ -61,7 +61,7 @@ class ReportUserSheet {
           content: Text(
             TranslationService.t('report_sent_success', lang),
           ),
-          backgroundColor: const Color(0xFF10B981),
+          backgroundColor: const Color(0xFF16A879),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
@@ -111,9 +111,9 @@ class _ReportUserSheetContentState extends State<_ReportUserSheetContent> {
       selected: isSelected,
       onSelected: (_) => setState(() => _selectedType = type),
       backgroundColor: const Color(0xFFF1F5F9),
-      selectedColor: const Color(0xFF4A80F0).withValues(alpha: 0.1),
+      selectedColor: const Color(0xFF2864E8).withValues(alpha: 0.1),
       labelStyle: TextStyle(
-        color: isSelected ? const Color(0xFF4A80F0) : const Color(0xFF1E293B),
+        color: isSelected ? const Color(0xFF2864E8) : const Color(0xFF1E293B),
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
       ),
       side: BorderSide.none,
@@ -153,7 +153,7 @@ class _ReportUserSheetContentState extends State<_ReportUserSheetContent> {
             const SizedBox(height: 24),
             Text(
               TranslationService.t('report_user', widget.lang),
-              style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w900),
+              style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Text(
@@ -250,7 +250,7 @@ class _ReportUserSheetContentState extends State<_ReportUserSheetContent> {
                         }
                       },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF4A80F0),
+                  backgroundColor: const Color(0xFF2864E8),
                   foregroundColor: Colors.white,
                   disabledBackgroundColor: Colors.grey[300],
                   padding: const EdgeInsets.symmetric(vertical: 16),

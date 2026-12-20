@@ -80,14 +80,14 @@ class _ChatGlassHeaderState extends State<ChatGlassHeader> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                      Text(widget.ad.userName, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 16, color: const Color(0xFF0F172A))),
+                      Text(widget.ad.userName, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16, color: const Color(0xFF0F172A))),
                       StreamBuilder<bool>(
                         stream: _typingStream,
                         builder: (context, snapshot) {
                           final streamTyping = snapshot.data == true;
                           final lang = Provider.of<AppConfigProvider>(context, listen: false).language;
                           if (streamTyping || widget.isTyping) {
-                            return Text(TranslationService.t('typing', lang), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: const Color(0xFF10B981), fontSize: 11, fontWeight: FontWeight.bold));
+                            return Text(TranslationService.t('typing', lang), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: const Color(0xFF16A879), fontSize: 11, fontWeight: FontWeight.bold));
                           }
                           return StreamBuilder<DocumentSnapshot>(
                             stream: (widget.firestore ?? FirebaseFirestore.instance).collection('users').doc(widget.ad.userId).snapshots(),
@@ -102,7 +102,7 @@ class _ChatGlassHeaderState extends State<ChatGlassHeader> {
                                   // Онлайн, если lastActive обновлялся в течение последних 60 секунд
                                   final difference = now.difference(date).inSeconds;
                                   if (difference <= 60) {
-                                    return Text(TranslationService.t('online', lang), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF10B981), fontSize: 11, fontWeight: FontWeight.bold));
+                                    return Text(TranslationService.t('online', lang), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF16A879), fontSize: 11, fontWeight: FontWeight.bold));
                                   }
 
                                   final today = DateTime(now.year, now.month, now.day);
@@ -124,10 +124,10 @@ class _ChatGlassHeaderState extends State<ChatGlassHeader> {
                                   } else {
                                     finalStr = '$timeStr ${TranslationService.t('was_online', lang)}';
                                   }
-                                  return Text(finalStr, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF64748B), fontSize: 11));
+                                  return Text(finalStr, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF667085), fontSize: 11));
                                 }
                               }
-                              return Text(TranslationService.t('offline', lang), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF64748B), fontSize: 11));
+                              return Text(TranslationService.t('offline', lang), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF667085), fontSize: 11));
                             }
                           );
                         },
@@ -166,7 +166,7 @@ class _ChatGlassHeaderState extends State<ChatGlassHeader> {
                   final confirm = await showDialog<bool>(
                     context: context,
                     builder: (dCtx) => AlertDialog(
-                      title: Text(TranslationService.t('clear_chat', lang), style: GoogleFonts.inter(fontWeight: FontWeight.w900)),
+                      title: Text(TranslationService.t('clear_chat', lang), style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
                       content: Text(TranslationService.t('clear_chat_confirm', lang)),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                       actions: [
@@ -179,7 +179,7 @@ class _ChatGlassHeaderState extends State<ChatGlassHeader> {
                     final success = await ChatService.clearChatHistory(chatId: chatId, otherUserId: widget.ad.userId);
                     if (success && context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(TranslationService.t('chat_cleared_success', lang)), backgroundColor: const Color(0xFF10B981), behavior: SnackBarBehavior.floating),
+                        SnackBar(content: Text(TranslationService.t('chat_cleared_success', lang)), backgroundColor: const Color(0xFF16A879), behavior: SnackBarBehavior.floating),
                       );
                     }
                   }
@@ -187,7 +187,7 @@ class _ChatGlassHeaderState extends State<ChatGlassHeader> {
                   final confirm = await showDialog<bool>(
                     context: context,
                     builder: (dCtx) => AlertDialog(
-                      title: Text(TranslationService.t('delete_chat_title', lang), style: GoogleFonts.inter(fontWeight: FontWeight.w900)),
+                      title: Text(TranslationService.t('delete_chat_title', lang), style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
                       content: Text(TranslationService.t('delete_chat_confirm_desc', lang)),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                       actions: [
@@ -205,7 +205,7 @@ class _ChatGlassHeaderState extends State<ChatGlassHeader> {
                       Navigator.pop(context);
                       if (success) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(TranslationService.t('chat_deleted_success', lang)), backgroundColor: const Color(0xFF10B981), behavior: SnackBarBehavior.floating),
+                          SnackBar(content: Text(TranslationService.t('chat_deleted_success', lang)), backgroundColor: const Color(0xFF16A879), behavior: SnackBarBehavior.floating),
                         );
                       }
                     }
@@ -220,7 +220,7 @@ class _ChatGlassHeaderState extends State<ChatGlassHeader> {
                     value: 'clear_chat',
                     child: Row(
                       children: [
-                        const Icon(Icons.cleaning_services_rounded, color: Color(0xFF64748B), size: 20),
+                        const Icon(Icons.cleaning_services_rounded, color: Color(0xFF667085), size: 20),
                         const SizedBox(width: 8),
                         Text(TranslationService.t('clear_chat', config.language)),
                       ],
@@ -314,8 +314,8 @@ class ChatAdInfoBar extends StatelessWidget {
                 ? TranslationService.t('dir_chat_badge', lang)
                 : '${ad.price.toInt()} ₸',
             style: const TextStyle(
-                color: Color(0xFF2563EB),
-                fontWeight: FontWeight.w900,
+                color: Color(0xFF2864E8),
+                fontWeight: FontWeight.w700,
                 fontSize: 12),
           ),
         ])),
@@ -351,7 +351,7 @@ class ChatAdInfoBar extends StatelessWidget {
                       const SizedBox(width: 4),
                       Text(
                         TranslationService.t('chatTaxiAgreed', lang),
-                        style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w800, color: const Color(0xFF4D7C0F)),
+                        style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF4D7C0F)),
                       ),
                     ],
                   ),
@@ -458,8 +458,8 @@ class ChatAdInfoBar extends StatelessWidget {
             }
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFEFF6FF),
-            foregroundColor: const Color(0xFF2563EB),
+            backgroundColor: const Color(0xFFEEF3FD),
+            foregroundColor: const Color(0xFF2864E8),
             elevation: 0,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             shape: RoundedRectangleBorder(
@@ -470,7 +470,7 @@ class ChatAdInfoBar extends StatelessWidget {
           ),
           child: Text(
             TranslationService.t('view_btn', lang),
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
           ),
         ),
       ]),
@@ -493,9 +493,9 @@ class ChatAdInfoBar extends StatelessWidget {
             const SizedBox(height: 24),
             Row(
               children: [
-                const Icon(Icons.local_taxi_rounded, color: Color(0xFF4A80F0), size: 28),
+                const Icon(Icons.local_taxi_rounded, color: Color(0xFF2864E8), size: 28),
                 const SizedBox(width: 12),
-                Expanded(child: Text(ad.title.replaceAll('Поездка: ', ''), style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w900))),
+                Expanded(child: Text(ad.title.replaceAll('Поездка: ', ''), style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700))),
               ],
             ),
             const SizedBox(height: 24),
@@ -509,8 +509,8 @@ class ChatAdInfoBar extends StatelessWidget {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () => Navigator.pop(context),
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF4A80F0), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), elevation: 0),
-                child: Text(TranslationService.t('closeBtnCap', lang), style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 16)),
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2864E8), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), elevation: 0),
+                child: Text(TranslationService.t('closeBtnCap', lang), style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16)),
               ),
             ),
           ],
@@ -524,8 +524,8 @@ class ChatAdInfoBar extends StatelessWidget {
       children: [
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: const Color(0xFF4A80F0).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(14)),
-          child: Icon(icon, color: const Color(0xFF4A80F0), size: 22),
+          decoration: BoxDecoration(color: const Color(0xFF2864E8).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(14)),
+          child: Icon(icon, color: const Color(0xFF2864E8), size: 22),
         ),
         const SizedBox(width: 16),
         Column(

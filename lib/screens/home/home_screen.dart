@@ -16,6 +16,7 @@ import 'package:iqmarket/services/chat_service.dart';
 import 'package:iqmarket/services/user_service.dart';
 import 'package:iqmarket/data/kazakhstan_locations.dart';
 import 'package:iqmarket/widgets/home/useful_nearby_home.dart';
+import 'package:iqmarket/features/directory/presentation/screens/directory_global_search_screen.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_list_screen.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_submit_screen.dart';
 import 'package:iqmarket/widgets/home/categories_home.dart';
@@ -715,9 +716,9 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
               margin: const EdgeInsets.fromLTRB(12, 6, 12, 4),
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0F6FF),
+                color: const Color(0xFFEEF3FD),
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0xFFE0ECFF)),
+                border: Border.all(color: const Color(0xFFEEF3FD)),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -734,6 +735,14 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
                       ),
                     ),
                     onAddTap: () => _openDirectorySubmit(config),
+                    onSearchTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => DirectoryGlobalSearchScreen(
+                          initialCity: config.city,
+                        ),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   CategoriesHome(
@@ -753,7 +762,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
             ),
           ),
           SliverToBoxAdapter(child: _buildSubCategoryStrip(config)),
-          SliverToBoxAdapter(child: _sectionHeader(TranslationService.t('new_ads', config.language), config)),
+          SliverToBoxAdapter(child: _sectionHeader(TranslationService.t('new_ads', config.language))),
           _buildAdsGrid(config),
           const SliverPadding(padding: EdgeInsets.only(bottom: 100)),
         ],
@@ -906,10 +915,10 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
                     icon: const Icon(Icons.refresh_rounded, size: 18),
                     label: Text(
                       TranslationService.t('reset_and_refresh', config.language),
-                      style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 13),
+                      style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF4A80F0),
+                      backgroundColor: const Color(0xFF2864E8),
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -1002,10 +1011,10 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFF1F5F9),
+                color: isSelected ? const Color(0xFF2864E8) : const Color(0xFFF1F5F9),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
+                  color: isSelected ? const Color(0xFF2864E8) : const Color(0xFFE4E9F2),
                 ),
               ),
               child: Center(
@@ -1014,7 +1023,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                    color: isSelected ? Colors.white : const Color(0xFF334155),
+                    color: isSelected ? Colors.white : const Color(0xFF172033),
                   ),
                 ),
               ),
@@ -1068,7 +1077,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.location_on_rounded, color: Color(0xFF2563EB), size: 20),
+        const Icon(Icons.location_on_rounded, color: Color(0xFF2864E8), size: 20),
         const SizedBox(width: 5),
         Flexible(
           child: Text(
@@ -1077,12 +1086,12 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.inter(
               fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFF0F172A),
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFF172033),
             ),
           ),
         ),
-        const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: Color(0xFF334155)),
+        const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: Color(0xFF172033)),
       ],
     ),
   );
@@ -1120,7 +1129,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
             children: [
               Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(10)))),
               const SizedBox(height: 24),
-              Text(TranslationService.t('chooseLangTitle', config.language), style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w900, color: sheetTheme.colorScheme.onSurface)),
+              Text(TranslationService.t('chooseLangTitle', config.language), style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w700, color: sheetTheme.colorScheme.onSurface)),
               const SizedBox(height: 20),
               ...['Русский', 'Қазақша', 'Уйғурчә'].map((l) => Padding(
                 padding: const EdgeInsets.only(bottom: 12),
@@ -1146,7 +1155,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
                           l, 
                           style: GoogleFonts.inter(
                             fontSize: 16,
-                            fontWeight: config.language == l ? FontWeight.w800 : FontWeight.w600, 
+                            fontWeight: config.language == l ? FontWeight.w700 : FontWeight.w600, 
                             color: config.language == l ? sheetTheme.colorScheme.primary : sheetTheme.colorScheme.onSurface
                           )
                         ),
@@ -1155,7 +1164,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
                           Container(
                             padding: const EdgeInsets.all(4),
                             decoration: const BoxDecoration(
-                              color: Color(0xFF4A80F0),
+                              color: Color(0xFF2864E8),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(Icons.check_rounded, color: Colors.white, size: 14),
@@ -1196,8 +1205,8 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
         config.language.substring(0, 3).toUpperCase(),
         style: GoogleFonts.inter(
           fontSize: 12.5,
-          fontWeight: FontWeight.w800,
-          color: const Color(0xFF2563EB),
+          fontWeight: FontWeight.w600,
+          color: const Color(0xFF2864E8),
         ),
       ),
     ),
@@ -1224,106 +1233,24 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
       },
     );
   }
-  Widget _sectionHeader(String title, AppConfigProvider config) => Padding(
-    padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-    child: Row(
-      children: [
-        ShaderMask(
-          blendMode: BlendMode.srcIn,
-          shaderCallback: (bounds) => const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFFF8A00), Color(0xFFEF4444)],
-          ).createShader(bounds),
-          child: const Icon(
-            Icons.local_fire_department_rounded,
-            size: 22,
-            color: Colors.white,
+  Widget _sectionHeader(String title) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          title,
+          maxLines: 1,
+          style: GoogleFonts.inter(
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF172033),
+            letterSpacing: -0.3,
           ),
         ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                title,
-                maxLines: 1,
-                style: GoogleFonts.inter(
-                  fontSize: 18.5,
-                  fontWeight: FontWeight.w900,
-                  color: const Color(0xFF0F172A),
-                  letterSpacing: -0.3,
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Material(
-          color: const Color(0xFFEAF2FF),
-          borderRadius: BorderRadius.circular(20),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: () {
-              final hasFilters = _selectedCategory != 'Все' ||
-                  _selectedSubCategory != null ||
-                  _searchQuery.trim().isNotEmpty ||
-                  _minPrice != null ||
-                  _maxPrice != null ||
-                  _selectedCondition != 'Все';
-              if (hasFilters) {
-                setState(() {
-                  _selectedCategory = 'Все';
-                  _selectedSubCategory = null;
-                  _subCategoryCounts = {};
-                  _categoryTotalCount = 0;
-                  _searchQuery = '';
-                  _searchController.clear();
-                  _minPrice = null;
-                  _maxPrice = null;
-                  _selectedCondition = 'Все';
-                });
-                _pagingController.refresh();
-              } else if (_scrollController.hasClients) {
-                final target = (_scrollController.offset + 320).clamp(
-                  0.0,
-                  _scrollController.position.maxScrollExtent,
-                );
-                _scrollController.animateTo(
-                  target,
-                  duration: const Duration(milliseconds: 350),
-                  curve: Curves.easeOutCubic,
-                );
-              }
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    TranslationService.t('view_all', config.language),
-                    style: GoogleFonts.inter(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF2563EB),
-                    ),
-                  ),
-                  const SizedBox(width: 2),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    size: 16,
-                    color: Color(0xFF2563EB),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
+      ),
     ),
   );
   
@@ -1451,8 +1378,8 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
     Widget? customIcon,
   }) {
     final isSelected = activeIndex == index;
-    const activeColor = Color(0xFF2563EB);
-    const inactiveColor = Color(0xFF64748B);
+    const activeColor = Color(0xFF2864E8);
+    const inactiveColor = Color(0xFF667085);
     return Expanded(
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -1476,7 +1403,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
                   maxLines: 1,
                   style: GoogleFonts.inter(
                     fontSize: 11,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                     color: isSelected ? activeColor : inactiveColor,
                   ),
                 ),
@@ -1511,7 +1438,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+            color: const Color(0xFF172033).withValues(alpha: 0.06),
             blurRadius: 16,
             offset: const Offset(0, -4),
           ),
@@ -1521,7 +1448,9 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
-          child: Row(
+          child: SizedBox(
+            height: 60,
+            child: Row(
             children: [
               _buildNavTabItem(
                 index: 0,
@@ -1552,8 +1481,8 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
                             : Icons.chat_bubble_outline_rounded,
                         size: 22,
                         color: isSelected
-                            ? const Color(0xFF2563EB)
-                            : const Color(0xFF64748B),
+                            ? const Color(0xFF2864E8)
+                            : const Color(0xFF667085),
                       ),
                     );
                   },
@@ -1561,17 +1490,18 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
               ),
               Expanded(
                 child: Center(
+                  heightFactor: 1,
                   child: GestureDetector(
                     onTap: () => _onBottomNavTap(2),
                     child: Container(
                       width: 46,
                       height: 46,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF2563EB),
+                        color: const Color(0xFF2864E8),
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF2563EB).withValues(alpha: 0.30),
+                            color: const Color(0xFF2864E8).withValues(alpha: 0.30),
                             blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
@@ -1609,6 +1539,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
                   label: TranslationService.t('acc_admin', lang),
                 ),
             ],
+          ),
           ),
         ),
       ),

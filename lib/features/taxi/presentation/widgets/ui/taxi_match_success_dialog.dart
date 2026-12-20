@@ -75,7 +75,7 @@ void showTaxiMatchSuccessDialog({
                   'Вы успешно договорились!',
                   style: GoogleFonts.inter(
                     fontSize: 20,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     color: t.text,
                   ),
                   textAlign: TextAlign.center,
@@ -110,7 +110,7 @@ void showTaxiMatchSuccessDialog({
                                 : null,
                         child: (driverImg.isEmpty || !driverImg.startsWith('http'))
                             ? const Icon(Icons.person,
-                                color: Color(0xFF64748B))
+                                color: Color(0xFF667085))
                             : null,
                       ),
                       const SizedBox(width: 12),
@@ -121,7 +121,7 @@ void showTaxiMatchSuccessDialog({
                             Text(
                               driverName,
                               style: GoogleFonts.inter(
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 15,
                                 color: t.text,
                               ),
@@ -156,7 +156,7 @@ void showTaxiMatchSuccessDialog({
                       }
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF4A80F0),
+                      backgroundColor: const Color(0xFF2864E8),
                       foregroundColor: Colors.white,
                       minimumSize: const Size.fromHeight(54),
                       shape: RoundedRectangleBorder(
@@ -195,7 +195,7 @@ void showTaxiMatchSuccessDialog({
                       'ГОТОВО (ЗАКРЫТЬ)',
                       style: GoogleFonts.inter(
                         color: t.sub,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         fontSize: 14,
                       ),
                     ),

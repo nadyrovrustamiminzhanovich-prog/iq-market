@@ -23,7 +23,7 @@ class ChatOfferActions {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(TranslationService.t('offer_accepted_msg', lang)),
-            backgroundColor: const Color(0xFF10B981),
+            backgroundColor: const Color(0xFF16A879),
             behavior: SnackBarBehavior.floating,
           ),
         );

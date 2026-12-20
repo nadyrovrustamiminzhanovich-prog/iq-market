@@ -42,7 +42,7 @@ void showTaxiCommentDialog(
           Text(
             'Комментарий к заказу',
             style: GoogleFonts.inter(
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               color: t.text,
               fontSize: 18,
             ),
@@ -81,7 +81,7 @@ void showTaxiCommentDialog(
                 Navigator.pop(context);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF4A80F0),
+                backgroundColor: const Color(0xFF2864E8),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -91,7 +91,7 @@ void showTaxiCommentDialog(
                 'СОХРАНИТЬ',
                 style: GoogleFonts.inter(
                   color: Colors.white,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),

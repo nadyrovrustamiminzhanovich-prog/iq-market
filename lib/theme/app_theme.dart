@@ -1,25 +1,61 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iqmarket/theme/app_colors.dart';
+import 'package:iqmarket/theme/app_typography.dart';
 
 class AppTheme {
   static ThemeData get lightTheme {
+    final baseText = GoogleFonts.interTextTheme();
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF4A80F0),
-        primary: const Color(0xFF4A80F0),
-        surface: Colors.white,
-        onSurface: const Color(0xFF1E293B),
-        surfaceContainerHighest: const Color(0xFFF1F5F9),
+        seedColor: AppColors.primary,
+        primary: AppColors.primary,
+        surface: AppColors.surfaceLight,
+        onSurface: AppColors.textDark,
+        surfaceContainerHighest: AppColors.bgLight,
       ),
-      scaffoldBackgroundColor: const Color(0xFFF8FAFC),
-      textTheme: GoogleFonts.interTextTheme(),
-      appBarTheme: const AppBarTheme(
+      scaffoldBackgroundColor: AppColors.bgLight,
+      textTheme: baseText.copyWith(
+        headlineMedium: AppTypography.pageTitle(),
+        titleLarge: AppTypography.organizationTitle(),
+        titleMedium: AppTypography.cardTitle(),
+        bodyLarge: GoogleFonts.inter(
+          fontSize: 16,
+          fontWeight: FontWeight.w400,
+          height: 1.45,
+          color: AppColors.textDark,
+        ),
+        bodyMedium: AppTypography.body(),
+        bodySmall: AppTypography.caption(),
+        labelLarge: AppTypography.button(color: AppColors.textDark),
+      ),
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: IconThemeData(color: Color(0xFF1E293B)),
+        iconTheme: const IconThemeData(color: AppColors.textDark),
+        titleTextStyle: GoogleFonts.inter(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: AppColors.textDark,
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          textStyle: AppTypography.button(),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          textStyle: AppTypography.button(color: AppColors.primary),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          textStyle: AppTypography.button(color: AppColors.primary),
+        ),
       ),
     );
   }
@@ -27,15 +63,15 @@ class AppTheme {
   static Map<String, Map<String, dynamic>> get homeThemes {
     return {
       'Light': {
-        'primary': const Color(0xFF4A80F0),
-        'background': Colors.white,
-        'surface': Colors.white,
-        'text': const Color(0xFF1A1D1E),
-        'subtext': const Color(0xFF475569),
-        'grad': [const Color(0xFF4A80F0), const Color(0xFF1E40AF)]
+        'primary': AppColors.primary,
+        'background': AppColors.bgLight,
+        'surface': AppColors.surfaceLight,
+        'text': AppColors.textDark,
+        'subtext': AppColors.subtextLight,
+        'grad': [AppColors.primary, AppColors.primaryDark]
       },
       'Dark': {
-        'primary': const Color(0xFF38BDF8),
+        'primary': AppColors.primary,
         'background': const Color(0xFF0F172A),
         'surface': const Color(0xFF1E293B),
         'text': const Color(0xFFF8FAFC),

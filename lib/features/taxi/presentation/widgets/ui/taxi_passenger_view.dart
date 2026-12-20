@@ -67,7 +67,7 @@ class TaxiPassengerView extends StatelessWidget {
                 Expanded(
                   child: Text(
                     provider.translate('available_drivers_online'),
-                    style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w800, color: const Color(0xFF1E293B)),
+                    style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700, color: const Color(0xFF1E293B)),
                   ),
                 ),
               ],
@@ -167,7 +167,7 @@ class TaxiPassengerView extends StatelessWidget {
                       children: [
                         Text(
                           provider.translate('login_to_create_order'),
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14),
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -192,7 +192,7 @@ class TaxiPassengerView extends StatelessWidget {
               Expanded(
                 child: Text(
                   provider.translate('drivers'),
-                  style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w800, color: const Color(0xFF1E293B)),
+                  style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700, color: const Color(0xFF1E293B)),
                 ),
               ),
               if (provider.isLoggedIn && !provider.isVehicleVerified)
@@ -221,11 +221,11 @@ class TaxiPassengerView extends StatelessWidget {
               padding: const EdgeInsets.only(left: 20, right: 20, top: 12, bottom: 12),
               child: Row(
                 children: [
-                  const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 16),
+                  const Icon(Icons.check_circle_rounded, color: Color(0xFF16A879), size: 16),
                   const SizedBox(width: 6),
                   Text(
                     '${provider.translate('found_on_route')} (${matchedDrives.length}):',
-                    style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w900, color: const Color(0xFF10B981), letterSpacing: 0.3),
+                    style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF16A879), letterSpacing: 0.3),
                   ),
                 ],
               ),
@@ -317,11 +317,11 @@ class TaxiPassengerView extends StatelessWidget {
               padding: const EdgeInsets.only(left: 20, right: 20, top: 24, bottom: 12),
               child: Row(
                 children: [
-                  const Icon(Icons.directions_car_rounded, color: Color(0xFF64748B), size: 16),
+                  const Icon(Icons.directions_car_rounded, color: Color(0xFF667085), size: 16),
                   const SizedBox(width: 6),
                   Text(
                     provider.translate('other_drivers_online'),
-                    style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w900, color: const Color(0xFF64748B), letterSpacing: 0.3),
+                    style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF667085), letterSpacing: 0.3),
                   ),
                 ],
               ),

@@ -501,14 +501,14 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF4F7FC),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         title: Text(
           'IQ УПРАВЛЕНИЕ',
           style: GoogleFonts.inter(
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
             fontSize: 17,
             color: const Color(0xFF0F172A),
             letterSpacing: 0.8,
@@ -548,7 +548,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
         children: [
           RefreshIndicator(
             onRefresh: _refreshAdminData,
-            color: const Color(0xFF2563EB),
+            color: const Color(0xFF2864E8),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
@@ -570,7 +570,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                         value: '$_totalAdsCount',
                         subtitle: '+$_adsTodayCount сегодня • $_activeAdsCount акт.',
                         icon: PhosphorIcons.package(),
-                        color: const Color(0xFF4A80F0),
+                        color: const Color(0xFF2864E8),
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(builder: (c) => const AdminAdsScreen()),
@@ -636,7 +636,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                       _buildMiniInsightPill(
                         label: 'Верифиц.',
                         value: '$_verifiedUsersCount',
-                        color: const Color(0xFF10B981),
+                        color: const Color(0xFF16A879),
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(builder: (c) => const AdminUsersScreen(initialFilter: 'verified')),
@@ -669,8 +669,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                           'Все ($_totalUsersCount) →',
                           style: GoogleFonts.inter(
                             fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFF4A80F0),
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF2864E8),
                           ),
                         ),
                       ),
@@ -752,7 +752,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                         'Справочник',
                         'Кафе, медицина, СТО',
                         PhosphorIcons.storefront(),
-                        const Color(0xFF10B981),
+                        const Color(0xFF16A879),
                         () => Navigator.push(context, MaterialPageRoute(builder: (c) => const AdminDirectoryScreen())).then((_) => _refreshAdminData()),
                         badgeCount: _pendingDirectoryCount,
                       ),
@@ -796,8 +796,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       title,
       style: GoogleFonts.inter(
         fontSize: 11,
-        fontWeight: FontWeight.w900,
-        color: const Color(0xFF64748B),
+        fontWeight: FontWeight.w700,
+        color: const Color(0xFF667085),
         letterSpacing: 1.1,
       ),
     );
@@ -850,7 +850,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                             'Панель управления',
                             style: GoogleFonts.inter(
                               fontSize: 21,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w700,
                               color: Colors.white,
                             ),
                           ),
@@ -861,7 +861,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                 width: 8,
                                 height: 8,
                                 decoration: const BoxDecoration(
-                                  color: Color(0xFF10B981),
+                                  color: Color(0xFF16A879),
                                   shape: BoxShape.circle,
                                 ),
                               ),
@@ -871,7 +871,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                   'ОНЛАЙН СЕЙЧАС: $_onlineUsersCount • СЕРВЕРЫ АКТИВНЫ',
                                   style: GoogleFonts.inter(
                                     fontSize: 10,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                     color: const Color(0xFF34D399),
                                     letterSpacing: 0.5,
                                   ),
@@ -932,7 +932,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
             value,
             style: GoogleFonts.inter(
               fontSize: 15,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               color: Colors.white,
             ),
           ),
@@ -1021,7 +1021,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                   text,
                   style: GoogleFonts.inter(
                     fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: color,
                   ),
                 ),
@@ -1081,7 +1081,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                 value,
                 style: GoogleFonts.inter(
                   fontSize: 22,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                   color: const Color(0xFF0F172A),
                 ),
               ),
@@ -1090,8 +1090,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                 label,
                 style: GoogleFonts.inter(
                   fontSize: 9.5,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF64748B),
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF667085),
                   letterSpacing: 0.5,
                 ),
               ),
@@ -1139,7 +1139,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                   value,
                   style: GoogleFonts.inter(
                     fontSize: 13,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     color: color,
                   ),
                 ),
@@ -1152,7 +1152,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                     style: GoogleFonts.inter(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF475569),
+                      color: const Color(0xFF667085),
                     ),
                   ),
                 ),
@@ -1234,7 +1234,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                               '#${idx + 1}',
                               style: GoogleFonts.inter(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: const Color(0xFF94A3B8),
                               ),
                             ),
@@ -1252,9 +1252,9 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                     ? Text(
                                         initial,
                                         style: GoogleFonts.inter(
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                           fontSize: 13,
-                                          color: const Color(0xFF475569),
+                                          color: const Color(0xFF667085),
                                         ),
                                       )
                                     : null,
@@ -1267,7 +1267,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                     width: 10,
                                     height: 10,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF10B981),
+                                      color: const Color(0xFF16A879),
                                       shape: BoxShape.circle,
                                       border: Border.all(color: Colors.white, width: 1.5),
                                     ),
@@ -1289,7 +1289,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                         overflow: TextOverflow.ellipsis,
                                         style: GoogleFonts.inter(
                                           fontSize: 13,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                           color: const Color(0xFF0F172A),
                                         ),
                                       ),
@@ -1299,15 +1299,15 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFF10B981).withValues(alpha: 0.14),
+                                          color: const Color(0xFF16A879).withValues(alpha: 0.14),
                                           borderRadius: BorderRadius.circular(5),
                                         ),
                                         child: Text(
                                           'NEW',
                                           style: GoogleFonts.inter(
                                             fontSize: 8.5,
-                                            fontWeight: FontWeight.w900,
-                                            color: const Color(0xFF047857),
+                                            fontWeight: FontWeight.w700,
+                                            color: const Color(0xFF16A879),
                                           ),
                                         ),
                                       ),
@@ -1321,7 +1321,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                   overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.inter(
                                     fontSize: 11,
-                                    color: const Color(0xFF64748B),
+                                    color: const Color(0xFF667085),
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -1346,7 +1346,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                   style: GoogleFonts.inter(
                                     fontSize: 9.5,
                                     fontWeight: FontWeight.w700,
-                                    color: const Color(0xFF4A80F0),
+                                    color: const Color(0xFF2864E8),
                                   ),
                                 ),
                             ],
@@ -1409,7 +1409,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                     title,
                     style: GoogleFonts.inter(
                       fontSize: 13.5,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       color: const Color(0xFF0F172A),
                     ),
                     textAlign: TextAlign.center,
@@ -1420,7 +1420,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                     textAlign: TextAlign.center,
                     style: GoogleFonts.inter(
                       fontSize: 10.5,
-                      color: const Color(0xFF64748B),
+                      color: const Color(0xFF667085),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -1511,7 +1511,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
               final author = data['userName'] ?? 'Пользователь';
               final status = data['status'] ?? 'active';
 
-              Color badgeColor = const Color(0xFF10B981);
+              Color badgeColor = const Color(0xFF16A879);
               String statusLabel = 'АКТИВНО';
               if (status == 'pending') {
                 badgeColor = Colors.orange;
@@ -1577,20 +1577,20 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                       overflow: TextOverflow.ellipsis,
                                       style: GoogleFonts.inter(
                                         fontSize: 11,
-                                        color: const Color(0xFF64748B),
+                                        color: const Color(0xFF667085),
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
                                   ),
                                   const SizedBox(width: 6),
-                                  Icon(PhosphorIcons.eye(), size: 12, color: const Color(0xFF4A80F0)),
+                                  Icon(PhosphorIcons.eye(), size: 12, color: const Color(0xFF2864E8)),
                                   const SizedBox(width: 3),
                                   Text(
                                     '${ad.views}',
                                     style: GoogleFonts.inter(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF4A80F0),
+                                      color: const Color(0xFF2864E8),
                                     ),
                                   ),
                                 ],
@@ -1607,7 +1607,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                           ),
                           child: Text(
                             statusLabel,
-                            style: GoogleFonts.inter(fontSize: 8.5, fontWeight: FontWeight.w900, color: badgeColor),
+                            style: GoogleFonts.inter(fontSize: 8.5, fontWeight: FontWeight.w700, color: badgeColor),
                           ),
                         ),
                         const SizedBox(width: 4),
@@ -1658,7 +1658,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(_bannerTitle!, style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w900, color: const Color(0xFF0F172A))),
+                    Text(_bannerTitle!, style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A))),
                     const SizedBox(height: 2),
                     Text(_bannerBody!, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontSize: 12, color: Colors.grey[600], fontWeight: FontWeight.w500)),
                   ],
@@ -1685,7 +1685,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('ГЛОБАЛЬНЫЙ ПОИСК ПО БАЗЕ', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w900)),
+            Text('ГЛОБАЛЬНЫЙ ПОИСК ПО БАЗЕ', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700)),
             const SizedBox(height: 14),
             TextField(
               controller: searchCtrl,
@@ -1722,14 +1722,14 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                       );
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF4A80F0),
+                      backgroundColor: const Color(0xFF2864E8),
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       elevation: 0,
                     ),
                     icon: Icon(PhosphorIcons.package(), size: 17),
-                    label: Text('Искать в объявлениях', style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 12.5)),
+                    label: Text('Искать в объявлениях', style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 12.5)),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1750,7 +1750,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     icon: Icon(PhosphorIcons.users(), size: 17),
-                    label: Text('Искать в юзерах', style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 12.5)),
+                    label: Text('Искать в юзерах', style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 12.5)),
                   ),
                 ),
               ],

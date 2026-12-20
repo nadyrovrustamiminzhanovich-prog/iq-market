@@ -65,9 +65,9 @@ class _EmailAuthFormState extends State<EmailAuthForm> {
   Widget _label(String t) => Text(
         t,
         style: const TextStyle(
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           fontSize: 14,
-          color: Color(0xFF1A1D1E),
+          color: Color(0xFF172033),
         ),
       );
 
@@ -95,11 +95,11 @@ class _EmailAuthFormState extends State<EmailAuthForm> {
                 widthFactor: 0.5,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFF4A80F0),
+                    color: const Color(0xFF2864E8),
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF4A80F0).withValues(alpha: 0.3),
+                        color: const Color(0xFF2864E8).withValues(alpha: 0.3),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
@@ -129,7 +129,7 @@ class _EmailAuthFormState extends State<EmailAuthForm> {
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.inter(
                 fontSize: 15,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 color: widget.isLogin == s ? Colors.white : Colors.black54,
               ),
             ),
@@ -148,8 +148,8 @@ class _EmailAuthFormState extends State<EmailAuthForm> {
           widget.isLogin ? _t('welcome') : _t('reg_tab'),
           style: const TextStyle(
             fontSize: 32,
-            fontWeight: FontWeight.w900,
-            color: Color(0xFF1A1D1E),
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF172033),
             letterSpacing: -0.5,
           ),
         ),
@@ -236,8 +236,8 @@ class _EmailAuthFormState extends State<EmailAuthForm> {
               child: Text(
                 _t('forgot_pwd'),
                 style: const TextStyle(
-                  color: Color(0xFF4A80F0),
-                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF2864E8),
+                  fontWeight: FontWeight.w700,
                   fontSize: 14,
                 ),
               ),
@@ -263,13 +263,13 @@ class _EmailAuthFormState extends State<EmailAuthForm> {
                 children: [
                   TextSpan(
                     text: _t('tos_link'),
-                    style: const TextStyle(color: Color(0xFF4A80F0), fontWeight: FontWeight.w600),
+                    style: const TextStyle(color: Color(0xFF2864E8), fontWeight: FontWeight.w600),
                     recognizer: _tosRecognizer,
                   ),
                   TextSpan(text: _t('tos_and')),
                   TextSpan(
                     text: _t('privacy_link'),
-                    style: const TextStyle(color: Color(0xFF4A80F0), fontWeight: FontWeight.w600),
+                    style: const TextStyle(color: Color(0xFF2864E8), fontWeight: FontWeight.w600),
                     recognizer: _privacyRecognizer,
                   ),
                   TextSpan(text: _t('tos_suffix')),
@@ -282,11 +282,11 @@ class _EmailAuthFormState extends State<EmailAuthForm> {
         Center(
           child: TextButton.icon(
             onPressed: widget.onBackToChoice,
-            icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF4A80F0)),
+            icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF2864E8)),
             label: Text(
               _t('other_methods'),
               style: GoogleFonts.inter(
-                color: const Color(0xFF4A80F0),
+                color: const Color(0xFF2864E8),
                 fontWeight: FontWeight.bold,
                 fontSize: 14,
               ),

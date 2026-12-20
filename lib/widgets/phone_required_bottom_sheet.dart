@@ -254,14 +254,14 @@ class _PhoneRequiredBottomSheetState extends State<PhoneRequiredBottomSheet> wit
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
                   colors: widget.isInputMode
-                      ? [const Color(0xFF2563EB), const Color(0xFF3B82F6)]
+                      ? [const Color(0xFF2864E8), const Color(0xFF2864E8)]
                       : [const Color(0xFF0F172A), const Color(0xFF334155)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: (widget.isInputMode ? const Color(0xFF2563EB) : const Color(0xFF0F172A)).withValues(alpha: 0.3),
+                    color: (widget.isInputMode ? const Color(0xFF2864E8) : const Color(0xFF0F172A)).withValues(alpha: 0.3),
                     blurRadius: 16,
                     offset: const Offset(0, 6),
                   ),
@@ -281,7 +281,7 @@ class _PhoneRequiredBottomSheetState extends State<PhoneRequiredBottomSheet> wit
             widget.title ?? (widget.isInputMode ? _t('input_title') : _t('missing_title')),
             style: GoogleFonts.inter(
               fontSize: 20,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               color: const Color(0xFF0F172A),
               height: 1.2,
             ),
@@ -314,14 +314,14 @@ class _PhoneRequiredBottomSheetState extends State<PhoneRequiredBottomSheet> wit
               autofocus: true,
               style: GoogleFonts.inter(
                 fontSize: 18,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: const Color(0xFF0F172A),
                 letterSpacing: 0.5,
               ),
               decoration: InputDecoration(
                 hintText: '+7 (700) 000-00-00',
                 hintStyle: GoogleFonts.inter(color: Colors.grey[400], fontSize: 16, fontWeight: FontWeight.w500),
-                prefixIcon: const Icon(Icons.phone_rounded, color: Color(0xFF2563EB)),
+                prefixIcon: const Icon(Icons.phone_rounded, color: Color(0xFF2864E8)),
                 suffixIcon: _phoneController.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear_rounded, size: 20, color: Colors.grey),
@@ -346,7 +346,7 @@ class _PhoneRequiredBottomSheetState extends State<PhoneRequiredBottomSheet> wit
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(20),
-                  borderSide: const BorderSide(color: Color(0xFF2563EB), width: 2),
+                  borderSide: const BorderSide(color: Color(0xFF2864E8), width: 2),
                 ),
               ),
               onChanged: (_) {
@@ -364,7 +364,7 @@ class _PhoneRequiredBottomSheetState extends State<PhoneRequiredBottomSheet> wit
               child: ElevatedButton(
                 onPressed: _isLoading ? null : _submitPhone,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563EB),
+                  backgroundColor: const Color(0xFF2864E8),
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
@@ -381,7 +381,7 @@ class _PhoneRequiredBottomSheetState extends State<PhoneRequiredBottomSheet> wit
                         widget.confirmText ?? _t('confirm_btn'),
                         style: GoogleFonts.inter(
                           fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
               ),
@@ -403,11 +403,11 @@ class _PhoneRequiredBottomSheetState extends State<PhoneRequiredBottomSheet> wit
                   _t('open_chat'),
                   style: GoogleFonts.inter(
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563EB),
+                  backgroundColor: const Color(0xFF2864E8),
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
@@ -428,17 +428,17 @@ class _PhoneRequiredBottomSheetState extends State<PhoneRequiredBottomSheet> wit
                     subtitle: _t('input_subtitle'),
                   );
                 },
-                icon: const Icon(Icons.add_call, size: 18, color: Color(0xFF2563EB)),
+                icon: const Icon(Icons.add_call, size: 18, color: Color(0xFF2864E8)),
                 label: Text(
                   _t('add_my_phone'),
                   style: GoogleFonts.inter(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF2563EB),
+                    color: const Color(0xFF2864E8),
                   ),
                 ),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+                  side: const BorderSide(color: Color(0xFF2864E8), width: 1.5),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
                   ),

@@ -74,14 +74,14 @@ class _TaxiAssignedDriverViewState extends State<TaxiAssignedDriverView> {
                     Expanded(
                       child: Row(
                         children: [
-                          Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF4A80F0), shape: BoxShape.circle)),
+                          Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF2864E8), shape: BoxShape.circle)),
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(
                               'ПОЕЗДКА ПРИНЯТА',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(fontWeight: FontWeight.w900, color: const Color(0xFF4A80F0), fontSize: 11, letterSpacing: 1),
+                              style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: const Color(0xFF2864E8), fontSize: 11, letterSpacing: 1),
                             ),
                           ),
                         ],
@@ -91,12 +91,12 @@ class _TaxiAssignedDriverViewState extends State<TaxiAssignedDriverView> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF4A80F0),
+                        color: const Color(0xFF2864E8),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         '$price ₸',
-                        style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14),
+                        style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
                       ),
                     ),
                   ],
@@ -104,12 +104,12 @@ class _TaxiAssignedDriverViewState extends State<TaxiAssignedDriverView> {
                 const SizedBox(height: 16),
                 Text(
                   '${order['from']} → ${order['to']}',
-                  style: GoogleFonts.inter(color: const Color(0xFF4A80F0), fontWeight: FontWeight.w800, fontSize: 16),
+                  style: GoogleFonts.inter(color: const Color(0xFF2864E8), fontWeight: FontWeight.w700, fontSize: 16),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Выезд: ${TaxiProvider.formatTaxiDisplayDate(order, provider.curLang)} в ${order['time']}',
-                  style: GoogleFonts.inter(color: const Color(0xFF4A80F0), fontSize: 15, fontWeight: FontWeight.w600),
+                  style: GoogleFonts.inter(color: const Color(0xFF2864E8), fontSize: 15, fontWeight: FontWeight.w600),
                 ),
               ],
             ),
@@ -136,7 +136,7 @@ class _TaxiAssignedDriverViewState extends State<TaxiAssignedDriverView> {
                       radius: 30,
                       backgroundColor: const Color(0xFFF1F5F9),
                       backgroundImage: driverImg.isNotEmpty ? NetworkImage(driverImg) : null,
-                      child: driverImg.isEmpty ? const Icon(Icons.person, color: Color(0xFF64748B), size: 28) : null,
+                      child: driverImg.isEmpty ? const Icon(Icons.person, color: Color(0xFF667085), size: 28) : null,
                     ),
                     const SizedBox(width: 16),
                     Expanded(
@@ -147,11 +147,11 @@ class _TaxiAssignedDriverViewState extends State<TaxiAssignedDriverView> {
                             children: [
                               Text(
                                 driverName,
-                                style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 16, color: const Color(0xFF1E293B)),
+                                style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16, color: const Color(0xFF1E293B)),
                               ),
                               if (order['driverVerified'] == true) ...[
                                 const SizedBox(width: 6),
-                                const Icon(Icons.verified_user_rounded, color: Color(0xFF4A80F0), size: 16),
+                                const Icon(Icons.verified_user_rounded, color: Color(0xFF2864E8), size: 16),
                               ],
                             ],
                           ),
@@ -173,10 +173,10 @@ class _TaxiAssignedDriverViewState extends State<TaxiAssignedDriverView> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF4A80F0).withValues(alpha: 0.08),
+                        color: const Color(0xFF2864E8).withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Icon(Icons.directions_car_rounded, color: Color(0xFF4A80F0), size: 22),
+                      child: const Icon(Icons.directions_car_rounded, color: Color(0xFF2864E8), size: 22),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -185,7 +185,7 @@ class _TaxiAssignedDriverViewState extends State<TaxiAssignedDriverView> {
                         children: [
                           Text(
                             driverCar,
-                            style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 14, color: const Color(0xFF1E293B)),
+                            style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 14, color: const Color(0xFF1E293B)),
                           ),
                           const SizedBox(height: 6),
                           KazakhstanLicensePlate(plate: driverPlate),
@@ -227,12 +227,12 @@ class _TaxiAssignedDriverViewState extends State<TaxiAssignedDriverView> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.phone_rounded, color: Color(0xFF4A80F0), size: 20),
+                          const Icon(Icons.phone_rounded, color: Color(0xFF2864E8), size: 20),
                           const SizedBox(width: 8),
                           Text(
                             'Позвонить',
                             style: GoogleFonts.inter(
-                              color: const Color(0xFF4A80F0),
+                              color: const Color(0xFF2864E8),
                               fontWeight: FontWeight.w700,
                               fontSize: 14,
                             ),
@@ -276,12 +276,12 @@ class _TaxiAssignedDriverViewState extends State<TaxiAssignedDriverView> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF4A80F0), size: 20),
+                          const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF2864E8), size: 20),
                           const SizedBox(width: 8),
                           Text(
                             'Написать',
                             style: GoogleFonts.inter(
-                              color: const Color(0xFF4A80F0),
+                              color: const Color(0xFF2864E8),
                               fontWeight: FontWeight.w700,
                               fontSize: 14,
                             ),
@@ -349,7 +349,7 @@ class _TaxiAssignedDriverViewState extends State<TaxiAssignedDriverView> {
                       )
                     : Text(
                         'ЗАВЕРШИТЬ ПОЕЗДКУ',
-                        style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: 0.5),
+                        style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14, letterSpacing: 0.5),
                       ),
               ),
             ),

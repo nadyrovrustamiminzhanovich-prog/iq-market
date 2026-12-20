@@ -144,7 +144,7 @@ class _SecureImageViewerScreenState extends State<SecureImageViewerScreen> with 
                 Expanded(child: Text(TranslationService.t('saved_to_gallery', lang))),
               ],
             ),
-            backgroundColor: const Color(0xFF10B981),
+            backgroundColor: const Color(0xFF16A879),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),

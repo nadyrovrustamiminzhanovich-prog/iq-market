@@ -400,7 +400,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     final bool isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF4F7FC),
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(80),
         child: Container(
@@ -410,7 +410,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.95), // Lite mode instead of BackdropFilter
               borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: const Color(0xFF4A80F0).withValues(alpha: 0.15), width: 1.5),
+              border: Border.all(color: const Color(0xFF2864E8).withValues(alpha: 0.15), width: 1.5),
                   boxShadow: [
                     BoxShadow(
                         color: Colors.black.withValues(alpha: 0.04),
@@ -421,7 +421,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                 child: Row(
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF4A80F0), size: 20),
+                      icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF2864E8), size: 20),
                       onPressed: () => Navigator.pop(context),
                     ),
                     const SizedBox(width: 8),
@@ -430,12 +430,12 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                         Container(
                           padding: const EdgeInsets.all(2),
                           decoration: const BoxDecoration(
-                              gradient: LinearGradient(colors: [Color(0xFF4A80F0), Color(0xFF6366F1)]),
+                              gradient: LinearGradient(colors: [Color(0xFF2864E8), Color(0xFF6366F1)]),
                               shape: BoxShape.circle),
                           child: const CircleAvatar(
                               radius: 17,
                               backgroundColor: Colors.white,
-                              child: Icon(Icons.psychology_rounded, color: Color(0xFF4A80F0), size: 20)),
+                              child: Icon(Icons.psychology_rounded, color: Color(0xFF2864E8), size: 20)),
                         ),
                         Positioned(
                             right: 0,
@@ -457,7 +457,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                         Text("IQ GPT ✨",
                             style: GoogleFonts.inter(
                                 color: const Color(0xFF1E293B),
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 17,
                                 letterSpacing: 0.5)),
                         Text(
@@ -465,9 +465,9 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                               ? "Желіде • Көмекші"
                               : _currentLang == 'UG' ? "Онлайн • Йардәмчи" : "В сети • Ассистент",
                           style: GoogleFonts.inter(
-                              color: const Color(0xFF4A80F0),
+                              color: const Color(0xFF2864E8),
                               fontSize: 10,
-                              fontWeight: FontWeight.w800),
+                              fontWeight: FontWeight.w700),
                         ),
                       ],
                     ),
@@ -555,7 +555,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                                   : _currentLang == 'UG' ? "САҚ БОЛУҢ!" : "ВНИМАНИЕ!",
                               style: const TextStyle(
                                   color: Colors.white,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 13,
                                   letterSpacing: 0.5)),
                           Text(_scamReason,
@@ -664,14 +664,14 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(suggestions[i]['icon']!, style: const TextStyle(fontSize: 22)),
-                      const Icon(Icons.bolt_rounded, color: Color(0xFF3B82F6), size: 16),
+                      const Icon(Icons.bolt_rounded, color: Color(0xFF2864E8), size: 16),
                     ],
                   ),
                   const Spacer(),
                   Text(
                     suggestions[i]['title']!,
                     style: GoogleFonts.inter(
-                        color: const Color(0xFF1E293B), fontWeight: FontWeight.w800, fontSize: 13, height: 1.2),
+                        color: const Color(0xFF1E293B), fontWeight: FontWeight.w700, fontSize: 13, height: 1.2),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -679,7 +679,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                   Text(
                     suggestions[i]['desc']!,
                     style: GoogleFonts.inter(
-                        color: const Color(0xFF64748B), fontSize: 10.5, fontWeight: FontWeight.w600),
+                        color: const Color(0xFF667085), fontSize: 10.5, fontWeight: FontWeight.w600),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -758,7 +758,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                 borderRadius: BorderRadius.circular(14),
                 child: _isImage(_selectedFiles[i].path)
                     ? Image.file(_selectedFiles[i], fit: BoxFit.cover)
-                    : const Center(child: Icon(Icons.description_rounded, color: Color(0xFF4A80F0))),
+                    : const Center(child: Icon(Icons.description_rounded, color: Color(0xFF2864E8))),
               ),
             ),
             Positioned(
@@ -807,7 +807,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               decoration: BoxDecoration(
                 gradient: isMe 
                     ? const LinearGradient(
-                        colors: [Color(0xFF3B82F6), Color(0xFF4F46E5)],
+                        colors: [Color(0xFF2864E8), Color(0xFF4F46E5)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       )
@@ -839,7 +839,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                           styleSheet: MarkdownStyleSheet(
                             p: GoogleFonts.inter(color: const Color(0xFF1E293B), fontSize: 14.5, height: 1.55, fontWeight: FontWeight.w500),
                             strong: GoogleFonts.inter(
-                                fontWeight: FontWeight.w800, color: const Color(0xFF3B82F6)),
+                                fontWeight: FontWeight.w700, color: const Color(0xFF2864E8)),
                           ),
                         ),
                   if (msg['showContact'] == true) _buildInlineContactWidget(),
@@ -855,7 +855,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                             decoration: BoxDecoration(
                                 color: const Color(0xFFF1F5F9),
                                 borderRadius: BorderRadius.circular(10)),
-                            child: const Icon(Icons.volume_up_rounded, color: Color(0xFF64748B), size: 16),
+                            child: const Icon(Icons.volume_up_rounded, color: Color(0xFF667085), size: 16),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -869,7 +869,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                             decoration: BoxDecoration(
                                 color: const Color(0xFFF1F5F9),
                                 borderRadius: BorderRadius.circular(10)),
-                            child: const Icon(Icons.copy_rounded, color: Color(0xFF64748B), size: 16),
+                            child: const Icon(Icons.copy_rounded, color: Color(0xFF667085), size: 16),
                           ),
                         ),
                       ],
@@ -1000,7 +1000,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                       padding: const EdgeInsets.all(8),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${ad['price']} ₸',
-                            style: GoogleFonts.inter(fontWeight: FontWeight.w900, color: const Color(0xFF2563EB))),
+                            style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: const Color(0xFF2864E8))),
                         Text(ad['title'] ?? '',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1073,7 +1073,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                                   child: const Icon(Icons.mic, color: Colors.white, size: 20)),
                               onEnd: () => setState(() {}),
                             )
-                          : const Icon(Icons.mic_none_rounded, color: Color(0xFF64748B), size: 26),
+                          : const Icon(Icons.mic_none_rounded, color: Color(0xFF667085), size: 26),
                     ),
                   ],
                 ),
@@ -1086,7 +1086,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF3B82F6), Color(0xFF4F46E5)],
+                        colors: [Color(0xFF2864E8), Color(0xFF4F46E5)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),

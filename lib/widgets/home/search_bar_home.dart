@@ -41,7 +41,7 @@ class SearchBarHome extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.search_rounded, color: Color(0xFF64748B), size: 22),
+          const Icon(Icons.search_rounded, color: Color(0xFF667085), size: 22),
           const SizedBox(width: 12),
           Expanded(
             child: TextField(
@@ -88,7 +88,7 @@ class SearchBarHome extends StatelessWidget {
             onPressed: onMicTap,
             icon: const Icon(
               Icons.mic_none_rounded,
-              color: Color(0xFF64748B),
+              color: Color(0xFF667085),
               size: 21,
             ),
             padding: EdgeInsets.zero,
@@ -97,7 +97,7 @@ class SearchBarHome extends StatelessWidget {
           const SizedBox(width: 8),
           IconButton(
             onPressed: onFilterTap,
-            icon: const Icon(Icons.tune_rounded, color: Color(0xFF2563EB), size: 21),
+            icon: const Icon(Icons.tune_rounded, color: Color(0xFF2864E8), size: 21),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
           ),

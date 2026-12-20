@@ -32,7 +32,7 @@ class ProductDetailsHeader extends StatelessWidget {
             children: [
               Text(
                 price,
-                style: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.w900, color: theme.colorScheme.onSurface, letterSpacing: -1.5),
+                style: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface, letterSpacing: -1.5),
               ),
               _buildConditionBadge(ad['condition'] ?? 'Б/У', theme),
             ],
@@ -40,7 +40,7 @@ class ProductDetailsHeader extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             ad['title'],
-            style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w900, color: theme.colorScheme.onSurface, height: 1.2, letterSpacing: -0.5),
+            style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface, height: 1.2, letterSpacing: -0.5),
           ),
           const SizedBox(height: 16),
           Row(
@@ -59,7 +59,7 @@ class ProductDetailsHeader extends StatelessWidget {
           const SizedBox(height: 24),
           Text(
             translate('description'),
-            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w800, color: theme.colorScheme.onSurface),
+            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface),
           ),
           const SizedBox(height: 12),
           Text(
@@ -75,15 +75,15 @@ class ProductDetailsHeader extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: condition == 'Новый' ? const Color(0xFF22C55E).withValues(alpha: 0.1) : theme.colorScheme.onSurface.withValues(alpha: 0.05),
+        color: condition == 'Новый' ? const Color(0xFF16A879).withValues(alpha: 0.1) : theme.colorScheme.onSurface.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         condition.toUpperCase(),
         style: GoogleFonts.inter(
-          color: condition == 'Новый' ? const Color(0xFF16A34A) : theme.colorScheme.onSurface.withValues(alpha: 0.7),
+          color: condition == 'Новый' ? const Color(0xFF16A879) : theme.colorScheme.onSurface.withValues(alpha: 0.7),
           fontSize: 11,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w700,
           letterSpacing: 0.5,
         ),
       ),
@@ -117,7 +117,7 @@ class ProductSellerCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF4A80F0).withValues(alpha: 0.1), width: 1.5),
+        border: Border.all(color: const Color(0xFF2864E8).withValues(alpha: 0.1), width: 1.5),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 20, offset: const Offset(0, 8))],
       ),
       child: Column(
@@ -128,7 +128,7 @@ class ProductSellerCard extends StatelessWidget {
                 children: [
                   CircleAvatar(radius: 30, backgroundImage: NetworkImage(ad['userImage'] ?? 'https://i.pravatar.cc/150?u=seller')),
                   if (ad['isVerified'] ?? false)
-                    Positioned(bottom: 0, right: 0, child: Container(padding: const EdgeInsets.all(2), decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle), child: const Icon(Icons.verified, color: Color(0xFF4A80F0), size: 18))),
+                    Positioned(bottom: 0, right: 0, child: Container(padding: const EdgeInsets.all(2), decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle), child: const Icon(Icons.verified, color: Color(0xFF2864E8), size: 18))),
                 ],
               ),
               const SizedBox(width: 16),
@@ -136,7 +136,7 @@ class ProductSellerCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(ad['userName'], style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w900, color: theme.colorScheme.onSurface)),
+                    Text(ad['userName'], style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
                     Text(ad['accType'] == 'Бизнес' ? 'Бизнес-аккаунт' : 'Частное лицо', style: GoogleFonts.inter(fontSize: 13, color: theme.colorScheme.onSurface.withValues(alpha: 0.6), fontWeight: FontWeight.w600)),
                   ],
                 ),
@@ -168,7 +168,7 @@ class ProductSellerCard extends StatelessWidget {
         children: [
           const Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 16),
           const SizedBox(width: 4),
-          Text('4.9', style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 13, color: const Color(0xFFD97706))),
+          Text('4.9', style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13, color: const Color(0xFFD97706))),
         ],
       ),
     );
@@ -177,7 +177,7 @@ class ProductSellerCard extends StatelessWidget {
   Widget _sellerStat(ThemeData theme, String val, String label) {
     return Column(
       children: [
-        Text(val, style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w900, color: theme.colorScheme.onSurface)),
+        Text(val, style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface)),
         Text(label, style: GoogleFonts.inter(fontSize: 11, color: theme.colorScheme.onSurface.withValues(alpha: 0.5), fontWeight: FontWeight.w700)),
       ],
     );
@@ -211,8 +211,8 @@ class ProductLocationSection extends StatelessWidget {
             children: [
               Container(
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: const Color(0xFF4A80F0).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(14)),
-                child: const Icon(Icons.location_on_rounded, color: Color(0xFF4A80F0), size: 22),
+                decoration: BoxDecoration(color: const Color(0xFF2864E8).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(14)),
+                child: const Icon(Icons.location_on_rounded, color: Color(0xFF2864E8), size: 22),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -221,7 +221,7 @@ class ProductLocationSection extends StatelessWidget {
                   children: [
                     Text(translate('location_title'), style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: theme.colorScheme.onSurface.withValues(alpha: 0.5), letterSpacing: 0.5)),
                     const SizedBox(height: 2),
-                    Text(city, style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 16, color: theme.colorScheme.onSurface)),
+                    Text(city, style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16, color: theme.colorScheme.onSurface)),
                   ],
                 ),
               ),

@@ -72,9 +72,9 @@ class _StableRadarState extends State<StableRadar>
               height: 180,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF4A80F0).withValues(alpha: 0.03),
+                color: const Color(0xFF2864E8).withValues(alpha: 0.03),
                 border: Border.all(
-                  color: const Color(0xFF4A80F0).withValues(alpha: 0.1),
+                  color: const Color(0xFF2864E8).withValues(alpha: 0.1),
                   width: 1.5,
                 ),
               ),
@@ -85,9 +85,9 @@ class _StableRadarState extends State<StableRadar>
               height: 130,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF4A80F0).withValues(alpha: 0.02),
+                color: const Color(0xFF2864E8).withValues(alpha: 0.02),
                 border: Border.all(
-                  color: const Color(0xFF4A80F0).withValues(alpha: 0.08),
+                  color: const Color(0xFF2864E8).withValues(alpha: 0.08),
                   width: 1.5,
                 ),
               ),
@@ -98,9 +98,9 @@ class _StableRadarState extends State<StableRadar>
               height: 80,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF4A80F0).withValues(alpha: 0.01),
+                color: const Color(0xFF2864E8).withValues(alpha: 0.01),
                 border: Border.all(
-                  color: const Color(0xFF4A80F0).withValues(alpha: 0.06),
+                  color: const Color(0xFF2864E8).withValues(alpha: 0.06),
                   width: 1.5,
                 ),
               ),
@@ -118,8 +118,8 @@ class _StableRadarState extends State<StableRadar>
                     startAngle: 0.0,
                     endAngle: 3.14 * 2,
                     colors: [
-                      const Color(0xFF4A80F0).withValues(alpha: 0.15),
-                      const Color(0xFF4A80F0).withValues(alpha: 0.0),
+                      const Color(0xFF2864E8).withValues(alpha: 0.15),
+                      const Color(0xFF2864E8).withValues(alpha: 0.0),
                     ],
                     stops: const [0.2, 1.0],
                   ),
@@ -136,7 +136,7 @@ class _StableRadarState extends State<StableRadar>
                 border: Border.all(color: const Color(0xFFF1F5F9), width: 2),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF4A80F0).withValues(alpha: 0.12),
+                    color: const Color(0xFF2864E8).withValues(alpha: 0.12),
                     blurRadius: 15,
                     offset: const Offset(0, 5),
                   ),
@@ -144,7 +144,7 @@ class _StableRadarState extends State<StableRadar>
               ),
               child: const Icon(
                 Icons.location_searching_rounded,
-                color: Color(0xFF4A80F0),
+                color: Color(0xFF2864E8),
                 size: 30,
               ),
             ),

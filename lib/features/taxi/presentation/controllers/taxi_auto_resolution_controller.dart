@@ -119,7 +119,7 @@ class TaxiAutoResolutionController {
               Text(
                 'Поездка состоялась? 🚙',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 20, color: t.text),
+                style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 20, color: t.text),
               ),
               const SizedBox(height: 12),
               Text(

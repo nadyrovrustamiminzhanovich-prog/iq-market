@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:iqmarket/data/category_data.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/translation_service.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class CategoriesHome extends StatelessWidget {
   final Function(String) onCategorySelected;
@@ -70,35 +71,35 @@ class CategoriesHome extends StatelessWidget {
           _rowCatItem(
             context,
             transportName,
-            Icons.directions_car_rounded,
+            PhosphorIconsRegular.car,
             () => onCategorySelected('Авто'),
             isSelected: isTransportSelected,
           ),
           _rowCatItem(
             context,
             malBazarName,
-            Icons.shopping_basket_rounded,
+            PhosphorIconsRegular.basket,
             () => onCategorySelected('Малбазар'),
             isSelected: isMalBazarSelected,
           ),
           _rowCatItem(
             context,
             electroName,
-            Icons.smartphone_rounded,
+            PhosphorIconsRegular.deviceMobile,
             () => onCategorySelected('Электроника'),
             isSelected: isElectroSelected,
           ),
           _rowCatItem(
             context,
             reName,
-            Icons.home_rounded,
+            PhosphorIconsRegular.house,
             () => onCategorySelected('Недвижимость'),
             isSelected: isReSelected,
           ),
           _rowCatItem(
             context,
             allCatsName,
-            Icons.grid_view_rounded,
+            PhosphorIconsRegular.squaresFour,
             () => _showAllCategoriesSheet(context, lang),
             isSelected: isAllCatsSelected,
           ),
@@ -116,17 +117,17 @@ class CategoriesHome extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? const Color(0xFF2563EB)
-                    : (embedded ? const Color(0xFFDDEAFF) : const Color(0xFFDBEAFE)),
-                borderRadius: BorderRadius.circular(16),
+                    ? const Color(0xFF2864E8)
+                    : const Color(0xFFEEF3FD),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(
                 icon,
-                color: isSelected ? Colors.white : const Color(0xFF2563EB),
-                size: 26,
+                color: isSelected ? Colors.white : const Color(0xFF2864E8),
+                size: 22,
               ),
             ),
             const SizedBox(height: 8),
@@ -140,8 +141,8 @@ class CategoriesHome extends StatelessWidget {
                   maxLines: 1,
                   style: GoogleFonts.inter(
                     fontSize: 11,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF1E293B),
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    color: isSelected ? const Color(0xFF2864E8) : const Color(0xFF172033),
                   ),
                 ),
               ),
@@ -162,12 +163,12 @@ class CategoriesHome extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFF1F5F9),
+              color: isSelected ? const Color(0xFF2864E8) : const Color(0xFFF1F5F9),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Icon(
               icon,
-              color: isSelected ? Colors.white : const Color(0xFF2563EB),
+              color: isSelected ? Colors.white : const Color(0xFF2864E8),
               size: 26,
             ),
           ),
@@ -185,7 +186,7 @@ class CategoriesHome extends StatelessWidget {
                     fontSize: 11,
                     height: 1.15,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF1E293B),
+                    color: isSelected ? const Color(0xFF2864E8) : const Color(0xFF172033),
                   ),
                 ),
               ),
@@ -215,12 +216,12 @@ class CategoriesHome extends StatelessWidget {
                     TranslationService.t('all_categories_title', lang), 
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(fontSize: 21, fontWeight: FontWeight.w900, color: const Color(0xFF0F172A)),
+                    style: GoogleFonts.inter(fontSize: 21, fontWeight: FontWeight.w700, color: const Color(0xFF172033)),
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context), 
-                  icon: const Icon(Icons.close_rounded, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.close_rounded, color: Color(0xFF667085)),
                 ),
               ],
             ),

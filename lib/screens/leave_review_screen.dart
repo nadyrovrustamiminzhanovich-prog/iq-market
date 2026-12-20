@@ -184,7 +184,7 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> {
               ElevatedButton(
                 onPressed: () => Navigator.pop(dialogCtx, true),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF4A80F0),
+                  backgroundColor: const Color(0xFF2864E8),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
@@ -313,7 +313,7 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> {
       appBar: AppBar(
         title: Text(
           TranslationService.t('leave_review', lang),
-          style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 18),
+          style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 18),
         ),
         centerTitle: true,
         elevation: 0,
@@ -427,18 +427,18 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> {
                             color: const Color(0xFFF1F5F9),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: const Color(0xFF4A80F0).withValues(alpha: 0.3),
+                              color: const Color(0xFF2864E8).withValues(alpha: 0.3),
                               width: 1.5,
                             ),
                           ),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.add_a_photo_rounded, color: Color(0xFF4A80F0), size: 28),
+                              const Icon(Icons.add_a_photo_rounded, color: Color(0xFF2864E8), size: 28),
                               const SizedBox(height: 4),
                               Text(
                                 'Добавить',
-                                style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF4A80F0)),
+                                style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF2864E8)),
                               ),
                             ],
                           ),
@@ -529,7 +529,7 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> {
                         '${(_uploadProgress! * 100).toInt()}%',
                         style: GoogleFonts.inter(
                           fontSize: 13,
-                          color: const Color(0xFF4A80F0),
+                          color: const Color(0xFF2864E8),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -541,7 +541,7 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> {
                     child: LinearProgressIndicator(
                       value: _uploadProgress,
                       backgroundColor: const Color(0xFFF1F5F9),
-                      valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF4A80F0)),
+                      valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF2864E8)),
                       minHeight: 6,
                     ),
                   ),
@@ -558,9 +558,9 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> {
               child: ElevatedButton(
                 onPressed: _isUploading ? null : () => _submit(lang),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF4A80F0),
+                  backgroundColor: const Color(0xFF2864E8),
                   foregroundColor: Colors.white,
-                  disabledBackgroundColor: const Color(0xFF4A80F0).withValues(alpha: 0.5),
+                  disabledBackgroundColor: const Color(0xFF2864E8).withValues(alpha: 0.5),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   elevation: 0,
                 ),
@@ -572,7 +572,7 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> {
                       )
                     : Text(
                         TranslationService.t('publish_review_btn', lang),
-                        style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 16),
+                        style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16),
                       ),
               ),
             ),

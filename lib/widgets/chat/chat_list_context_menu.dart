@@ -24,7 +24,7 @@ class ChatListContextMenu {
 
     final bgSheet = isDark ? const Color(0xFF1E293B) : Colors.white;
     final textDark = isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
-    final subText = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final subText = isDark ? const Color(0xFF94A3B8) : const Color(0xFF667085);
     final cardBg = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
     final cardBorder = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
 
@@ -71,10 +71,10 @@ class ChatListContextMenu {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF0F172A) : const Color(0xFFEFF6FF),
+                    color: isDark ? const Color(0xFF0F172A) : const Color(0xFFEEF3FD),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: isDark ? const Color(0xFF334155) : const Color(0xFFDBEAFE),
+                      color: isDark ? const Color(0xFF334155) : const Color(0xFFD4E1FA),
                       width: 1.0,
                     ),
                   ),
@@ -85,7 +85,7 @@ class ChatListContextMenu {
                         height: 50,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFF3B82F6), width: 2.0),
+                          border: Border.all(color: const Color(0xFF2864E8), width: 2.0),
                         ),
                         child: ClipOval(
                           child: adImage.isNotEmpty
@@ -113,7 +113,7 @@ class ChatListContextMenu {
                               sellerName,
                               style: GoogleFonts.inter(
                                 fontSize: 16,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: textDark,
                               ),
                               maxLines: 1,
@@ -125,7 +125,7 @@ class ChatListContextMenu {
                               style: GoogleFonts.inter(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
-                                color: const Color(0xFF2563EB),
+                                color: const Color(0xFF2864E8),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -142,7 +142,7 @@ class ChatListContextMenu {
                         ),
                         child: const Icon(
                           Icons.chevron_right_rounded,
-                          color: Color(0xFF2563EB),
+                          color: Color(0xFF2864E8),
                           size: 20,
                         ),
                       ),
@@ -154,15 +154,15 @@ class ChatListContextMenu {
                 // 2. Очистить историю
                 _buildActionCard(
                   icon: Icons.cleaning_services_outlined,
-                  iconBg: isDark ? const Color(0xFF1E3A8A).withValues(alpha: 0.4) : const Color(0xFFEFF6FF),
-                  iconColor: const Color(0xFF2563EB),
+                  iconBg: isDark ? const Color(0xFF1E3A8A).withValues(alpha: 0.4) : const Color(0xFFEEF3FD),
+                  iconColor: const Color(0xFF2864E8),
                   title: TranslationService.t('clear_chat', lang),
                   subtitle: 'Очистить все сообщения в этом чате',
                   cardBg: cardBg,
                   cardBorder: cardBorder,
                   textDark: textDark,
                   subText: subText,
-                  chevronColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                  chevronColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF667085),
                   onTap: () async {
                     Navigator.pop(sheetContext);
                     await _showClearChatConfirm(context, chatId, sellerId, lang, isDark);
@@ -174,7 +174,7 @@ class ChatListContextMenu {
                 _buildActionCard(
                   icon: isBlocked ? Icons.lock_open_rounded : Icons.block_rounded,
                   iconBg: isDark ? const Color(0xFF334155).withValues(alpha: 0.4) : const Color(0xFFF1F5F9),
-                  iconColor: isBlocked ? const Color(0xFF10B981) : const Color(0xFF475569),
+                  iconColor: isBlocked ? const Color(0xFF16A879) : const Color(0xFF667085),
                   title: isBlocked
                       ? TranslationService.t('unblock_user', lang)
                       : TranslationService.t('block_user', lang),
@@ -185,7 +185,7 @@ class ChatListContextMenu {
                   cardBorder: cardBorder,
                   textDark: textDark,
                   subText: subText,
-                  chevronColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                  chevronColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF667085),
                   onTap: () async {
                     Navigator.pop(sheetContext);
                     if (isBlocked) {
@@ -202,7 +202,7 @@ class ChatListContextMenu {
                         ),
                         behavior: SnackBarBehavior.floating,
                         backgroundColor: isBlocked
-                            ? const Color(0xFF10B981)
+                            ? const Color(0xFF16A879)
                             : const Color(0xFFF59E0B),
                       ),
                     );
@@ -220,7 +220,7 @@ class ChatListContextMenu {
                   cardBg: isDark ? const Color(0xFF7F1D1D).withValues(alpha: 0.15) : const Color(0xFFFFF1F2),
                   cardBorder: isDark ? const Color(0xFF991B1B).withValues(alpha: 0.3) : const Color(0xFFFFE4E6),
                   titleColor: const Color(0xFFE11D48),
-                  subText: isDark ? const Color(0xFFFCA5A5) : const Color(0xFF64748B),
+                  subText: isDark ? const Color(0xFFFCA5A5) : const Color(0xFF667085),
                   chevronColor: const Color(0xFFE11D48),
                   textDark: const Color(0xFFE11D48),
                   onTap: () async {
@@ -240,7 +240,7 @@ class ChatListContextMenu {
                       width: double.infinity,
                       height: 50,
                       decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFEFF6FF),
+                        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFEEF3FD),
                         borderRadius: BorderRadius.circular(25),
                       ),
                       child: Center(
@@ -248,7 +248,7 @@ class ChatListContextMenu {
                           TranslationService.t('cancel', lang),
                           style: GoogleFonts.inter(
                             fontSize: 15,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: isDark ? Colors.white : const Color(0xFF0F172A),
                           ),
                         ),
@@ -314,7 +314,7 @@ class ChatListContextMenu {
                     Text(
                       title,
                       style: GoogleFonts.inter(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         fontSize: 15.5,
                         color: titleColor ?? textDark,
                       ),
@@ -354,7 +354,7 @@ class ChatListContextMenu {
   ) async {
     final bgSheet = isDark ? const Color(0xFF1E293B) : Colors.white;
     final textDark = isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
-    final subText = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final subText = isDark ? const Color(0xFF94A3B8) : const Color(0xFF667085);
     final cardBg = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
     final cardBorder = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
 
@@ -400,7 +400,7 @@ class ChatListContextMenu {
                   TranslationService.t('delete_chat_title', lang),
                   style: GoogleFonts.inter(
                     fontSize: 18,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     color: textDark,
                   ),
                 ),
@@ -418,7 +418,7 @@ class ChatListContextMenu {
                 // Option 1: Удалить только у меня
                 _buildDeleteOptionCard(
                   icon: Icons.visibility_off_outlined,
-                  iconColor: const Color(0xFF3B82F6),
+                  iconColor: const Color(0xFF2864E8),
                   title: TranslationService.t('delete_chat_for_me', lang),
                   subtitle: 'Чат исчезнет только из вашего списка',
                   cardBg: cardBg,
@@ -437,7 +437,7 @@ class ChatListContextMenu {
                         SnackBar(
                           content: Text(TranslationService.t('chat_deleted_success', lang)),
                           behavior: SnackBarBehavior.floating,
-                          backgroundColor: const Color(0xFF10B981),
+                          backgroundColor: const Color(0xFF16A879),
                         ),
                       );
                     }
@@ -467,7 +467,7 @@ class ChatListContextMenu {
                         SnackBar(
                           content: Text(TranslationService.t('chat_deleted_success', lang)),
                           behavior: SnackBarBehavior.floating,
-                          backgroundColor: const Color(0xFF10B981),
+                          backgroundColor: const Color(0xFF16A879),
                         ),
                       );
                     }
@@ -594,7 +594,7 @@ class ChatListContextMenu {
         title: Text(
           TranslationService.t('clear_chat', lang),
           style: GoogleFonts.inter(
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
             fontSize: 18,
             color: isDark ? Colors.white : const Color(0xFF0F172A),
           ),
@@ -604,7 +604,7 @@ class ChatListContextMenu {
           style: GoogleFonts.inter(
             fontSize: 14,
             height: 1.4,
-            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF667085),
           ),
         ),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -615,7 +615,7 @@ class ChatListContextMenu {
               TranslationService.t('cancel', lang),
               style: GoogleFonts.inter(
                 fontWeight: FontWeight.w600,
-                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF667085),
               ),
             ),
           ),
@@ -647,7 +647,7 @@ class ChatListContextMenu {
           SnackBar(
             content: Text(TranslationService.t('chat_cleared_success', lang)),
             behavior: SnackBarBehavior.floating,
-            backgroundColor: const Color(0xFF10B981),
+            backgroundColor: const Color(0xFF16A879),
           ),
         );
       }

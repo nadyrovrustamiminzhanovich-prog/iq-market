@@ -99,11 +99,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   bool get _isDark => _currentTheme == 'Dark';
-  Color get _bgColor => widget.themes[_currentTheme]?['background'] ?? (_isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC));
+  Color get _bgColor => widget.themes[_currentTheme]?['background'] ?? (_isDark ? const Color(0xFF0F172A) : const Color(0xFFF4F7FC));
   Color get _surfaceColor => widget.themes[_currentTheme]?['surface'] ?? (_isDark ? const Color(0xFF1E293B) : Colors.white);
-  Color get _txtColor => widget.themes[_currentTheme]?['text'] ?? (_isDark ? Colors.white : const Color(0xFF1A1D1E));
-  Color get _subtxtColor => widget.themes[_currentTheme]?['subtext'] ?? (_isDark ? Colors.white60 : const Color(0xFF64748B));
-  Color get _primaryColor => widget.themes[_currentTheme]?['primary'] ?? const Color(0xFF2563EB);
+  Color get _txtColor => widget.themes[_currentTheme]?['text'] ?? (_isDark ? Colors.white : const Color(0xFF172033));
+  Color get _subtxtColor => widget.themes[_currentTheme]?['subtext'] ?? (_isDark ? Colors.white60 : const Color(0xFF667085));
+  Color get _primaryColor => widget.themes[_currentTheme]?['primary'] ?? const Color(0xFF2864E8);
+
+  static const _supportedLangs = {'Русский', 'Қазақша', 'Уйғурчә'};
+  String _normalizeLang(String lang) => _supportedLangs.contains(lang) ? lang : 'Русский';
 
   @override
   void initState() {
@@ -112,13 +115,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _localName = widget.currentName;
     _localBio = widget.isBioEnabled;
     _localAccType = widget.accType;
-    _localLang = widget.lang;
+    _localLang = _normalizeLang(widget.lang);
     _isGuest = widget.isGuest;
     _currentTheme = widget.currentTheme;
     _isVerified = widget.isVerified;
     _firestorePhotoUrl = '';
     // ✅ Инициализируем стрим один раз — Firestore watcher живёт весь жизненный цикл экрана
     _userStream = UserService.getUserStream();
+  }
+
+  @override
+  void didUpdateWidget(ProfileScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.lang != oldWidget.lang) {
+      _localLang = _normalizeLang(widget.lang);
+    }
   }
 
   late bool _isVerified;
@@ -131,6 +142,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    try {
+      final providerLang = Provider.of<AppConfigProvider>(context).language;
+      _localLang = _normalizeLang(providerLang);
+    } catch (_) {}
 
     return Scaffold(
       backgroundColor: _bgColor,
@@ -152,7 +167,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           return RefreshIndicator(
             onRefresh: _onRefresh,
-            color: const Color(0xFF2563EB),
+            color: const Color(0xFF2864E8),
             child: CustomScrollView(
             // AlwaysScrollableScrollPhysics вложен, чтобы жест
             // "потянуть вниз" срабатывал даже если контент короче экрана.
@@ -162,7 +177,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 expandedHeight: 200,
                 pinned: true,
                 elevation: 0,
-                backgroundColor: const Color(0xFF2563EB),
+                backgroundColor: const Color(0xFF2864E8),
                 leading: Padding(
                   padding: const EdgeInsets.only(left: 16),
                   child: Center(
@@ -184,7 +199,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Container(
                         decoration: const BoxDecoration(
                           gradient: LinearGradient(
-                            colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+                            colors: [Color(0xFF2864E8), Color(0xFF1E52C7)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
@@ -220,7 +235,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                           : (_localImage != null ? FileImage(_localImage!) : null),
 
                                         child: (photoUrl.isEmpty && _localImage == null)
-                                          ? const Icon(Icons.person_rounded, size: 56, color: Color(0xFF2563EB))
+                                          ? const Icon(Icons.person_rounded, size: 56, color: Color(0xFF2864E8))
                                           : null,
                                       ),
                                     ),
@@ -233,7 +248,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     child: Container(
                                       padding: const EdgeInsets.all(3),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF2563EB),
+                                        color: const Color(0xFF2864E8),
                                         shape: BoxShape.circle,
                                         border: Border.all(color: Colors.white, width: 2.5),
                                       ),
@@ -264,7 +279,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               maxLines: 2,
                               textAlign: TextAlign.center,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w800, color: _txtColor, letterSpacing: -0.3),
+                              style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w700, color: _txtColor, letterSpacing: -0.3),
                             ),
                           ),
                           if (!_isGuest && _isVerified) ...[
@@ -280,7 +295,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                 );
                               },
-                              child: const Icon(Icons.verified_rounded, color: Color(0xFF2563EB), size: 20),
+                              child: const Icon(Icons.verified_rounded, color: Color(0xFF2864E8), size: 20),
                             ),
                           ],
                         ],
@@ -319,11 +334,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     style: GoogleFonts.firaCode(
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
-                                      color: const Color(0xFF2563EB),
+                                      color: const Color(0xFF2864E8),
                                     ),
                                   ),
                                   const SizedBox(width: 6),
-                                  const Icon(Icons.copy_rounded, size: 14, color: Color(0xFF2563EB)),
+                                  const Icon(Icons.copy_rounded, size: 14, color: Color(0xFF2864E8)),
                                 ],
                               ),
                             ),
@@ -420,7 +435,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   rating,
                                   style: GoogleFonts.inter(
                                     fontSize: 24,
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w700,
                                     color: _txtColor
                                   ),
                                   textAlign: TextAlign.center,
@@ -459,7 +474,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ? _ShimmerBox(width: 20, height: 22, color: _subtxtColor.withValues(alpha: 0.15))
                         : Text(
                             reviews,
-                            style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w900, color: _txtColor),
+                            style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w700, color: _txtColor),
                             textAlign: TextAlign.center,
                           ),
                     const SizedBox(height: 4),
@@ -484,7 +499,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ProfileReviewsSheet.show(
       context: context,
       userId: userId,
-      lang: widget.lang,
+      lang: _localLang,
       isDark: _isDark,
     );
   }
@@ -539,16 +554,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       children: [
                         Text(
                           _t('verify_cta_banner'),
-                          style: GoogleFonts.plusJakartaSans(
+                          style: GoogleFonts.inter(
                             fontSize: 13,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: Colors.white,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           _t('verification_desc'),
-                          style: GoogleFonts.plusJakartaSans(
+                          style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: Colors.white.withValues(alpha: 0.9),
@@ -571,7 +586,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _showVerificationBottomSheet() {
     ProfileVerificationSheet.show(
       context: context,
-      lang: widget.lang,
+      lang: _localLang,
       isDark: _isDark,
       onVerified: (phone) async {
         setState(() => _isVerified = true);
@@ -668,7 +683,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (newImg != null) _localImage = newImg;
           _localBio = newBio;
           _localAccType = newType;
-          _localLang = newLang;
+          _localLang = _normalizeLang(newLang);
           widget.onUpdateProfile(newName, newImg, newBio, newType, newLang);
         });
       },
@@ -680,7 +695,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _showSecurityDialog() {
     ProfileSecuritySheet.show(
       context: context,
-      lang: widget.lang,
+      lang: _localLang,
       isDark: _isDark,
     );
   }
@@ -728,13 +743,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 16),
           Text(
             _t('guest_join_title'),
-            style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w900, color: _txtColor),
+            style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w700, color: _txtColor),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
           Text(
             _t('guest_join_desc'),
-            style: GoogleFonts.inter(fontSize: 14, color: _subtxtColor, height: 1.5),
+            style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w400, color: _subtxtColor, height: 1.5),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
@@ -755,7 +770,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 elevation: 0,
               ),
-              child: Text(_t('guest_login_btn').toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+              child: Text(_t('guest_login_btn'), style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 15)),
             ),
           ),
         ],
@@ -771,7 +786,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: OutlinedButton.icon(
           onPressed: () => _handleLogout(),
           icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
-          label: Text(_t('logout').toUpperCase(), style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w900)),
+          label: Text(_t('logout'), style: GoogleFonts.inter(color: Colors.redAccent, fontWeight: FontWeight.w600, fontSize: 15)),
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 18),
             side: const BorderSide(color: Colors.redAccent),

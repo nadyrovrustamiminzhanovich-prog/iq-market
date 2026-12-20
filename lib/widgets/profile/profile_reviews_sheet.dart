@@ -54,7 +54,7 @@ class ProfileReviewsSheet {
                     t('my_reviews'),
                     style: GoogleFonts.inter(
                       fontSize: 20,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       color: txtColor,
                     ),
                   ),
@@ -123,7 +123,7 @@ class ProfileReviewsSheet {
                                   child: Text(
                                     r.fromUserName,
                                     style: GoogleFonts.inter(
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                       fontSize: 14,
                                       color: txtColor,
                                     ),

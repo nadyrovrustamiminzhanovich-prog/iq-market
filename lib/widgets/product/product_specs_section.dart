@@ -34,7 +34,7 @@ class ProductSpecsSection extends StatelessWidget {
         children: [
           Text(
             TranslationService.t('specs_label', lang),
-            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w800),
+            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
           ...displayFields.map((e) {

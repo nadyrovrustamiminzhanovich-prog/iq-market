@@ -60,7 +60,7 @@ class _TaxiActiveOrderBidsListState extends State<TaxiActiveOrderBidsList> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFFEFF6FF), Color(0xFFF5F3FF)],
+            colors: [Color(0xFFEEF3FD), Color(0xFFF5F3FF)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -97,7 +97,7 @@ class _TaxiActiveOrderBidsListState extends State<TaxiActiveOrderBidsList> {
                     'Ваша поездка создана! 🎉',
                     style: GoogleFonts.inter(
                         fontSize: 13,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                         color: const Color(0xFF1E1B4B)),
                   ),
                   const SizedBox(height: 2),
@@ -174,7 +174,7 @@ class _TaxiActiveOrderBidsListState extends State<TaxiActiveOrderBidsList> {
                           child: bid['senderImg'] == null ||
                                   bid['senderImg'].toString().isEmpty
                               ? const Icon(Icons.person,
-                                  color: Color(0xFF64748B))
+                                  color: Color(0xFF667085))
                               : null,
                         ),
                       ),
@@ -200,7 +200,7 @@ class _TaxiActiveOrderBidsListState extends State<TaxiActiveOrderBidsList> {
                               Text(
                                 driverName,
                                 style: GoogleFonts.inter(
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                     fontSize: 14,
                                     color: const Color(0xFF1E1B4B)),
                               ),
@@ -212,7 +212,7 @@ class _TaxiActiveOrderBidsListState extends State<TaxiActiveOrderBidsList> {
                                 'Предлагает: $bidPrice ₸',
                                 style: GoogleFonts.inter(
                                     fontSize: 12,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                     color: const Color(0xFF4F46E5)),
                               ),
                             ],
@@ -344,7 +344,7 @@ class _TaxiActiveOrderBidsListState extends State<TaxiActiveOrderBidsList> {
                                         provider.translate('accept'),
                                         style: GoogleFonts.inter(
                                             color: Colors.white,
-                                            fontWeight: FontWeight.w800,
+                                            fontWeight: FontWeight.w700,
                                             fontSize: 12),
                                       ),
                                     ),

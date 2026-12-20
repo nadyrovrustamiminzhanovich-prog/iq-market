@@ -60,7 +60,7 @@ class ProfileSecuritySheet {
                 const SizedBox(height: 20),
                 Text(
                   t('change_password'),
-                  style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w900, color: txtColor),
+                  style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w700, color: txtColor),
                 ),
                 const SizedBox(height: 10),
                 Text(
@@ -146,7 +146,7 @@ class ProfileSecuritySheet {
                           )
                         : Text(
                             t('updatePasswordBtn'),
-                            style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white),
+                            style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
                           ),
                   ),
                 ),

@@ -108,7 +108,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _showSuccess(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: const Color(0xFF10B981), behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: const Color(0xFF16A879), behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))));
   }
 
   // ===================== LEGAL TEXT =====================
@@ -123,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
       child: Column(children: [
         Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(10))),
         const SizedBox(height: 20),
-        Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900), textAlign: TextAlign.center),
+        Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
         const SizedBox(height: 20),
         Expanded(child: SingleChildScrollView(physics: const BouncingScrollPhysics(), child: Text(content, style: const TextStyle(color: Colors.black87, height: 1.6, fontSize: 13)))),
       ]),
@@ -499,7 +499,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 'MARKET',
                 style: GoogleFonts.inter(
                   fontSize: 20,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                   color: const Color(0xFF007AFF),
                   letterSpacing: 1.5,
                 ),
@@ -512,8 +512,8 @@ class _LoginScreenState extends State<LoginScreen> {
           _t('welcome'),
           style: GoogleFonts.inter(
             fontSize: 32,
-            fontWeight: FontWeight.w900,
-            color: const Color(0xFF1A1D1E),
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF172033),
             letterSpacing: -0.5,
           ),
           textAlign: TextAlign.center,
@@ -559,7 +559,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
         AuthSocialLongButton(
           label: _t('authEmail'),
-          icon: const Icon(Icons.mail_outline_rounded, color: Color(0xFF4A80F0), size: 26),
+          icon: const Icon(Icons.mail_outline_rounded, color: Color(0xFF2864E8), size: 26),
           onTap: () {
             setState(() {
               _showEmailForm = true;
@@ -609,7 +609,7 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Text(
                 _t('reg_tab'),
                 style: GoogleFonts.inter(
-                  color: const Color(0xFF4A80F0),
+                  color: const Color(0xFF2864E8),
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
                 ),
@@ -632,7 +632,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     },
                     child: Text(
                       'Правилами пользования (EULA) и Политикой конфиденциальности',
-                      style: GoogleFonts.inter(fontSize: 11.5, color: const Color(0xFF4A80F0), fontWeight: FontWeight.bold, decoration: TextDecoration.underline),
+                      style: GoogleFonts.inter(fontSize: 11.5, color: const Color(0xFF2864E8), fontWeight: FontWeight.bold, decoration: TextDecoration.underline),
                     ),
                   ),
                 ),
@@ -676,7 +676,7 @@ class _LoginScreenState extends State<LoginScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFEFF6FF), Color(0xFFF8F9FB)],
+            colors: [Color(0xFFEEF3FD), Color(0xFFF4F7FC)],
           ),
         ),
         child: Scaffold(
@@ -715,7 +715,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   color: Colors.black.withValues(alpha: 0.3),
                   child: const Center(
                     child: CircularProgressIndicator(
-                      color: Color(0xFF4A80F0),
+                      color: Color(0xFF2864E8),
                       strokeWidth: 3,
                     ),
                   ),

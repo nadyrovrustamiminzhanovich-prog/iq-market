@@ -112,7 +112,7 @@ class _ChatBubbleState extends State<ChatBubble> {
                       ? Colors.white 
                       : (isMe ? null : widget.otherBubbleColor),
                   gradient: (widget.msg.type != 'offer' && isMe) ? const LinearGradient(
-                    colors: [Color(0xFF3B82F6), Color(0xFF2563EB)], // Beautiful blue gradient
+                    colors: [Color(0xFF2864E8), Color(0xFF2864E8)], // Beautiful blue gradient
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ) : null,
@@ -199,7 +199,7 @@ class _ChatBubbleState extends State<ChatBubble> {
                   if (widget.msg.type == 'audio') _AudioPlayerWidget(
                     msg: widget.msg,
                     isMe: isMe,
-                    color: isMe ? Colors.white : const Color(0xFF3B82F6),
+                    color: isMe ? Colors.white : const Color(0xFF2864E8),
                     onPlay: widget.onPlayVoice,
                     isPlaying: widget.isPlaying,
                     currentPos: widget.currentPos,
@@ -216,7 +216,7 @@ class _ChatBubbleState extends State<ChatBubble> {
                       DateFormat('HH:mm').format(widget.msg.timestamp), 
                       style: TextStyle(
                         fontSize: 10, 
-                        color: widget.msg.type == 'offer' ? const Color(0xFF94A3B8) : (isMe ? Colors.white70 : const Color(0xFF64748B)),
+                        color: widget.msg.type == 'offer' ? const Color(0xFF94A3B8) : (isMe ? Colors.white70 : const Color(0xFF667085)),
                       ),
                     ),
                     if (isMe) ...[
@@ -240,7 +240,7 @@ class _ChatBubbleState extends State<ChatBubble> {
   Widget _buildSystemMessage() {
     final key = widget.msg.systemKey;
     final bool accepted = key == 'offer_accepted';
-    final Color color = accepted ? const Color(0xFF10B981) : const Color(0xFFEF4444);
+    final Color color = accepted ? const Color(0xFF16A879) : const Color(0xFFEF4444);
 
     // Неизвестный ключ (сообщение от более новой версии сервера) — показываем
     // text как есть, а не сырой ключ, который вернул бы t() при промахе.
@@ -273,7 +273,7 @@ class _ChatBubbleState extends State<ChatBubble> {
                 child: Text(
                   label,
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w800),
+                  style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -295,11 +295,11 @@ class _ChatBubbleState extends State<ChatBubble> {
         children: [
           Row(
             children: [
-              Icon(PhosphorIcons.handshake(PhosphorIconsStyle.fill), color: const Color(0xFF3B82F6), size: 20),
+              Icon(PhosphorIcons.handshake(PhosphorIconsStyle.fill), color: const Color(0xFF2864E8), size: 20),
               const SizedBox(width: 8),
               Text(
                 TranslationService.t('offer_price_label', widget.lang).toUpperCase(), 
-                style: const TextStyle(color: Color(0xFF64748B), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 0.8)
+                style: const TextStyle(color: Color(0xFF667085), fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.8)
               ),
             ],
           ),
@@ -316,7 +316,7 @@ class _ChatBubbleState extends State<ChatBubble> {
               final formattedPrice = priceVal > 0
                   ? '${NumberFormat.decimalPattern(numLocale).format(priceVal.toInt())} ₸'
                   : '0 ₸';
-              return Text(formattedPrice, style: const TextStyle(color: Color(0xFF0F172A), fontSize: 32, fontWeight: FontWeight.w900, letterSpacing: -0.5));
+              return Text(formattedPrice, style: const TextStyle(color: Color(0xFF0F172A), fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -0.5));
             },
           ),
           const SizedBox(height: 16),
@@ -357,7 +357,7 @@ class _ChatBubbleState extends State<ChatBubble> {
                                       child: const Icon(Icons.close_rounded, size: 12, color: Color(0xFFEF4444)),
                                     ),
                                     const SizedBox(width: 6),
-                                    Text(TranslationService.t('decline_btn', widget.lang), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white)),
+                                    Text(TranslationService.t('decline_btn', widget.lang), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.white)),
                                   ],
                                 ),
                               ),
@@ -384,7 +384,7 @@ class _ChatBubbleState extends State<ChatBubble> {
                         }
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF10B981),
+                        backgroundColor: const Color(0xFF16A879),
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -402,10 +402,10 @@ class _ChatBubbleState extends State<ChatBubble> {
                                     Container(
                                       padding: const EdgeInsets.all(3),
                                       decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                                      child: const Icon(Icons.check_rounded, size: 12, color: Color(0xFF10B981)),
+                                      child: const Icon(Icons.check_rounded, size: 12, color: Color(0xFF16A879)),
                                     ),
                                     const SizedBox(width: 6),
-                                    Text(TranslationService.t('accept_btn', widget.lang), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white)),
+                                    Text(TranslationService.t('accept_btn', widget.lang), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.white)),
                                   ],
                                 ),
                               ),
@@ -424,16 +424,16 @@ class _ChatBubbleState extends State<ChatBubble> {
               height: 44,
               child: OutlinedButton.icon(
                 onPressed: widget.onCallOffer,
-                icon: const Icon(Icons.phone_in_talk_rounded, size: 16, color: Color(0xFF10B981)),
+                icon: const Icon(Icons.phone_in_talk_rounded, size: 16, color: Color(0xFF16A879)),
                 label: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
                     TranslationService.t('call_btn', widget.lang),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF10B981)),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF16A879)),
                   ),
                 ),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFF10B981), width: 1.4),
+                  side: const BorderSide(color: Color(0xFF16A879), width: 1.4),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   padding: EdgeInsets.zero,
                 ),
@@ -454,7 +454,7 @@ class _ChatBubbleState extends State<ChatBubble> {
                   const SizedBox(width: 8),
                   Text(
                     _getStatusText(status).toUpperCase(), 
-                    style: TextStyle(color: _getStatusColor(status), fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 0.5)
+                    style: TextStyle(color: _getStatusColor(status), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.5)
                   ),
                 ],
               ),
@@ -467,7 +467,7 @@ class _ChatBubbleState extends State<ChatBubble> {
 
   Color _getStatusColor(String status) {
     switch (status) {
-      case 'accepted':  return const Color(0xFF10B981);
+      case 'accepted':  return const Color(0xFF16A879);
       case 'rejected':  return const Color(0xFFEF4444);
       case 'cancelled': return const Color(0xFF94A3B8); // grey — buyer cancelled/replaced
       default:          return Colors.orange;
@@ -567,14 +567,14 @@ class _AudioPlayerWidget extends StatelessWidget {
                     height: 16,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF3B82F6)),
+                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF2864E8)),
                     ),
                   )
                 : isFailed
                     ? const Icon(Icons.refresh_rounded, color: Colors.redAccent, size: 20)
                     : Icon(
                         isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                        color: const Color(0xFF3B82F6),
+                        color: const Color(0xFF2864E8),
                         size: 22,
                       ),
           ),

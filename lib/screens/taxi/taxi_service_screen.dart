@@ -330,7 +330,7 @@ class _TaxiServiceScreenState extends State<TaxiServiceScreen>
                     child: provider.loading
                         ? _loader(t)
                         : RefreshIndicator(
-                            color: const Color(0xFF4A80F0),
+                            color: const Color(0xFF2864E8),
                             backgroundColor: t.card,
                             onRefresh: () async {
                               HapticFeedback.mediumImpact();
@@ -574,7 +574,7 @@ class _TaxiServiceScreenState extends State<TaxiServiceScreen>
           title,
           style: GoogleFonts.inter(
             fontSize: 18,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: const Color(0xFF1E293B),
           ),
         ),

@@ -145,7 +145,7 @@ void showTaxiBidDetailsSheet({
                           Text(
                             isSender ? 'Ваша ставка' : senderName,
                             style: GoogleFonts.inter(
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w700,
                               color: t.text,
                               fontSize: 16,
                             ),
@@ -174,7 +174,7 @@ void showTaxiBidDetailsSheet({
                 'МАРШРУТ И ДЕТАЛИ:',
                 style: GoogleFonts.inter(
                   fontSize: 10,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: t.sub,
                   letterSpacing: 0.8,
                 ),
@@ -200,7 +200,7 @@ void showTaxiBidDetailsSheet({
                             '$from → $to',
                             style: GoogleFonts.inter(
                               color: t.text,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               fontSize: 14,
                             ),
                           ),
@@ -262,7 +262,7 @@ void showTaxiBidDetailsSheet({
                           'ИСХОДНАЯ ЦЕНА',
                           style: GoogleFonts.inter(
                             fontSize: 9,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: t.sub,
                             letterSpacing: 0.5,
                           ),
@@ -272,7 +272,7 @@ void showTaxiBidDetailsSheet({
                           '$originalPrice ₸',
                           style: GoogleFonts.inter(
                             fontSize: 18,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: t.sub,
                           ),
                         ),
@@ -290,7 +290,7 @@ void showTaxiBidDetailsSheet({
                           'ПРЕДЛОЖЕННАЯ ЦЕНА',
                           style: GoogleFonts.inter(
                             fontSize: 9,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: t.accent,
                             letterSpacing: 0.5,
                           ),
@@ -300,7 +300,7 @@ void showTaxiBidDetailsSheet({
                           '$offeredPrice ₸',
                           style: GoogleFonts.inter(
                             fontSize: 22,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             color: t.accent,
                           ),
                         ),
@@ -359,7 +359,7 @@ void showTaxiBidDetailsSheet({
                             'ОТОЗВАТЬ ПРЕДЛОЖЕНИЕ',
                             style: GoogleFonts.inter(
                               color: Colors.redAccent,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               fontSize: 13,
                             ),
                           ),
@@ -419,7 +419,7 @@ void showTaxiBidDetailsSheet({
                                       provider.translate('decline_btn').toUpperCase(),
                                       style: GoogleFonts.inter(
                                         color: Colors.red,
-                                        fontWeight: FontWeight.w800,
+                                        fontWeight: FontWeight.w700,
                                         fontSize: 13,
                                       ),
                                     ),
@@ -488,7 +488,7 @@ void showTaxiBidDetailsSheet({
                                       provider.translate('accept_btn').toUpperCase(),
                                       style: GoogleFonts.inter(
                                         color: Colors.white,
-                                        fontWeight: FontWeight.w900,
+                                        fontWeight: FontWeight.w700,
                                         fontSize: 13,
                                       ),
                                     ),

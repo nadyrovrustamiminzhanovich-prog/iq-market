@@ -76,7 +76,7 @@ void showTaxiVerificationInfoDialog(
             textAlign: TextAlign.center,
             style: GoogleFonts.inter(
               fontSize: 18,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: t.text,
             ),
           ),

@@ -73,7 +73,7 @@ void showTaxiHistoryDetailsSheet(BuildContext context, Map<String, dynamic> trip
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xFF4A80F0), Color(0xFF6366F1)],
+                      colors: [Color(0xFF2864E8), Color(0xFF6366F1)],
                     ),
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -88,7 +88,7 @@ void showTaxiHistoryDetailsSheet(BuildContext context, Map<String, dynamic> trip
                         'Детали поездки',
                         style: GoogleFonts.inter(
                           fontSize: 18,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           color: t.text,
                         ),
                       ),
@@ -107,14 +107,14 @@ void showTaxiHistoryDetailsSheet(BuildContext context, Map<String, dynamic> trip
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.1),
+                    color: const Color(0xFF16A879).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     'Завершена',
                     style: GoogleFonts.inter(
-                      color: const Color(0xFF10B981),
-                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF16A879),
+                      fontWeight: FontWeight.w700,
                       fontSize: 11,
                     ),
                   ),
@@ -142,7 +142,7 @@ void showTaxiHistoryDetailsSheet(BuildContext context, Map<String, dynamic> trip
                             width: 10,
                             height: 10,
                             decoration: const BoxDecoration(
-                              color: Color(0xFF10B981),
+                              color: Color(0xFF16A879),
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -222,12 +222,12 @@ void showTaxiHistoryDetailsSheet(BuildContext context, Map<String, dynamic> trip
                     children: [
                       CircleAvatar(
                         radius: 22,
-                        backgroundColor: const Color(0xFF4A80F0).withValues(alpha: 0.12),
+                        backgroundColor: const Color(0xFF2864E8).withValues(alpha: 0.12),
                         child: Text(
                           counterpartName.isNotEmpty ? counterpartName[0].toUpperCase() : '?',
                           style: GoogleFonts.inter(
-                            color: const Color(0xFF4A80F0),
-                            fontWeight: FontWeight.w900,
+                            color: const Color(0xFF2864E8),
+                            fontWeight: FontWeight.w700,
                             fontSize: 18,
                           ),
                         ),
@@ -244,7 +244,7 @@ void showTaxiHistoryDetailsSheet(BuildContext context, Map<String, dynamic> trip
                                     counterpartName,
                                     style: GoogleFonts.inter(
                                       color: t.text,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                       fontSize: 15,
                                     ),
                                     maxLines: 1,
@@ -257,7 +257,7 @@ void showTaxiHistoryDetailsSheet(BuildContext context, Map<String, dynamic> trip
                                   decoration: BoxDecoration(
                                     color: role == 'driver'
                                         ? const Color(0xFF84CC16).withValues(alpha: 0.12)
-                                        : const Color(0xFF4A80F0).withValues(alpha: 0.12),
+                                        : const Color(0xFF2864E8).withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
@@ -265,7 +265,7 @@ void showTaxiHistoryDetailsSheet(BuildContext context, Map<String, dynamic> trip
                                     style: GoogleFonts.inter(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
-                                      color: role == 'driver' ? const Color(0xFF4D7C0F) : const Color(0xFF4A80F0),
+                                      color: role == 'driver' ? const Color(0xFF4D7C0F) : const Color(0xFF2864E8),
                                     ),
                                   ),
                                 ),
@@ -300,10 +300,10 @@ void showTaxiHistoryDetailsSheet(BuildContext context, Map<String, dynamic> trip
                           child: Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF4A80F0).withValues(alpha: 0.1),
+                              color: const Color(0xFF2864E8).withValues(alpha: 0.1),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.phone_rounded, color: Color(0xFF4A80F0), size: 20),
+                            child: const Icon(Icons.phone_rounded, color: Color(0xFF2864E8), size: 20),
                           ),
                         ),
                     ],
@@ -322,7 +322,7 @@ void showTaxiHistoryDetailsSheet(BuildContext context, Map<String, dynamic> trip
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(color: t.border),
                           ),
-                          child: const Icon(Icons.directions_car_rounded, color: Color(0xFF4A80F0), size: 20),
+                          child: const Icon(Icons.directions_car_rounded, color: Color(0xFF2864E8), size: 20),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -335,7 +335,7 @@ void showTaxiHistoryDetailsSheet(BuildContext context, Map<String, dynamic> trip
                                   style: GoogleFonts.inter(
                                     color: t.text,
                                     fontSize: 13,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -371,7 +371,7 @@ void showTaxiHistoryDetailsSheet(BuildContext context, Map<String, dynamic> trip
                       'КОММЕНТАРИЙ',
                       style: GoogleFonts.inter(
                         fontSize: 10,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: t.sub,
                         letterSpacing: 1,
                       ),
@@ -412,14 +412,14 @@ void showTaxiHistoryDetailsSheet(BuildContext context, Map<String, dynamic> trip
                   height: 54,
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xFF4A80F0), Color(0xFF6366F1)],
+                      colors: [Color(0xFF2864E8), Color(0xFF6366F1)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(18),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF4A80F0).withValues(alpha: 0.3),
+                        color: const Color(0xFF2864E8).withValues(alpha: 0.3),
                         blurRadius: 12,
                         offset: const Offset(0, 6),
                       ),
@@ -430,7 +430,7 @@ void showTaxiHistoryDetailsSheet(BuildContext context, Map<String, dynamic> trip
                       '⭐ Оценить поездку',
                       style: GoogleFonts.inter(
                         color: Colors.white,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         fontSize: 15,
                       ),
                     ),
@@ -476,7 +476,7 @@ void showTaxiHistoryDetailsSheet(BuildContext context, Map<String, dynamic> trip
                               'Забыли вещи в авто?',
                               style: GoogleFonts.inter(
                                 color: t.text,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 14,
                               ),
                             ),
@@ -546,13 +546,13 @@ Widget _detailTile(IconData icon, String label, String value, TaxiTheme t) => Co
   ),
   child: Column(
     children: [
-      Icon(icon, color: const Color(0xFF4A80F0), size: 18),
+      Icon(icon, color: const Color(0xFF2864E8), size: 18),
       const SizedBox(height: 6),
       Text(
         value,
         style: GoogleFonts.inter(
           color: t.text,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           fontSize: 13,
         ),
         textAlign: TextAlign.center,

@@ -200,7 +200,7 @@ class _VoiceSearchBottomSheetState extends State<VoiceSearchBottomSheet> {
         ? const Color(0xFF1E293B).withValues(alpha: 0.85)
         : Colors.white.withValues(alpha: 0.9);
     final textColor = isDarkMode ? const Color(0xFFF8FAFC) : const Color(0xFF1E293B);
-    final subtextColor = isDarkMode ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final subtextColor = isDarkMode ? const Color(0xFF94A3B8) : const Color(0xFF667085);
     final borderColor = isDarkMode
         ? Colors.white.withValues(alpha: 0.1)
         : Colors.black.withValues(alpha: 0.05);

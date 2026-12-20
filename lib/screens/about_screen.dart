@@ -28,7 +28,7 @@ class AboutScreen extends StatelessWidget {
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
     final cardBorder = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
     final textDark = isDark ? Colors.white : const Color(0xFF0F172A);
-    final subText = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final subText = isDark ? const Color(0xFF94A3B8) : const Color(0xFF667085);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -41,7 +41,7 @@ class AboutScreen extends StatelessWidget {
               end: Alignment.bottomCenter,
               colors: isDark
                   ? [const Color(0xFF1E293B), const Color(0xFF0F172A)]
-                  : [const Color(0xFF1856DB), const Color(0xFF1D68FE)],
+                  : [const Color(0xFF1E52C7), const Color(0xFF2864E8)],
             ),
           ),
           child: SafeArea(
@@ -88,7 +88,7 @@ class AboutScreen extends StatelessWidget {
                             'IQ-Market',
                             style: GoogleFonts.inter(
                               fontSize: 20,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: Colors.white,
                               letterSpacing: -0.2,
                             ),
@@ -136,7 +136,7 @@ class AboutScreen extends StatelessWidget {
                                 _t('about'),
                                 style: GoogleFonts.inter(
                                   fontSize: 18,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   color: textDark,
                                 ),
                               ),
@@ -195,7 +195,7 @@ class AboutScreen extends StatelessWidget {
                 width: 56,
                 height: 56,
                 decoration: const BoxDecoration(
-                  color: Color(0xFF1D68FE),
+                  color: Color(0xFF2864E8),
                   shape: BoxShape.circle,
                 ),
                 child: const Center(
@@ -215,7 +215,7 @@ class AboutScreen extends StatelessWidget {
                       'Надыров Рустам\nИминжанович',
                       style: GoogleFonts.inter(
                         fontSize: 17.5,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         height: 1.25,
                         color: textDark,
                       ),
@@ -226,7 +226,7 @@ class AboutScreen extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: isDark
                             ? const Color(0xFF1E3A8A).withValues(alpha: 0.4)
-                            : const Color(0xFFEFF6FF),
+                            : const Color(0xFFEEF3FD),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(
@@ -235,7 +235,7 @@ class AboutScreen extends StatelessWidget {
                           const Icon(
                             Icons.verified_rounded,
                             size: 14,
-                            color: Color(0xFF2563EB),
+                            color: Color(0xFF2864E8),
                           ),
                           const SizedBox(width: 5),
                           Flexible(
@@ -244,7 +244,7 @@ class AboutScreen extends StatelessWidget {
                               style: GoogleFonts.inter(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
-                                color: isDark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB),
+                                color: isDark ? const Color(0xFF60A5FA) : const Color(0xFF2864E8),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -285,14 +285,14 @@ class AboutScreen extends StatelessWidget {
               const Icon(
                 Icons.verified_rounded,
                 size: 18,
-                color: Color(0xFF2563EB),
+                color: Color(0xFF2864E8),
               ),
               const SizedBox(width: 8),
               Text(
                 _t('rights'),
                 style: GoogleFonts.inter(
                   fontSize: 14,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: textDark,
                 ),
               ),
@@ -338,13 +338,13 @@ class AboutScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isDark
                       ? const Color(0xFF1E3A8A).withValues(alpha: 0.4)
-                      : const Color(0xFFDBEAFE).withValues(alpha: 0.6),
+                      : const Color(0xFFD4E1FA).withValues(alpha: 0.6),
                   shape: BoxShape.circle,
                 ),
                 child: const Center(
                   child: Icon(
                     Icons.headphones_rounded,
-                    color: Color(0xFF2563EB),
+                    color: Color(0xFF2864E8),
                     size: 22,
                   ),
                 ),
@@ -358,7 +358,7 @@ class AboutScreen extends StatelessWidget {
                       _t('contact_support_title'),
                       style: GoogleFonts.inter(
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: textDark,
                       ),
                     ),
@@ -395,11 +395,11 @@ class AboutScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isDark
                         ? const Color(0xFF1E3A8A).withValues(alpha: 0.5)
-                        : const Color(0xFFEFF6FF),
+                        : const Color(0xFFEEF3FD),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Center(
-                    child: Icon(Icons.phone_rounded, color: Color(0xFF2563EB), size: 18),
+                    child: Icon(Icons.phone_rounded, color: Color(0xFF2864E8), size: 18),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -408,14 +408,14 @@ class AboutScreen extends StatelessWidget {
                     '+7 708 900 70 30',
                     style: GoogleFonts.inter(
                       fontSize: 17,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: 0.5,
                       color: textDark,
                     ),
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.copy_rounded, color: Color(0xFF64748B), size: 20),
+                  icon: const Icon(Icons.copy_rounded, color: Color(0xFF667085), size: 20),
                   onPressed: () {
                     Clipboard.setData(const ClipboardData(text: '+77089007030'));
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -457,7 +457,7 @@ class AboutScreen extends StatelessWidget {
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
+                      backgroundColor: const Color(0xFF2864E8),
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -492,7 +492,7 @@ class AboutScreen extends StatelessWidget {
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF22C55E),
+                      backgroundColor: const Color(0xFF16A879),
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -540,13 +540,13 @@ class AboutScreen extends StatelessWidget {
             decoration: BoxDecoration(
               color: isDark
                   ? const Color(0xFF1E3A8A).withValues(alpha: 0.4)
-                  : const Color(0xFFDBEAFE).withValues(alpha: 0.6),
+                  : const Color(0xFFD4E1FA).withValues(alpha: 0.6),
               shape: BoxShape.circle,
             ),
             child: const Center(
               child: Icon(
                 Icons.info_outline_rounded,
-                color: Color(0xFF2563EB),
+                color: Color(0xFF2864E8),
                 size: 22,
               ),
             ),
@@ -560,7 +560,7 @@ class AboutScreen extends StatelessWidget {
                   _t('version'),
                   style: GoogleFonts.inter(
                     fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: textDark,
                   ),
                 ),

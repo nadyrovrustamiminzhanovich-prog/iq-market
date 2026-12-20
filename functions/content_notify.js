@@ -17,8 +17,10 @@ function sectionLabel(sectionId) {
       return 'Кафе и еда';
     case 'medicine':
       return 'Медицина';
+    case 'auto_services':
+      return 'Автоуслуги';
     case 'masters':
-      return 'Мастера и СТО';
+      return 'Мастера';
     case 'emergency':
       return 'Справочник';
     case 'hot_springs':

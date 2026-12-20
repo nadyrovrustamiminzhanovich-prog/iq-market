@@ -20,19 +20,19 @@ class TaxiTheme {
       text   = const Color(0xFFF8FAFC);
       sub    = const Color(0xFFCBD5E1);
       border = const Color(0xFF334155);
-      accent = const Color(0xFF4A80F0); // Action blue
-      lime   = const Color(0xFF4A80F0); // Unified royal blue
+      accent = const Color(0xFF2864E8); // Action blue
+      lime   = const Color(0xFF2864E8); // Unified action blue
       shadow = Colors.black.withValues(alpha: 0.5);
     } else {
-      bg     = const Color(0xFFF8FAFC);
+      bg     = const Color(0xFFF4F7FC);
       card   = const Color(0xFFFFFFFF);
-      card2  = const Color(0xFFE0E7FF);
-      text   = const Color(0xFF1E293B);
-      sub    = const Color(0xFF475569);
-      border = const Color(0xFFE2E8F0);
-      accent = const Color(0xFF1E5EE6); // Action royal blue
-      lime   = const Color(0xFF1E5EE6); // Unified royal blue
-      shadow = const Color(0xFF1E5EE6).withValues(alpha: 0.08);
+      card2  = const Color(0xFFEEF3FD);
+      text   = const Color(0xFF172033);
+      sub    = const Color(0xFF667085);
+      border = const Color(0xFFE4E9F2);
+      accent = const Color(0xFF2864E8); // Action blue
+      lime   = const Color(0xFF2864E8); // Unified action blue
+      shadow = const Color(0xFF2864E8).withValues(alpha: 0.08);
     }
   }
 

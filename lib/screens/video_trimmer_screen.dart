@@ -329,7 +329,7 @@ class _VideoTrimmerScreenState extends State<VideoTrimmerScreen> {
       child: Scaffold(
         backgroundColor: Colors.black,
         appBar: AppBar(
-          title: Text(TranslationService.t('trimVideoTitle', Provider.of<AppConfigProvider>(context, listen: false).language), style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 16)),
+          title: Text(TranslationService.t('trimVideoTitle', Provider.of<AppConfigProvider>(context, listen: false).language), style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16)),
           backgroundColor: Colors.black,
           foregroundColor: Colors.white,
           elevation: 0,
@@ -344,12 +344,12 @@ class _VideoTrimmerScreenState extends State<VideoTrimmerScreen> {
             if (_isLoaded && !_isSaving)
               TextButton(
                 onPressed: _saveVideo,
-                child: Text(TranslationService.t('doneBtnCap', Provider.of<AppConfigProvider>(context, listen: false).language), style: GoogleFonts.inter(color: const Color(0xFF4A80F0), fontWeight: FontWeight.w900)),
+                child: Text(TranslationService.t('doneBtnCap', Provider.of<AppConfigProvider>(context, listen: false).language), style: GoogleFonts.inter(color: const Color(0xFF2864E8), fontWeight: FontWeight.w700)),
               ),
           ],
         ),
         body: !_isLoaded
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF4A80F0)))
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFF2864E8)))
           : Stack(
               children: [
               SafeArea(
@@ -398,12 +398,12 @@ class _VideoTrimmerScreenState extends State<VideoTrimmerScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(_formatDuration(_startTime), style: GoogleFonts.firaCode(color: const Color(0xFF10B981), fontSize: 13, fontWeight: FontWeight.w700)),
+                            Text(_formatDuration(_startTime), style: GoogleFonts.firaCode(color: const Color(0xFF16A879), fontSize: 13, fontWeight: FontWeight.w700)),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                               decoration: BoxDecoration(
                                 color: _selectedSeconds <= _maxDurationSec
-                                    ? const Color(0xFF4A80F0).withValues(alpha: 0.2)
+                                    ? const Color(0xFF2864E8).withValues(alpha: 0.2)
                                     : Colors.red.withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(20),
                               ),
@@ -411,7 +411,7 @@ class _VideoTrimmerScreenState extends State<VideoTrimmerScreen> {
                                 '$_selectedSeconds сек',
                                 style: GoogleFonts.inter(
                                   color: Colors.white,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 13,
                                 ),
                               ),
@@ -534,13 +534,13 @@ class _VideoTrimmerScreenState extends State<VideoTrimmerScreen> {
                 left: leftPos, top: 0,
                 width: rightPos - leftPos,
                 height: 3,
-                child: Container(color: const Color(0xFF4A80F0)),
+                child: Container(color: const Color(0xFF2864E8)),
               ),
               Positioned(
                 left: leftPos, bottom: 0,
                 width: rightPos - leftPos,
                 height: 3,
-                child: Container(color: const Color(0xFF4A80F0)),
+                child: Container(color: const Color(0xFF2864E8)),
               ),
               
               // CENTER DRAG — move entire selection window
@@ -588,7 +588,7 @@ class _VideoTrimmerScreenState extends State<VideoTrimmerScreen> {
                   child: Container(
                     width: 24,
                     decoration: const BoxDecoration(
-                      color: Color(0xFF4A80F0),
+                      color: Color(0xFF2864E8),
                       borderRadius: BorderRadius.horizontal(left: Radius.circular(6)),
                     ),
                     child: const Center(
@@ -620,7 +620,7 @@ class _VideoTrimmerScreenState extends State<VideoTrimmerScreen> {
                   child: Container(
                     width: 24,
                     decoration: const BoxDecoration(
-                      color: Color(0xFF4A80F0),
+                      color: Color(0xFF2864E8),
                       borderRadius: BorderRadius.horizontal(right: Radius.circular(6)),
                     ),
                     child: const Center(

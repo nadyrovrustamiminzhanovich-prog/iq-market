@@ -78,12 +78,12 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   late String _currentTheme;
 
   bool get _isDark => _currentTheme == 'Dark' || Theme.of(context).brightness == Brightness.dark;
-  Color get _bgColor => widget.themes[_currentTheme]?['background'] ?? (_isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC));
+  Color get _bgColor => widget.themes[_currentTheme]?['background'] ?? (_isDark ? const Color(0xFF0F172A) : const Color(0xFFF4F7FC));
   Color get _surfaceColor => widget.themes[_currentTheme]?['surface'] ?? (_isDark ? const Color(0xFF1E293B) : Colors.white);
-  Color get _txtColor => widget.themes[_currentTheme]?['text'] ?? (_isDark ? Colors.white : const Color(0xFF1A1D1E));
-  Color get _subtxtColor => widget.themes[_currentTheme]?['subtext'] ?? (_isDark ? Colors.white60 : const Color(0xFF64748B));
-  Color get _primaryColor => widget.themes[_currentTheme]?['primary'] ?? const Color(0xFF2563EB);
-  Color get _secondaryColor => _isDark ? const Color(0xFF3B82F6) : const Color(0xFF1D4ED8);
+  Color get _txtColor => widget.themes[_currentTheme]?['text'] ?? (_isDark ? Colors.white : const Color(0xFF172033));
+  Color get _subtxtColor => widget.themes[_currentTheme]?['subtext'] ?? (_isDark ? Colors.white60 : const Color(0xFF667085));
+  Color get _primaryColor => widget.themes[_currentTheme]?['primary'] ?? const Color(0xFF2864E8);
+  Color get _secondaryColor => _isDark ? const Color(0xFF2864E8) : const Color(0xFF1E52C7);
 
   @override
   void initState() {
@@ -93,7 +93,8 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     _cityController = TextEditingController(text: config.city);
     _isNotificationsEnabled = StorageService.getBool('push_notifications_enabled', defaultValue: true);
     _isFaceIdEnabled = widget.isBioEnabled;
-    _selectedLanguage = widget.lang;
+    const supportedLangs = ['Русский', 'Қазақша', 'Уйғурчә'];
+    _selectedLanguage = supportedLangs.contains(widget.lang) ? widget.lang : 'Русский';
     _accountType = widget.accType;
     _currentTheme = widget.currentTheme;
 
@@ -415,7 +416,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             ),
           ),
         ),
-        title: Text(_t('title'), style: GoogleFonts.inter(color: _txtColor, fontWeight: FontWeight.w900, fontSize: 18)),
+        title: Text(_t('title'), style: GoogleFonts.inter(color: _txtColor, fontWeight: FontWeight.w700, fontSize: 18)),
         actions: const [],
       ),
       bottomNavigationBar: Container(
@@ -470,7 +471,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                               _t('save').toUpperCase(),
                               style: GoogleFonts.inter(
                                 color: Colors.white,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 16,
                                 letterSpacing: 0.8,
                               ),
@@ -547,7 +548,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(_t('phone_verified_tg_notice')),
-                            backgroundColor: const Color(0xFF10B981),
+                            backgroundColor: const Color(0xFF16A879),
                             behavior: SnackBarBehavior.floating,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           ),
@@ -624,7 +625,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                                 ),
                               ],
                             ),
-                            backgroundColor: const Color(0xFF10B981),
+                            backgroundColor: const Color(0xFF16A879),
                             behavior: SnackBarBehavior.floating,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           ),
@@ -861,9 +862,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             const SizedBox(height: 25),
             Text(
               _t('profile_update_title'), 
-              style: GoogleFonts.plusJakartaSans(
+              style: GoogleFonts.inter(
                 fontSize: 20, 
-                fontWeight: FontWeight.w900, 
+                fontWeight: FontWeight.w700, 
                 color: _txtColor,
               ),
             ),
@@ -871,7 +872,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             Text(
               _t('choose_photo_source'), 
               textAlign: TextAlign.center, 
-              style: GoogleFonts.plusJakartaSans(
+              style: GoogleFonts.inter(
                 color: _subtxtColor, 
                 fontSize: 13, 
                 height: 1.5, 
@@ -975,16 +976,16 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   children: [
                     Text(
                       title, 
-                      style: GoogleFonts.plusJakartaSans(
+                      style: GoogleFonts.inter(
                         color: _txtColor, 
-                        fontWeight: FontWeight.w800, 
+                        fontWeight: FontWeight.w700, 
                         fontSize: 14.5,
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       sub, 
-                      style: GoogleFonts.plusJakartaSans(
+                      style: GoogleFonts.inter(
                         color: _subtxtColor.withValues(alpha: 0.8), 
                         fontWeight: FontWeight.w600, 
                         fontSize: 11.5,
@@ -1020,7 +1021,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           title.toUpperCase(),
           style: GoogleFonts.inter(
             fontSize: 12.0,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: _isDark ? Colors.white70 : const Color(0xFF1E293B),
             letterSpacing: 0.8,
           ),
@@ -1089,7 +1090,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           width: isStandalone ? 48 : 44,
           height: isStandalone ? 48 : 44,
           decoration: BoxDecoration(
-            color: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFEFF6FF),
+            color: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFEEF3FD),
             borderRadius: BorderRadius.circular(isStandalone ? 14 : 12),
           ),
           child: Center(
@@ -1107,7 +1108,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                 style: GoogleFonts.inter(
                   fontSize: 10.0,
                   color: const Color(0xFF94A3B8),
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: 0.8,
                 ),
               ),
@@ -1118,7 +1119,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                 overflow: overflow ?? TextOverflow.ellipsis,
                 style: GoogleFonts.inter(
                   color: _txtColor,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   fontSize: fontSize ?? (isStandalone ? 16.0 : 15.0),
                 ),
               ),
@@ -1137,7 +1138,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             child: Center(
               child: Icon(
                 trailingIcon, 
-                color: trailingIcon == Icons.verified_rounded ? const Color(0xFF10B981) : const Color(0xFF94A3B8), 
+                color: trailingIcon == Icons.verified_rounded ? const Color(0xFF16A879) : const Color(0xFF94A3B8), 
                 size: 16,
               ),
             ),
@@ -1226,7 +1227,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFEFF6FF),
+                color: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFEEF3FD),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Center(
@@ -1244,7 +1245,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                     style: GoogleFonts.inter(
                       fontSize: 10.0,
                       color: const Color(0xFF94A3B8),
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: 0.8,
                     ),
                   ),
@@ -1252,7 +1253,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   Text(
                     controller.text == 'Все' ? _t('all_cities') : controller.text,
                     style: GoogleFonts.inter(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       fontSize: 16.0,
                       color: _txtColor,
                     ),
@@ -1287,7 +1288,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFEFF6FF),
+              color: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFEEF3FD),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Center(
@@ -1299,7 +1300,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             child: Text(
               title,
               style: GoogleFonts.inter(
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 fontSize: 15.0,
                 color: _txtColor,
               ),
@@ -1326,7 +1327,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFEFF6FF),
+              color: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFEEF3FD),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Center(
@@ -1344,7 +1345,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   style: GoogleFonts.inter(
                     fontSize: 9.5,
                     color: const Color(0xFF94A3B8),
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 0.8,
                   ),
                 ),
@@ -1354,7 +1355,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                     value: current,
                     icon: const SizedBox.shrink(),
                     isDense: true,
-                    style: GoogleFonts.inter(color: _txtColor, fontWeight: FontWeight.w800, fontSize: 15.0),
+                    style: GoogleFonts.inter(color: _txtColor, fontWeight: FontWeight.w700, fontSize: 15.0),
                     borderRadius: BorderRadius.circular(16),
                     dropdownColor: _surfaceColor,
                     onChanged: onChanged,
@@ -1390,7 +1391,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           _t('delete_acc'),
           style: GoogleFonts.inter(
             color: const Color(0xFFEF4444),
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
             fontSize: 13,
             decoration: TextDecoration.underline,
           ),
@@ -1409,12 +1410,12 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             return AlertDialog(
               backgroundColor: _surfaceColor,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-              title: Text(_t('delete_title'), style: GoogleFonts.inter(fontWeight: FontWeight.w900, color: _txtColor)),
+              title: Text(_t('delete_title'), style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: _txtColor)),
               content: Text(_t('delete_desc'), style: GoogleFonts.inter(fontWeight: FontWeight.w500, fontSize: 14, color: _subtxtColor, height: 1.5)),
               actions: [
                 TextButton(
                   onPressed: isDeleting ? null : () => Navigator.pop(context), 
-                  child: Text(_t('cancel'), style: GoogleFonts.inter(color: _subtxtColor, fontWeight: FontWeight.w900)),
+                  child: Text(_t('cancel'), style: GoogleFonts.inter(color: _subtxtColor, fontWeight: FontWeight.w700)),
                 ),
                 TextButton(
                   onPressed: isDeleting ? null : () async {
@@ -1462,7 +1463,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   },
                   child: isDeleting
                       ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.red))
-                      : Text(_t('delete_confirm'), style: GoogleFonts.inter(color: const Color(0xFFEF4444), fontWeight: FontWeight.w900)),
+                      : Text(_t('delete_confirm'), style: GoogleFonts.inter(color: const Color(0xFFEF4444), fontWeight: FontWeight.w700)),
                 ),
               ],
             );
@@ -1541,7 +1542,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           // Локальная иконка вместо запроса к icons8.com на каждое открытие
           // экрана: тот же alternate_email_rounded уже используется для
           // отображения Email выше по этому же экрану.
-          child: Icon(Icons.alternate_email_rounded, color: const Color(0xFF2563EB), size: 20),
+          child: Icon(Icons.alternate_email_rounded, color: const Color(0xFF2864E8), size: 20),
         ),
         isEmailLinked,
         isEmailLinked ? null : () => _showLinkEmailDialog()
@@ -1612,7 +1613,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   Text(
                     title,
                     style: GoogleFonts.inter(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       fontSize: 16.0,
                       color: _txtColor,
                     ),
@@ -1623,14 +1624,14 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                     style: GoogleFonts.inter(
                       fontWeight: FontWeight.w600,
                       fontSize: 12.0,
-                      color: isLinked ? const Color(0xFF10B981) : const Color(0xFF94A3B8),
+                      color: isLinked ? const Color(0xFF16A879) : const Color(0xFF94A3B8),
                     ),
                   ),
                 ],
               ),
             ),
             if (isLinked)
-              const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 24)
+              const Icon(Icons.check_circle_rounded, color: Color(0xFF16A879), size: 24)
             else
               const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8), size: 20),
           ],
@@ -1647,7 +1648,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       builder: (context) => AlertDialog(
         backgroundColor: _surfaceColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        title: Text(_t('link_email_title'), style: GoogleFonts.inter(fontWeight: FontWeight.w900)),
+        title: Text(_t('link_email_title'), style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1765,7 +1766,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           children: [
             Container(width: 40, height: 4, decoration: BoxDecoration(color: _subtxtColor.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(10))),
             const SizedBox(height: 24),
-            Text(_t('acc_type_label'), style: GoogleFonts.inter(color: _txtColor, fontWeight: FontWeight.w900, fontSize: 20)),
+            Text(_t('acc_type_label'), style: GoogleFonts.inter(color: _txtColor, fontWeight: FontWeight.w700, fontSize: 20)),
             const SizedBox(height: 24),
             _typeCard('user', _t('acc_personal'), _t('acc_type_user_desc'), Icons.person_rounded),
             const SizedBox(height: 16),
@@ -1803,7 +1804,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 16, color: _txtColor)),
+                  Text(label, style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16, color: _txtColor)),
                   const SizedBox(height: 4),
                   Text(desc, style: GoogleFonts.inter(fontSize: 12, color: _subtxtColor, height: 1.4)),
                 ],
@@ -1859,7 +1860,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           const SizedBox(height: 16),
           Text(
             _t('driver_verification_title'), 
-            style: GoogleFonts.inter(color: _txtColor, fontWeight: FontWeight.w900, fontSize: 19)
+            style: GoogleFonts.inter(color: _txtColor, fontWeight: FontWeight.w700, fontSize: 19)
           ),
           const SizedBox(height: 8),
           Text(
@@ -1895,7 +1896,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   backgroundColor: _primaryColor,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                 ),
-                child: Text(_t('send_code_btn'), style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+                child: Text(_t('send_code_btn'), style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
               ),
             ),
           ],
@@ -1949,7 +1950,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   backgroundColor: Colors.green,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                 ),
-                child: Text(_t('confirm_action'), style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+                child: Text(_t('confirm_action'), style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
               ),
             ),
           ],
@@ -2097,7 +2098,7 @@ class _PremiumTextFieldState extends State<_PremiumTextField> {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFEFF6FF),
+              color: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFEEF3FD),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Center(
@@ -2119,7 +2120,7 @@ class _PremiumTextFieldState extends State<_PremiumTextField> {
                   style: GoogleFonts.inter(
                     fontSize: 10.0,
                     color: const Color(0xFF94A3B8),
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 0.8,
                   ),
                 ),
@@ -2131,7 +2132,7 @@ class _PremiumTextFieldState extends State<_PremiumTextField> {
                   maxLength: widget.maxLength,
                   style: GoogleFonts.inter(
                     color: widget.txtColor,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     fontSize: 16.0,
                   ),
                   decoration: InputDecoration(

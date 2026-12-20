@@ -61,13 +61,13 @@ class TaxiDriverRideRouteSelector extends StatelessWidget {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: sFromError ? const Color(0xFFFFF1F2) : const Color(0xFFEFF6FF),
+                    color: sFromError ? const Color(0xFFFFF1F2) : const Color(0xFFEEF3FD),
                     shape: BoxShape.circle,
                   ),
                   child: Center(
                     child: Icon(
                       Icons.north_rounded,
-                      color: sFromError ? const Color(0xFFE11D48) : const Color(0xFF2563EB),
+                      color: sFromError ? const Color(0xFFE11D48) : const Color(0xFF2864E8),
                       size: 18,
                     ),
                   ),
@@ -82,7 +82,7 @@ class TaxiDriverRideRouteSelector extends StatelessWidget {
                         style: GoogleFonts.inter(
                           fontSize: 11,
                           color: sFromError ? const Color(0xFFE11D48) : const Color(0xFF1E293B),
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           letterSpacing: 0.5,
                         ),
                       ),
@@ -91,8 +91,8 @@ class TaxiDriverRideRouteSelector extends StatelessWidget {
                         localFrom.isEmpty ? provider.translate('from_hint') : localFrom,
                         style: GoogleFonts.inter(
                           fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: localFrom.isEmpty ? const Color(0xFF64748B) : const Color(0xFF0F172A),
+                          fontWeight: FontWeight.w700,
+                          color: localFrom.isEmpty ? const Color(0xFF667085) : const Color(0xFF0F172A),
                         ),
                       ),
                     ],
@@ -140,13 +140,13 @@ class TaxiDriverRideRouteSelector extends StatelessWidget {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: sToError ? const Color(0xFFFFF1F2) : const Color(0xFFEFF6FF),
+                    color: sToError ? const Color(0xFFFFF1F2) : const Color(0xFFEEF3FD),
                     shape: BoxShape.circle,
                   ),
                   child: Center(
                     child: Icon(
                       Icons.south_rounded,
-                      color: sToError ? const Color(0xFFE11D48) : const Color(0xFF2563EB),
+                      color: sToError ? const Color(0xFFE11D48) : const Color(0xFF2864E8),
                       size: 18,
                     ),
                   ),
@@ -161,7 +161,7 @@ class TaxiDriverRideRouteSelector extends StatelessWidget {
                         style: GoogleFonts.inter(
                           fontSize: 11,
                           color: sToError ? const Color(0xFFE11D48) : const Color(0xFF1E293B),
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           letterSpacing: 0.5,
                         ),
                       ),
@@ -170,8 +170,8 @@ class TaxiDriverRideRouteSelector extends StatelessWidget {
                         localTo.isEmpty ? provider.translate('to_hint') : localTo,
                         style: GoogleFonts.inter(
                           fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: localTo.isEmpty ? const Color(0xFF64748B) : const Color(0xFF0F172A),
+                          fontWeight: FontWeight.w700,
+                          color: localTo.isEmpty ? const Color(0xFF667085) : const Color(0xFF0F172A),
                         ),
                       ),
                     ],

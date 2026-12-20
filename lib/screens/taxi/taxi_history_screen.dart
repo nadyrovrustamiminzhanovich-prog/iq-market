@@ -27,7 +27,7 @@ class TaxiHistoryScreen extends StatelessWidget {
         ),
       ),
       body: RefreshIndicator(
-        color: const Color(0xFF4A80F0),
+        color: const Color(0xFF2864E8),
         backgroundColor: t.card,
         onRefresh: () async {
           HapticFeedback.mediumImpact();

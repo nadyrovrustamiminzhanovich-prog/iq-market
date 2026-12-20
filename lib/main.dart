@@ -95,7 +95,7 @@ class MainApp extends StatelessWidget {
                   const SizedBox(height: 16),
                   Text(
                     'ОШИБКА ВИДЖЕТА:',
-                    style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.red),
+                    style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.red),
                   ),
                   const SizedBox(height: 8),
                   Expanded(
@@ -119,7 +119,7 @@ class MainApp extends StatelessWidget {
                       (route) => false,
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF4A80F0),
+                      backgroundColor: const Color(0xFF2864E8),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     child: Text(TranslationService.t('returnToHome', Provider.of<AppConfigProvider>(context, listen: false).language), style: const TextStyle(color: Colors.white)),

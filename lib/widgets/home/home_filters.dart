@@ -100,7 +100,7 @@ class _HomeFilterSheetState extends State<HomeFilterSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(_t('filters_title'), style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w900, color: Theme.of(context).colorScheme.onSurface)),
+                Text(_t('filters_title'), style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
                 TextButton(
                   onPressed: () => setState(() {
                     _sortBy = 'newest'; _minPrice = null; _maxPrice = null; _selectedCondition = 'Все'; _selectedCity = null;
@@ -147,8 +147,8 @@ class _HomeFilterSheetState extends State<HomeFilterSheet> {
               width: double.infinity, height: 60,
               child: ElevatedButton(
                 onPressed: () => widget.onApply(_sortBy, _minPrice, _maxPrice, _selectedCondition, _selectedCity),
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF4A80F0), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
-                child: Text(_t('apply'), style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w900)),
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF2864E8), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+                child: Text(_t('apply'), style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700)),
               ),
             ),
           ],
@@ -157,14 +157,14 @@ class _HomeFilterSheetState extends State<HomeFilterSheet> {
     );
   }
 
-  Widget _label(String text) => Text(text, style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8)));
+  Widget _label(String text) => Text(text, style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8)));
 
   Widget _chip(String label, bool selected, VoidCallback onSelect) => ChoiceChip(
     label: Text(label), selected: selected, onSelected: (s) => onSelect(),
-    selectedColor: const Color(0xFF4A80F0).withValues(alpha: 0.1),
-    labelStyle: GoogleFonts.inter(color: selected ? const Color(0xFF4A80F0) : const Color(0xFF64748B), fontWeight: selected ? FontWeight.w800 : FontWeight.w600, fontSize: 13),
+    selectedColor: const Color(0xFF2864E8).withValues(alpha: 0.1),
+    labelStyle: GoogleFonts.inter(color: selected ? const Color(0xFF2864E8) : const Color(0xFF667085), fontWeight: selected ? FontWeight.w700 : FontWeight.w600, fontSize: 13),
     backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: selected ? const Color(0xFF4A80F0) : Colors.transparent)),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: selected ? const Color(0xFF2864E8) : Colors.transparent)),
     showCheckmark: false,
   );
 
@@ -185,11 +185,11 @@ class _HomeFilterSheetState extends State<HomeFilterSheet> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5))),
       child: Row(children: [
-        const Icon(Icons.location_on_rounded, color: Color(0xFF4A80F0), size: 18),
+        const Icon(Icons.location_on_rounded, color: Color(0xFF2864E8), size: 18),
         const SizedBox(width: 12),
         Text(_selectedCity ?? _t('all_cities'), style: GoogleFonts.inter(fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface)),
         const Spacer(),
-        const Icon(Icons.keyboard_arrow_right_rounded, color: Color(0xFF64748B)),
+        const Icon(Icons.keyboard_arrow_right_rounded, color: Color(0xFF667085)),
       ]),
     ),
   );
@@ -219,12 +219,12 @@ class _HomeFilterSheetState extends State<HomeFilterSheet> {
                   const SizedBox(height: 15),
                   Text(
                     _t('select_city'),
-                    style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w900, color: Theme.of(context).colorScheme.onSurface),
+                    style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface),
                   ),
                   const SizedBox(height: 15),
                   TextField(
                     onChanged: (v) => setModalState(() => searchCity = v),
-                    style: GoogleFonts.inter(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w800),
+                    style: GoogleFonts.inter(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w700),
                     decoration: InputDecoration(
                       hintText: _t('search_by_name'),
                       hintStyle: GoogleFonts.inter(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5), fontWeight: FontWeight.w600),
@@ -252,16 +252,16 @@ class _HomeFilterSheetState extends State<HomeFilterSheet> {
                           },
                           leading: Icon(
                             Icons.location_on_rounded,
-                            color: isSelected ? const Color(0xFF4A80F0) : Colors.grey,
+                            color: isSelected ? const Color(0xFF2864E8) : Colors.grey,
                           ),
                           title: Text(
                             cityName,
                             style: GoogleFonts.inter(
-                              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                              color: isSelected ? const Color(0xFF4A80F0) : Theme.of(context).colorScheme.onSurface,
+                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                              color: isSelected ? const Color(0xFF2864E8) : Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
-                          trailing: isSelected ? const Icon(Icons.check_rounded, color: Color(0xFF4A80F0)) : null,
+                          trailing: isSelected ? const Icon(Icons.check_rounded, color: Color(0xFF2864E8)) : null,
                         );
                       },
                     ),

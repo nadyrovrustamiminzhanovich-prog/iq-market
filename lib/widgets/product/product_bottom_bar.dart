@@ -65,7 +65,7 @@ class ProductBottomBar extends StatelessWidget {
                     removedLabel,
                     style: GoogleFonts.inter(
                       fontSize: 15,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: const Color(0xFFB91C1C),
                     ),
                   ),
@@ -133,7 +133,7 @@ class ProductBottomBar extends StatelessWidget {
                     archivedLabel,
                     style: GoogleFonts.inter(
                       fontSize: 15,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: const Color(0xFF9A3412),
                     ),
                   ),
@@ -173,7 +173,7 @@ class ProductBottomBar extends StatelessWidget {
               child: Container(
                 height: 56,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF10B981),
+                  color: const Color(0xFF16A879),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Center(
@@ -186,7 +186,7 @@ class ProductBottomBar extends StatelessWidget {
                         TranslationService.t('call_btn', lang),
                         style: GoogleFonts.inter(
                           color: Colors.white,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           fontSize: 16,
                         ),
                       ),
@@ -201,7 +201,7 @@ class ProductBottomBar extends StatelessWidget {
             child: ElevatedButton(
               onPressed: onChat,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF4A80F0),
+                backgroundColor: const Color(0xFF2864E8),
                 foregroundColor: Colors.white,
                 minimumSize: const Size(0, 56),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -209,7 +209,7 @@ class ProductBottomBar extends StatelessWidget {
               ),
               child: Text(
                 TranslationService.t('write_btn', lang),
-                style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 16),
+                style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16),
               ),
             ),
           ),

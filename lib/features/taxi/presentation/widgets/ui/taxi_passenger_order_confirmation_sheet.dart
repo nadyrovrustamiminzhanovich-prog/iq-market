@@ -66,7 +66,7 @@ void showTaxiPassengerOrderConfirmationSheet({
             Text(
               provider.translate('confirm_order_details'),
               style: GoogleFonts.inter(
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 color: theme.text,
                 fontSize: 18,
               ),
@@ -106,13 +106,13 @@ void showTaxiPassengerOrderConfirmationSheet({
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Icon(Icons.circle_rounded,
-                          color: Color(0xFF4A80F0), size: 12),
+                          color: Color(0xFF2864E8), size: 12),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           '${provider.from} → ${provider.to}',
                           style: GoogleFonts.inter(
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             color: theme.text,
                             fontSize: 16,
                           ),
@@ -175,9 +175,9 @@ void showTaxiPassengerOrderConfirmationSheet({
                           Text(
                             '$price ₸',
                             style: GoogleFonts.inter(
-                              color: const Color(0xFF4A80F0),
+                              color: const Color(0xFF2864E8),
                               fontSize: 18,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
@@ -257,7 +257,7 @@ void showTaxiPassengerOrderConfirmationSheet({
                 : _actBtn(
                     theme,
                     provider.translate('publish_order_btn'),
-                    const Color(0xFF4A80F0),
+                    const Color(0xFF2864E8),
                     () async {
                       if (isPublishing) return;
                       HapticFeedback.heavyImpact();
@@ -331,7 +331,7 @@ Widget _summaryItem(IconData icon, String value, TaxiTheme t) {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 13, color: const Color(0xFF4A80F0)),
+        Icon(icon, size: 13, color: const Color(0xFF2864E8)),
         const SizedBox(width: 6),
         Text(
           value,

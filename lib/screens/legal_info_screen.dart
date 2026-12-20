@@ -23,7 +23,7 @@ class LegalInfoScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FB),
+      backgroundColor: const Color(0xFFF4F7FC),
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(kToolbarHeight),
         child: ClipRect(
@@ -34,10 +34,10 @@ class LegalInfoScreen extends StatelessWidget {
               elevation: 0,
               centerTitle: true,
               leading: IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF1A1D1E), size: 20),
+                icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF172033), size: 20),
                 onPressed: () => Navigator.pop(context),
               ),
-              title: Text(_t('title'), style: const TextStyle(color: Color(0xFF1A1D1E), fontWeight: FontWeight.w900, fontSize: 18)),
+              title: Text(_t('title'), style: const TextStyle(color: Color(0xFF172033), fontWeight: FontWeight.w700, fontSize: 18)),
             ),
           ),
         ),
@@ -51,7 +51,7 @@ class LegalInfoScreen extends StatelessWidget {
               icon: Icons.gavel_rounded,
               title: _t('tos'),
               content: LegalTexts.getTermsOfService(lang),
-              color: const Color(0xFF4A80F0),
+              color: const Color(0xFF2864E8),
             ),
             const SizedBox(height: 16),
             _buildLegalCard(
@@ -59,7 +59,7 @@ class LegalInfoScreen extends StatelessWidget {
               icon: Icons.shield_outlined,
               title: _t('privacy'),
               content: LegalTexts.getPrivacyPolicy(lang),
-              color: const Color(0xFF10B981),
+              color: const Color(0xFF16A879),
             ),
             const SizedBox(height: 16),
             _buildLegalCard(
@@ -108,7 +108,7 @@ class LegalInfoScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF1A1D1E))),
+                  Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF172033))),
                   const SizedBox(height: 4),
                   Text(TranslationService.t('clickToReadFully', lang), style: TextStyle(fontSize: 12, color: Colors.grey.shade500, fontWeight: FontWeight.w500)),
                 ],
@@ -138,7 +138,7 @@ class LegalInfoScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Row(
                 children: [
-                  Expanded(child: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF1A1D1E)))),
+                  Expanded(child: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF172033)))),
                   IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded, color: Colors.black54)),
                 ],
               ),
@@ -182,7 +182,7 @@ class LegalInfoScreen extends StatelessWidget {
                       icon: const Icon(Icons.open_in_browser_rounded, color: Colors.white),
                       label: Text(_t('visit_web'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF4A80F0),
+                        backgroundColor: const Color(0xFF2864E8),
                         minimumSize: const Size(double.infinity, 54),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         elevation: 0,

@@ -28,14 +28,14 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF1F5F9),
       appBar: AppBar(
-        title: Text('Жалобы', style: GoogleFonts.inter(fontWeight: FontWeight.w900)),
+        title: Text('Жалобы', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
         centerTitle: true,
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.done_all_rounded, color: Color(0xFF10B981)),
+            icon: const Icon(Icons.done_all_rounded, color: Color(0xFF16A879)),
             tooltip: 'Прочитать все',
             onPressed: () async {
               try {
@@ -144,7 +144,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                                   style: GoogleFonts.inter(
                                     color: Colors.white,
                                     fontSize: 10,
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
@@ -156,7 +156,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                         const SizedBox(height: 12),
                         Text(
                           data['adTitle'] ?? data['reportedUserName'] ?? 'Без названия / Профиль', 
-                          style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 16, color: const Color(0xFF0F172A))
+                          style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16, color: const Color(0xFF0F172A))
                         ),
                         const SizedBox(height: 8),
                         if (comment.toString().isNotEmpty) ...[
@@ -172,7 +172,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                               comment,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF475569), fontStyle: FontStyle.italic),
+                              style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF667085), fontStyle: FontStyle.italic),
                             ),
                           ),
                         ],
@@ -208,10 +208,10 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                           children: [
                             Text(
                               'Подробнее', 
-                              style: GoogleFonts.inter(color: const Color(0xFF1A73E8), fontWeight: FontWeight.bold, fontSize: 13)
+                              style: GoogleFonts.inter(color: const Color(0xFF2864E8), fontWeight: FontWeight.bold, fontSize: 13)
                             ),
                             const SizedBox(width: 4),
-                            const Icon(Icons.arrow_forward_rounded, size: 16, color: Color(0xFF1A73E8)),
+                            const Icon(Icons.arrow_forward_rounded, size: 16, color: Color(0xFF2864E8)),
                             const Spacer(),
                             IconButton(
                               icon: const Icon(Icons.delete_outline_rounded, color: Colors.red),
@@ -302,7 +302,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                     children: [
                       Text(
                         'Детали жалобы',
-                        style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 22, color: const Color(0xFF0F172A)),
+                        style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 22, color: const Color(0xFF0F172A)),
                       ),
                       const Spacer(),
                       _typeBadge(type),
@@ -311,14 +311,14 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                   const SizedBox(height: 8),
                   Text(
                     DateFormat('dd MMMM yyyy, HH:mm').format(timestamp),
-                    style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF64748B)),
+                    style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF667085)),
                   ),
                   const Divider(height: 32),
 
                   // Subject
                   Text(
                     'ПРЕДМЕТ ЖАЛОБЫ',
-                    style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w800, color: const Color(0xFF64748B), letterSpacing: 1),
+                    style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF667085), letterSpacing: 1),
                   ),
                   const SizedBox(height: 8),
                   if (adTitle != null) ...[
@@ -334,7 +334,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.shopping_bag_outlined, color: Color(0xFF1A73E8), size: 20),
+                              const Icon(Icons.shopping_bag_outlined, color: Color(0xFF2864E8), size: 20),
                               const SizedBox(width: 8),
                               Text(
                                 'Объявление',
@@ -414,8 +414,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                                     ? 'Редактировать карточку'
                                     : 'Смотреть объявление'),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFEBF3FF),
-                                  foregroundColor: const Color(0xFF1A73E8),
+                                  backgroundColor: const Color(0xFFEEF3FD),
+                                  foregroundColor: const Color(0xFF2864E8),
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                   textStyle: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 13),
@@ -436,7 +436,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.person_outline, color: Color(0xFF1A73E8), size: 20),
+                          const Icon(Icons.person_outline, color: Color(0xFF2864E8), size: 20),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Column(
@@ -444,7 +444,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                               children: [
                                 Text(
                                   'Пользователь (Профиль)',
-                                  style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF64748B)),
+                                  style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF667085)),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
@@ -465,7 +465,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                   UserDetailCard(
                     userId: reporterUserId,
                     roleLabel: 'Отправитель (жалобщик)',
-                    roleColor: const Color(0xFF4A80F0),
+                    roleColor: const Color(0xFF2864E8),
                     screenContext: context,
                   ),
                   const SizedBox(height: 8),
@@ -481,7 +481,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                   // Comment / Reason
                   Text(
                     'КОММЕНТАРИЙ ПОЛЬЗОВАТЕЛЯ',
-                    style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w800, color: const Color(0xFF64748B), letterSpacing: 1),
+                    style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF667085), letterSpacing: 1),
                   ),
                   const SizedBox(height: 8),
                   Container(
@@ -516,7 +516,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                   // Admin Actions
                   Text(
                     'ДЕЙСТВИЯ',
-                    style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w800, color: const Color(0xFF64748B), letterSpacing: 1),
+                    style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF667085), letterSpacing: 1),
                   ),
                   const SizedBox(height: 12),
 
@@ -555,11 +555,11 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                                 const SnackBar(content: Text('Жалоба удалена из списка')),
                               );
                             },
-                            icon: const Icon(Icons.check_circle_outline_rounded, color: Color(0xFF10B981)),
+                            icon: const Icon(Icons.check_circle_outline_rounded, color: Color(0xFF16A879)),
                             label: const Text('Отклонить жалобу'),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF10B981),
-                              side: const BorderSide(color: Color(0xFF10B981), width: 1.5),
+                              foregroundColor: const Color(0xFF16A879),
+                              side: const BorderSide(color: Color(0xFF16A879), width: 1.5),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                               textStyle: GoogleFonts.inter(fontWeight: FontWeight.bold),
                             ),
@@ -573,7 +573,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                         child: OutlinedButton(
                           onPressed: () => Navigator.pop(context),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF64748B),
+                            foregroundColor: const Color(0xFF667085),
                             side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.5),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           ),
@@ -782,7 +782,7 @@ class UserDetailCard extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(roleLabel.toUpperCase(), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: roleColor, letterSpacing: 1)),
+                Text(roleLabel.toUpperCase(), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: roleColor, letterSpacing: 1)),
                 const SizedBox(height: 2),
                 const Text('Анонимный отправитель', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
               ],
@@ -804,7 +804,7 @@ class UserDetailCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
-            child: const CircularProgressIndicator(color: Color(0xFF4A80F0)),
+            child: const CircularProgressIndicator(color: Color(0xFF2864E8)),
           );
         }
 
@@ -819,7 +819,7 @@ class UserDetailCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(roleLabel.toUpperCase(), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: roleColor, letterSpacing: 1)),
+                Text(roleLabel.toUpperCase(), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: roleColor, letterSpacing: 1)),
                 const SizedBox(height: 4),
                 SelectableText('ID: $userId\n(Пользователь не найден в БД)', style: const TextStyle(fontSize: 12, color: Colors.grey)),
               ],
@@ -858,7 +858,7 @@ class UserDetailCard extends StatelessWidget {
                   children: [
                     Text(
                       roleLabel.toUpperCase(),
-                      style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w800, color: roleColor, letterSpacing: 1),
+                      style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: roleColor, letterSpacing: 1),
                     ),
                     if (isBanned)
                       Container(
@@ -881,7 +881,7 @@ class UserDetailCard extends StatelessWidget {
                       radius: 22,
                       backgroundColor: Colors.blue.shade50,
                       backgroundImage: photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
-                      child: photoUrl.isEmpty ? const Icon(Icons.person, color: Color(0xFF4A80F0)) : null,
+                      child: photoUrl.isEmpty ? const Icon(Icons.person, color: Color(0xFF2864E8)) : null,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -895,7 +895,7 @@ class UserDetailCard extends StatelessWidget {
                           const SizedBox(height: 2),
                           SelectableText(
                             phone,
-                            style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF64748B), fontWeight: FontWeight.w500),
+                            style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF667085), fontWeight: FontWeight.w500),
                           ),
                         ],
                       ),
@@ -911,7 +911,7 @@ class UserDetailCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         email,
-                        style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF64748B)),
+                        style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF667085)),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

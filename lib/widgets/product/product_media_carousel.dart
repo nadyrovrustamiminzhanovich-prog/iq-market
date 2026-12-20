@@ -87,19 +87,26 @@ class _ProductMediaCarouselState extends State<ProductMediaCarousel> {
       );
     }
 
-    return CachedNetworkImage(
-      imageUrl: url,
-      fit: fit,
-      placeholder: (context, url) => Container(
-        color: backgroundColor ?? Colors.grey[200],
-        child: const Center(
-          child: CircularProgressIndicator(color: Color(0xFF4A80F0), strokeWidth: 2),
+    return Container(
+      color: backgroundColor ?? const Color(0xFFF1F5F9),
+      width: double.infinity,
+      height: double.infinity,
+      child: CachedNetworkImage(
+        imageUrl: url,
+        fit: fit,
+        width: double.infinity,
+        height: double.infinity,
+        placeholder: (context, url) => Container(
+          color: backgroundColor ?? Colors.grey[200],
+          child: const Center(
+            child: CircularProgressIndicator(color: Color(0xFF2864E8), strokeWidth: 2),
+          ),
         ),
-      ),
-      errorWidget: (context, url, error) => Container(
-        color: backgroundColor ?? Colors.grey[200],
-        child: const Center(
-          child: Icon(Icons.broken_image_rounded, size: 40, color: Colors.grey),
+        errorWidget: (context, url, error) => Container(
+          color: backgroundColor ?? Colors.grey[200],
+          child: const Center(
+            child: Icon(Icons.broken_image_rounded, size: 40, color: Colors.grey),
+          ),
         ),
       ),
     );
@@ -111,16 +118,14 @@ class _ProductMediaCarouselState extends State<ProductMediaCarousel> {
     final hasVideo = widget.videoUrl != null && widget.videoUrl!.isNotEmpty;
     final int itemCount = images.length + (hasVideo ? 1 : 0);
 
-    return Container(
-      padding: const EdgeInsets.all(16),
+    return ColoredBox(
+      color: const Color(0xFFF1F5F9),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: itemCount == 0
-                ? _buildNoMediaPlaceholder()
-                : GestureDetector(
+          itemCount == 0
+              ? _buildNoMediaPlaceholder()
+              : GestureDetector(
                     onTap: widget.isPreview
                         ? null
                         : () {
@@ -149,14 +154,17 @@ class _ProductMediaCarouselState extends State<ProductMediaCarousel> {
                                   fit: StackFit.expand,
                                   children: [
                                     if (widget.isVideoInitialized && widget.videoController != null)
-                                      SizedBox.expand(
-                                        child: FittedBox(
-                                          fit: BoxFit.cover,
-                                          clipBehavior: Clip.hardEdge,
-                                          child: SizedBox(
-                                            width: widget.videoController!.value.size.width,
-                                            height: widget.videoController!.value.size.height,
-                                            child: VideoPlayer(widget.videoController!),
+                                      Container(
+                                        color: Colors.black,
+                                        child: SizedBox.expand(
+                                          child: FittedBox(
+                                            fit: BoxFit.contain,
+                                            clipBehavior: Clip.hardEdge,
+                                            child: SizedBox(
+                                              width: widget.videoController!.value.size.width,
+                                              height: widget.videoController!.value.size.height,
+                                              child: VideoPlayer(widget.videoController!),
+                                            ),
                                           ),
                                         ),
                                       )
@@ -164,17 +172,17 @@ class _ProductMediaCarouselState extends State<ProductMediaCarousel> {
                                       if (images.isNotEmpty)
                                         _buildImage(
                                           images.first,
-                                          fit: BoxFit.cover,
-                                          backgroundColor: const Color(0xFF0F172A),
+                                          fit: BoxFit.contain,
+                                          backgroundColor: Colors.black,
                                         )
                                       else
-                                        Container(color: const Color(0xFF0F172A)),
+                                        Container(color: Colors.black),
                                       Container(color: Colors.black.withValues(alpha: 0.45)),
                                     ],
                                     if (widget.isVideoLoading)
                                       const Center(
                                         child: CircularProgressIndicator(
-                                          color: Color(0xFF4A80F0),
+                                          color: Color(0xFF2864E8),
                                         ),
                                       )
                                     else if (!widget.isVideoPlaying)
@@ -216,7 +224,7 @@ class _ProductMediaCarouselState extends State<ProductMediaCarousel> {
                                               const SizedBox(width: 5),
                                               Text(
                                                 '${(widget.videoDurationSeconds! ~/ 60).toString().padLeft(1, '0')}:${(widget.videoDurationSeconds! % 60).toString().padLeft(2, '0')}',
-                                                style: const TextStyle(
+                                                style: GoogleFonts.inter(
                                                   color: Colors.white,
                                                   fontSize: 12,
                                                   fontWeight: FontWeight.w700,
@@ -285,7 +293,6 @@ class _ProductMediaCarouselState extends State<ProductMediaCarousel> {
                       },
                     ),
                   ),
-          ),
           if (itemCount > 1)
             AnimatedPositioned(
               duration: const Duration(milliseconds: 250),
@@ -300,7 +307,7 @@ class _ProductMediaCarouselState extends State<ProductMediaCarousel> {
                 ),
                 child: Text(
                   '${_currentPage + 1}/$itemCount',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700),
                 ),
               ),
             ),

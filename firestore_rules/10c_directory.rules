@@ -62,16 +62,28 @@
         && exists(/databases/$(database)/documents/directory_items/$(request.resource.data.itemId))
         && get(/databases/$(database)/documents/directory_items/$(request.resource.data.itemId)).data.status == 'approved'
         && get(/databases/$(database)/documents/directory_items/$(request.resource.data.itemId)).data.authorId != request.auth.uid
+        && (!('photos' in request.resource.data) || (request.resource.data.photos is list && request.resource.data.photos.size() <= 3))
+        && !request.resource.data.keys().hasAny(['ownerReply', 'ownerReplyAt', 'ownerReplyAuthorName'])
         && isValidReviewComment();
 
-      allow update: if isSignedIn()
+      allow update: if (isSignedIn()
         && !isBanned()
         && resource.data.userId == request.auth.uid
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['userId', 'itemId'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['userId', 'itemId', 'ownerReply', 'ownerReplyAt', 'ownerReplyAuthorName'])
         && request.resource.data.rating is int
         && request.resource.data.rating >= 1
         && request.resource.data.rating <= 5
-        && isValidReviewComment();
+        && (!('photos' in request.resource.data) || (request.resource.data.photos is list && request.resource.data.photos.size() <= 3))
+        && isValidReviewComment())
+      || (isSignedIn()
+        && !isBanned()
+        && (isAdmin() || (
+          exists(/databases/$(database)/documents/directory_items/$(resource.data.itemId))
+          && get(/databases/$(database)/documents/directory_items/$(resource.data.itemId)).data.authorId == request.auth.uid
+        ))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerReply', 'ownerReplyAt', 'ownerReplyAuthorName'])
+        && request.resource.data.ownerReply is string
+        && request.resource.data.ownerReply.size() <= 500);
 
       allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }

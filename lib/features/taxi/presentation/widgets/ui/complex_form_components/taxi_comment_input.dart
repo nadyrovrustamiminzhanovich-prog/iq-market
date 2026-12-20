@@ -41,12 +41,12 @@ class TaxiCommentInputWidget extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
+              color: const Color(0xFFEEF3FD),
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
               Icons.chat_bubble_outline_rounded,
-              color: Color(0xFF1E5EE6),
+              color: Color(0xFF2864E8),
               size: 18,
             ),
           ),
@@ -60,7 +60,7 @@ class TaxiCommentInputWidget extends StatelessWidget {
               decoration: InputDecoration(
                 border: InputBorder.none,
                 hintText: provider.translate('comment_hint'),
-                hintStyle: GoogleFonts.inter(color: const Color(0xFF475569), fontSize: 13, fontWeight: FontWeight.w500),
+                hintStyle: GoogleFonts.inter(color: const Color(0xFF667085), fontSize: 13, fontWeight: FontWeight.w500),
                 counterText: '',
               ),
             ),

@@ -65,13 +65,13 @@ class TaxiDriverRideDatetimeSeats extends StatelessWidget {
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: (sDateError || sTimeError) ? const Color(0xFFFFF1F2) : const Color(0xFFEFF6FF),
+                      color: (sDateError || sTimeError) ? const Color(0xFFFFF1F2) : const Color(0xFFEEF3FD),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Center(
                       child: Icon(
                         Icons.calendar_today_outlined,
-                        color: (sDateError || sTimeError) ? const Color(0xFFE11D48) : const Color(0xFF2563EB),
+                        color: (sDateError || sTimeError) ? const Color(0xFFE11D48) : const Color(0xFF2864E8),
                         size: 16,
                       ),
                     ),
@@ -87,7 +87,7 @@ class TaxiDriverRideDatetimeSeats extends StatelessWidget {
                           style: GoogleFonts.inter(
                             fontSize: 10,
                             color: (sDateError || sTimeError) ? const Color(0xFFE11D48) : const Color(0xFF1E293B),
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -98,8 +98,8 @@ class TaxiDriverRideDatetimeSeats extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(
                             fontSize: 14,
-                            color: !hasDate ? const Color(0xFF64748B) : const Color(0xFF0F172A),
-                            fontWeight: FontWeight.w800,
+                            color: !hasDate ? const Color(0xFF667085) : const Color(0xFF0F172A),
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],
@@ -147,13 +147,13 @@ class TaxiDriverRideDatetimeSeats extends StatelessWidget {
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: const Color(0xFFEEF3FD),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Center(
                       child: Icon(
                         Icons.airline_seat_recline_normal_rounded,
-                        color: Color(0xFF2563EB),
+                        color: Color(0xFF2864E8),
                         size: 18,
                       ),
                     ),
@@ -169,7 +169,7 @@ class TaxiDriverRideDatetimeSeats extends StatelessWidget {
                           style: GoogleFonts.inter(
                             fontSize: 10,
                             color: const Color(0xFF1E293B),
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -179,7 +179,7 @@ class TaxiDriverRideDatetimeSeats extends StatelessWidget {
                           style: GoogleFonts.inter(
                             fontSize: 14,
                             color: const Color(0xFF0F172A),
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],

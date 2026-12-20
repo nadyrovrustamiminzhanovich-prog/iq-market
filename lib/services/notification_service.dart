@@ -494,7 +494,7 @@ class NotificationService {
               Text(
                 title, 
                 style: const TextStyle(
-                  fontWeight: FontWeight.w900, 
+                  fontWeight: FontWeight.w700, 
                   color: Color(0xFF1E293B),
                   fontSize: 14,
                 )
@@ -504,7 +504,7 @@ class NotificationService {
                 body, 
                 style: const TextStyle(
                   fontSize: 13, 
-                  color: Color(0xFF64748B),
+                  color: Color(0xFF667085),
                   fontWeight: FontWeight.w500,
                 )
               ),

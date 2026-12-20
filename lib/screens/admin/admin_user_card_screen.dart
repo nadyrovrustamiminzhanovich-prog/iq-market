@@ -222,7 +222,7 @@ class _AdminUserCardScreenState extends State<AdminUserCardScreen> {
     return Scaffold(
       backgroundColor: colorScheme.surface,
       appBar: AppBar(
-        title: Text('Карточка пользователя', style: GoogleFonts.inter(fontWeight: FontWeight.w900)),
+        title: Text('Карточка пользователя', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
         centerTitle: true,
         actions: [
           if (!_isLoading && _error == null)
@@ -511,7 +511,7 @@ class _AdminUserCardScreenState extends State<AdminUserCardScreen> {
                         Expanded(
                           child: Text(
                             name,
-                            style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 18),
+                            style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 18),
                           ),
                         ),
                         if (isVerified)
@@ -832,7 +832,7 @@ class _AdminUserCardScreenState extends State<AdminUserCardScreen> {
                             children: [
                               Text(
                                 '${price is num ? price.toInt() : price} ₸',
-                                style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 15, color: const Color(0xFF10B981)),
+                                style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 15, color: const Color(0xFF16A879)),
                               ),
                               if (phone.isNotEmpty)
                                 Row(
@@ -918,7 +918,7 @@ class _AdminUserCardScreenState extends State<AdminUserCardScreen> {
               const SizedBox(width: 8),
               Text(
                 avgRating.toStringAsFixed(1),
-                style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 24),
+                style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 24),
               ),
               const SizedBox(width: 8),
               Text(
@@ -1252,7 +1252,7 @@ class _AdminUserCardScreenState extends State<AdminUserCardScreen> {
                       children: [
                         Row(
                           children: [
-                            Icon(PhosphorIcons.chatTeardropDots(), size: 16, color: const Color(0xFF4A80F0)),
+                            Icon(PhosphorIcons.chatTeardropDots(), size: 16, color: const Color(0xFF2864E8)),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -1291,8 +1291,8 @@ class _AdminUserCardScreenState extends State<AdminUserCardScreen> {
                             }
                           },
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF4A80F0),
-                            side: const BorderSide(color: Color(0xFF4A80F0)),
+                            foregroundColor: const Color(0xFF2864E8),
+                            side: const BorderSide(color: Color(0xFF2864E8)),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           ),
@@ -1463,7 +1463,7 @@ class _AdminUserCardScreenState extends State<AdminUserCardScreen> {
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 16),
+                  style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

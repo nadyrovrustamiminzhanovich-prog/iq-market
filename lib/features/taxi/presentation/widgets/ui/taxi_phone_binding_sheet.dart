@@ -115,11 +115,11 @@ class _TaxiPhoneBindingSheetContentState extends State<_TaxiPhoneBindingSheetCon
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           title: Row(
             children: [
-              const Icon(Icons.sms_rounded, color: Color(0xFF4A80F0), size: 28),
+              const Icon(Icons.sms_rounded, color: Color(0xFF2864E8), size: 28),
               const SizedBox(width: 12),
               Text(
                 widget.provider.translate('sms_gateway_title'),
-                style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 16),
+                style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16),
               ),
             ],
           ),
@@ -136,16 +136,16 @@ class _TaxiPhoneBindingSheetContentState extends State<_TaxiPhoneBindingSheetCon
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF4A80F0).withValues(alpha: 0.08),
+                    color: const Color(0xFF2864E8).withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFF4A80F0).withValues(alpha: 0.15)),
+                    border: Border.all(color: const Color(0xFF2864E8).withValues(alpha: 0.15)),
                   ),
                   child: Text(
                     generatedCode,
                     style: GoogleFonts.inter(
                       fontSize: 28,
-                      fontWeight: FontWeight.w900,
-                      color: const Color(0xFF4A80F0),
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF2864E8),
                       letterSpacing: 4,
                     ),
                   ),
@@ -263,7 +263,7 @@ class _TaxiPhoneBindingSheetContentState extends State<_TaxiPhoneBindingSheetCon
                   children: [
                     Text(
                       !_codeSent ? widget.provider.translate('phone_binding_title') : widget.provider.translate('enter_otp_title'),
-                      style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 18, color: t.text),
+                      style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 18, color: t.text),
                     ),
                     const SizedBox(height: 2),
                     Text(

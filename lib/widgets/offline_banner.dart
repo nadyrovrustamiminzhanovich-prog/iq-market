@@ -42,7 +42,7 @@ class OfflineBanner extends StatelessWidget {
                       'Нет подключения',
                       style: GoogleFonts.inter(
                         color: Colors.white,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         fontSize: 14,
                       ),
                     ),

@@ -337,7 +337,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(TranslationService.t('report_sent_success', widget.lang)),
-          backgroundColor: const Color(0xFF10B981),
+          backgroundColor: const Color(0xFF16A879),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
@@ -552,7 +552,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> with Widget
         physics: const BouncingScrollPhysics(),
         slivers: [
           SliverAppBar(
-            expandedHeight: MediaQuery.of(context).size.height * 0.45,
+            expandedHeight: MediaQuery.of(context).size.height * 0.56,
             pinned: true,
             backgroundColor: Colors.white,
             elevation: 0,

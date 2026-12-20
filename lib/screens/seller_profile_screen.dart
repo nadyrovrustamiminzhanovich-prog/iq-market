@@ -159,7 +159,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
   Widget _buildSliverAppBar(String photoUrl, DateTime? regDate, String name, bool isVerified, bool isBlocked) => SliverAppBar(
     expandedHeight: 240,
     pinned: true,
-    backgroundColor: const Color(0xFF4A80F0),
+    backgroundColor: const Color(0xFF2864E8),
     leading: IconButton(
       icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
       onPressed: () => Navigator.pop(context),
@@ -215,7 +215,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
       background: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF4A80F0), Color(0xFF1E293B)],
+            colors: [Color(0xFF2864E8), Color(0xFF1E293B)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -235,7 +235,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                 Flexible(
                   child: Text(
                     name,
-                    style: GoogleFonts.inter(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900),
+                    style: GoogleFonts.inter(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -348,7 +348,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
             child: GestureDetector(
               onTap: hasReviews ? _scrollToReviews : null,
               behavior: HitTestBehavior.opaque,
-              child: _statItem(reviewsCount.toString(), _t('reviews'), Icons.reviews_rounded, const Color(0xFF4A80F0)),
+              child: _statItem(reviewsCount.toString(), _t('reviews'), Icons.reviews_rounded, const Color(0xFF2864E8)),
             ),
           ),
         ],
@@ -363,7 +363,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
         children: [
           Icon(icon, color: color, size: 18),
           const SizedBox(width: 6),
-          Text(value, style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w900, color: const Color(0xFF0F172A))),
+          Text(value, style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A))),
         ],
       ),
       const SizedBox(height: 4),
@@ -372,7 +372,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
         textAlign: TextAlign.center,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF64748B)),
+        style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF667085)),
       ),
     ],
   );
@@ -382,7 +382,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
-        child: Text(_t('active_ads'), style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w800)),
+        child: Text(_t('active_ads'), style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700)),
       ),
       SizedBox(
         height: 220,
@@ -458,7 +458,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
               children: [
                 Text(ad.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13)),
                 const SizedBox(height: 4),
-                Text(_formatPrice(ad.price), style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 14, color: Colors.black)),
+                Text(_formatPrice(ad.price), style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.black)),
               ],
             ),
           ),
@@ -470,7 +470,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
   Widget _buildReviewsHeader() => Padding(
     key: _reviewsKey,
     padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
-    child: Text(_t('reviews'), style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w800)),
+    child: Text(_t('reviews'), style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700)),
   );
 
   Widget _buildReviewsList() => StreamBuilder<List<ReviewModel>>(
@@ -514,15 +514,15 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                       children: [
                         CircleAvatar(
                           radius: 22,
-                          backgroundColor: const Color(0xFF4A80F0).withValues(alpha: 0.1),
-                          child: const Icon(Icons.person, color: Color(0xFF4A80F0), size: 24),
+                          backgroundColor: const Color(0xFF2864E8).withValues(alpha: 0.1),
+                          child: const Icon(Icons.person, color: Color(0xFF2864E8), size: 24),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(r.fromUserName, style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 16, color: const Color(0xFF0F172A))),
+                              Text(r.fromUserName, style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16, color: const Color(0xFF0F172A))),
                               const SizedBox(height: 2),
                               Text(DateFormat('dd.MM.yyyy HH:mm').format(r.timestamp), style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF94A3B8), fontWeight: FontWeight.w600)),
                             ],
@@ -542,7 +542,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                         const SizedBox(width: 10),
                         Text(
                           r.rating.toStringAsFixed(1),
-                          style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 16, color: const Color(0xFF0F172A)),
+                          style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16, color: const Color(0xFF0F172A)),
                         ),
                       ],
                     ),
@@ -590,13 +590,13 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF4A80F0).withValues(alpha: 0.05),
+                            color: const Color(0xFF2864E8).withValues(alpha: 0.05),
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFF4A80F0).withValues(alpha: 0.1)),
+                            border: Border.all(color: const Color(0xFF2864E8).withValues(alpha: 0.1)),
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.shopping_bag_outlined, color: Color(0xFF4A80F0), size: 20),
+                              const Icon(Icons.shopping_bag_outlined, color: Color(0xFF2864E8), size: 20),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
@@ -613,7 +613,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                                     const SizedBox(height: 2),
                                     Text(
                                       r.adTitle,
-                                      style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w800, color: const Color(0xFF4A80F0)),
+                                      style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF2864E8)),
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -621,7 +621,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0xFF4A80F0)),
+                              const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0xFF2864E8)),
                             ],
                           ),
                         ),
@@ -635,7 +635,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                             : widget.lang == 'Уйғурчә'
                                 ? 'Пикир сүрәтлири'
                                 : 'Фотографии отзыва',
-                        style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF64748B), fontWeight: FontWeight.w800),
+                        style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF667085), fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 12),
                       SizedBox(
@@ -686,7 +686,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
               Expanded(
                 child: Text(
                   r.fromUserName,
-                  style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 14),
+                  style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 14),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -740,18 +740,18 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
                 child: Row(
                   children: [
-                    const Icon(Icons.shopping_bag_outlined, size: 14, color: Color(0xFF4A80F0)),
+                    const Icon(Icons.shopping_bag_outlined, size: 14, color: Color(0xFF2864E8)),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         'К объявлению: ${r.adTitle.isNotEmpty ? r.adTitle : "Объявление"}',
-                        style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF4A80F0), decoration: TextDecoration.underline),
+                        style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF2864E8), decoration: TextDecoration.underline),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(Icons.arrow_forward_ios_rounded, size: 11, color: Color(0xFF4A80F0)),
+                    const Icon(Icons.arrow_forward_ios_rounded, size: 11, color: Color(0xFF2864E8)),
                   ],
                 ),
               ),
@@ -798,13 +798,13 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
             child: ElevatedButton(
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(ad: widget.seller))),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF4A80F0),
+                backgroundColor: const Color(0xFF2864E8),
                 foregroundColor: Colors.white,
                 minimumSize: const Size(0, 56),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 elevation: 0,
               ),
-              child: Text(_t('message'), style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 16)),
+              child: Text(_t('message'), style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16)),
             ),
           ),
           const SizedBox(width: 12),
@@ -842,7 +842,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
             },
             child: Container(
               height: 56, width: 56,
-              decoration: BoxDecoration(color: const Color(0xFF10B981), borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: const Color(0xFF16A879), borderRadius: BorderRadius.circular(16)),
               child: const Icon(Icons.phone_rounded, color: Colors.white, size: 24),
             ),
           ),

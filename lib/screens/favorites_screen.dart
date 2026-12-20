@@ -224,7 +224,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             : null,
         title: Text(
           _t('title'),
-          style: GoogleFonts.inter(color: _txtColor, fontWeight: FontWeight.w900, fontSize: 18),
+          style: GoogleFonts.inter(color: _txtColor, fontWeight: FontWeight.w700, fontSize: 18),
         ),
       ),
       body: Column(
@@ -279,7 +279,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFF2563EB) : _bgColor,
+          color: selected ? const Color(0xFF2864E8) : _bgColor,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Text(
@@ -375,7 +375,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                             DirectoryActionHelpers.capitalizeFirst(item.title),
                             style: GoogleFonts.inter(
                               fontSize: 15,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: _txtColor,
                               height: 1.2,
                             ),
@@ -414,7 +414,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     if (phone.isNotEmpty)
                       IconButton(
                         icon: const Icon(Icons.call_rounded,
-                            color: Color(0xFF2563EB)),
+                            color: Color(0xFF2864E8)),
                         onPressed: () =>
                             DirectoryActionHelpers.callPhone(context, phone),
                       ),
@@ -464,7 +464,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           Text(
             _t('empty_title'),
             style: GoogleFonts.inter(
-                fontSize: 20, fontWeight: FontWeight.w900, color: _txtColor),
+                fontSize: 20, fontWeight: FontWeight.w700, color: _txtColor),
           ),
           const SizedBox(height: 10),
           Padding(
@@ -503,7 +503,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 textAlign: TextAlign.center,
                 style: GoogleFonts.inter(
                   fontSize: 17,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: _txtColor,
                 ),
               ),
@@ -562,7 +562,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           const SizedBox(height: 20),
           Text(
             _t('empty_title'),
-            style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w900, color: _txtColor),
+            style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w700, color: _txtColor),
           ),
           const SizedBox(height: 10),
           Padding(

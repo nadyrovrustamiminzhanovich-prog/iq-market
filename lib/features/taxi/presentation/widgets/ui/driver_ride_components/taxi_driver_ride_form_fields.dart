@@ -64,13 +64,13 @@ class TaxiDriverRideFormFields extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: sPhoneError ? const Color(0xFFFFF1F2) : const Color(0xFFEFF6FF),
+                  color: sPhoneError ? const Color(0xFFFFF1F2) : const Color(0xFFEEF3FD),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Center(
                   child: Icon(
                     Icons.call_outlined,
-                    color: sPhoneError ? const Color(0xFFE11D48) : const Color(0xFF2563EB),
+                    color: sPhoneError ? const Color(0xFFE11D48) : const Color(0xFF2864E8),
                     size: 18,
                   ),
                 ),
@@ -86,7 +86,7 @@ class TaxiDriverRideFormFields extends StatelessWidget {
                       style: GoogleFonts.inter(
                         fontSize: 11,
                         color: sPhoneError ? const Color(0xFFE11D48) : const Color(0xFF1E293B),
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -98,7 +98,7 @@ class TaxiDriverRideFormFields extends StatelessWidget {
                       style: GoogleFonts.inter(
                         color: sPhoneError ? const Color(0xFFE11D48) : const Color(0xFF0F172A),
                         fontSize: 15,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                       decoration: InputDecoration(
                         border: InputBorder.none,
@@ -106,7 +106,7 @@ class TaxiDriverRideFormFields extends StatelessWidget {
                         contentPadding: EdgeInsets.zero,
                         hintText: '+7 (708) 900-70-30',
                         hintStyle: GoogleFonts.inter(
-                          color: sPhoneError ? const Color(0xFFFDA4AF) : const Color(0xFF64748B),
+                          color: sPhoneError ? const Color(0xFFFDA4AF) : const Color(0xFF667085),
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
@@ -152,13 +152,13 @@ class TaxiDriverRideFormFields extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: sPriceError ? const Color(0xFFFFF1F2) : const Color(0xFFEFF6FF),
+                  color: sPriceError ? const Color(0xFFFFF1F2) : const Color(0xFFEEF3FD),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Center(
                   child: Icon(
                     Icons.account_balance_wallet_outlined,
-                    color: sPriceError ? const Color(0xFFE11D48) : const Color(0xFF2563EB),
+                    color: sPriceError ? const Color(0xFFE11D48) : const Color(0xFF2864E8),
                     size: 18,
                   ),
                 ),
@@ -174,7 +174,7 @@ class TaxiDriverRideFormFields extends StatelessWidget {
                       style: GoogleFonts.inter(
                         fontSize: 11,
                         color: sPriceError ? const Color(0xFFE11D48) : const Color(0xFF1E293B),
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -189,14 +189,14 @@ class TaxiDriverRideFormFields extends StatelessWidget {
                             style: GoogleFonts.inter(
                               color: sPriceError ? const Color(0xFFE11D48) : const Color(0xFF0F172A),
                               fontSize: 16,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                             ),
                             decoration: InputDecoration(
                               hintText: '2500',
                               hintStyle: GoogleFonts.inter(
-                                color: const Color(0xFF64748B),
+                                color: const Color(0xFF667085),
                                 fontSize: 16,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                               ),
                               border: InputBorder.none,
                               isDense: true,
@@ -209,7 +209,7 @@ class TaxiDriverRideFormFields extends StatelessWidget {
                           ' ₸',
                           style: GoogleFonts.inter(
                             fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: sPriceError ? const Color(0xFFE11D48) : const Color(0xFF0F172A),
                           ),
                         ),
@@ -227,13 +227,13 @@ class TaxiDriverRideFormFields extends StatelessWidget {
                       width: 34,
                       height: 34,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
+                        color: const Color(0xFFEEF3FD),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Center(
                         child: Icon(
                           Icons.remove_rounded,
-                          color: Color(0xFF2563EB),
+                          color: Color(0xFF2864E8),
                           size: 18,
                         ),
                       ),
@@ -247,7 +247,7 @@ class TaxiDriverRideFormFields extends StatelessWidget {
                       width: 34,
                       height: 34,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF2563EB),
+                        color: const Color(0xFF2864E8),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Center(
@@ -292,13 +292,13 @@ class TaxiDriverRideFormFields extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: const Color(0xFFEEF3FD),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Center(
                   child: Icon(
                     Icons.chat_bubble_outline_rounded,
-                    color: Color(0xFF2563EB),
+                    color: Color(0xFF2864E8),
                     size: 18,
                   ),
                 ),
@@ -313,7 +313,7 @@ class TaxiDriverRideFormFields extends StatelessWidget {
                       style: GoogleFonts.inter(
                         fontSize: 11,
                         color: const Color(0xFF1E293B),
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -329,7 +329,7 @@ class TaxiDriverRideFormFields extends StatelessWidget {
                       decoration: InputDecoration(
                         hintText: provider.translate('comment_hint'),
                         hintStyle: GoogleFonts.inter(
-                          color: const Color(0xFF64748B),
+                          color: const Color(0xFF667085),
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                         ),

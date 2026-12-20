@@ -33,12 +33,12 @@ class _AdminTaxiScreenState extends State<AdminTaxiScreen> with SingleTickerProv
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF4F7FC),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        title: Text('ТАКСИ МОДЕРАЦИЯ', style: GoogleFonts.inter(fontWeight: FontWeight.w900, color: const Color(0xFF0F172A), letterSpacing: 1)),
+        title: Text('ТАКСИ МОДЕРАЦИЯ', style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: const Color(0xFF0F172A), letterSpacing: 1)),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF0F172A), size: 20),
           onPressed: () => Navigator.pop(context)
@@ -66,11 +66,11 @@ class _AdminTaxiScreenState extends State<AdminTaxiScreen> with SingleTickerProv
               ),
               TabBar(
                 controller: _tabController,
-                indicatorColor: const Color(0xFF4A80F0),
+                indicatorColor: const Color(0xFF2864E8),
                 indicatorWeight: 3,
                 labelColor: const Color(0xFF0F172A),
                 unselectedLabelColor: Colors.grey[400],
-                labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1),
+                labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 12, letterSpacing: 1),
                 tabs: const [Tab(text: 'ЗАКАЗЫ (ПАССАЖИРЫ)'), Tab(text: 'ПОЕЗДКИ (ВОДИТЕЛИ)')],
               ),
             ],
@@ -169,10 +169,10 @@ class _AdminTaxiScreenState extends State<AdminTaxiScreen> with SingleTickerProv
     final String phone = isOrder ? (data['passengerPhone'] ?? '') : (data['driverPhone'] ?? '');
     final String status = data['status'] ?? 'active';
 
-    Color statusColor = const Color(0xFF4A80F0);
+    Color statusColor = const Color(0xFF2864E8);
     String statusText = 'Активен';
     if (status == 'accepted') {
-      statusColor = const Color(0xFF10B981);
+      statusColor = const Color(0xFF16A879);
       statusText = 'Принят';
     } else if (status == 'completed') {
       statusColor = Colors.grey;
@@ -207,7 +207,7 @@ class _AdminTaxiScreenState extends State<AdminTaxiScreen> with SingleTickerProv
                           : null),
                   child: (data['passengerImg'] == null || data['passengerImg'].toString().isEmpty) &&
                          (data['driverImg'] == null || data['driverImg'].toString().isEmpty)
-                      ? Icon(isOrder ? Icons.person : Icons.directions_car, color: const Color(0xFF64748B))
+                      ? Icon(isOrder ? Icons.person : Icons.directions_car, color: const Color(0xFF667085))
                       : null,
                 ),
                 const SizedBox(width: 14),
@@ -215,14 +215,14 @@ class _AdminTaxiScreenState extends State<AdminTaxiScreen> with SingleTickerProv
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(name, style: GoogleFonts.inter(fontWeight: FontWeight.w800, color: const Color(0xFF0F172A), fontSize: 14), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(name, style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: const Color(0xFF0F172A), fontSize: 14), maxLines: 1, overflow: TextOverflow.ellipsis),
                       const SizedBox(height: 2),
                       Row(
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
-                            child: Text(statusText.toUpperCase(), style: GoogleFonts.inter(color: statusColor, fontWeight: FontWeight.w900, fontSize: 9, letterSpacing: 0.5)),
+                            child: Text(statusText.toUpperCase(), style: GoogleFonts.inter(color: statusColor, fontWeight: FontWeight.w700, fontSize: 9, letterSpacing: 0.5)),
                           ),
                           const SizedBox(width: 8),
                           if (phone.isNotEmpty)
@@ -235,7 +235,7 @@ class _AdminTaxiScreenState extends State<AdminTaxiScreen> with SingleTickerProv
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text('$price ₸', style: GoogleFonts.inter(fontWeight: FontWeight.w900, color: const Color(0xFF4A80F0), fontSize: 16)),
+                Text('$price ₸', style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: const Color(0xFF2864E8), fontSize: 16)),
               ],
             ),
             const SizedBox(height: 16),
@@ -251,7 +251,7 @@ class _AdminTaxiScreenState extends State<AdminTaxiScreen> with SingleTickerProv
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.location_on_rounded, color: Color(0xFF4A80F0), size: 16),
+                      const Icon(Icons.location_on_rounded, color: Color(0xFF2864E8), size: 16),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -267,7 +267,7 @@ class _AdminTaxiScreenState extends State<AdminTaxiScreen> with SingleTickerProv
                       padding: const EdgeInsets.only(left: 24),
                       child: Text(
                         '"$comment"',
-                        style: GoogleFonts.inter(color: const Color(0xFF64748B), fontSize: 11, fontStyle: FontStyle.italic, fontWeight: FontWeight.w500),
+                        style: GoogleFonts.inter(color: const Color(0xFF667085), fontSize: 11, fontStyle: FontStyle.italic, fontWeight: FontWeight.w500),
                       ),
                     ),
                   ],
@@ -308,7 +308,7 @@ class _AdminTaxiScreenState extends State<AdminTaxiScreen> with SingleTickerProv
                     ),
                     child: _isProcessing
                         ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.redAccent))
-                        : Text('УДАЛИТЬ ЗАПИСЬ', style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 0.5)),
+                        : Text('УДАЛИТЬ ЗАПИСЬ', style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 11, letterSpacing: 0.5)),
                   ),
                 ),
               ],
@@ -328,7 +328,7 @@ class _AdminTaxiScreenState extends State<AdminTaxiScreen> with SingleTickerProv
         context: context,
         builder: (context) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          title: Text('УДАЛИТЬ ЗАПИСЬ?', style: GoogleFonts.inter(fontWeight: FontWeight.w900)),
+          title: Text('УДАЛИТЬ ЗАПИСЬ?', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
           content: Text('Вы действительно хотите навсегда удалить эту поездку/заказ пользователя "$name" из системы?'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('ОТМЕНА')),
@@ -370,7 +370,7 @@ class _AdminTaxiScreenState extends State<AdminTaxiScreen> with SingleTickerProv
         children: [
           Icon(PhosphorIcons.taxi(), size: 60, color: Colors.grey[200]),
           const SizedBox(height: 16),
-          Text(msg.toUpperCase(), style: GoogleFonts.inter(color: Colors.grey[300], fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 0.5)),
+          Text(msg.toUpperCase(), style: GoogleFonts.inter(color: Colors.grey[300], fontWeight: FontWeight.w700, fontSize: 13, letterSpacing: 0.5)),
         ],
       ),
     );

@@ -241,3 +241,202 @@ class CapitalizeFirstLetterFormatter extends TextInputFormatter {
     );
   }
 }
+
+/// Результат вычисления текущего статуса работы организации по графику.
+class DirectoryOpenStatus {
+  /// `true` — открыто, `false` — закрыто, `null` — график не указан или не распознан.
+  final bool? isOpen;
+  final bool is24Hours;
+  final String? closesAt;
+  final String? opensAt;
+
+  const DirectoryOpenStatus({
+    required this.isOpen,
+    required this.is24Hours,
+    this.closesAt,
+    this.opensAt,
+  });
+}
+
+/// Утилиты форматирования и разбора компактного графика работы (`Ежедневно, 09:00 – 22:00`).
+extension DirectoryScheduleHelpers on DirectoryActionHelpers {
+  static const List<String> shortWeekdaysRu = [
+    'Пн',
+    'Вт',
+    'Ср',
+    'Чт',
+    'Пт',
+    'Сб',
+    'Вс',
+  ];
+
+  static String formatTimeOfDay(TimeOfDay t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  /// Автоматически определяет статус «Открыто» / «Закрыто» / «24/7»
+  /// по указанному владельцем графику работы.
+  static DirectoryOpenStatus evaluateOpenStatus(
+    String workingHours, {
+    bool is24Hours = false,
+    DateTime? now,
+  }) {
+    final trimmed = workingHours.trim();
+    final lower = trimmed.toLowerCase();
+
+    if (is24Hours ||
+        lower.contains('24/7') ||
+        lower.contains('круглосуточно') ||
+        lower.contains('тәулік бойы') ||
+        lower.contains('24 сағ') ||
+        lower.contains('24 саат')) {
+      return const DirectoryOpenStatus(isOpen: true, is24Hours: true);
+    }
+
+    if (trimmed.isEmpty) {
+      return const DirectoryOpenStatus(isOpen: null, is24Hours: false);
+    }
+
+    final dt = now ?? DateTime.now();
+    final nowMin = dt.hour * 60 + dt.minute;
+    final prevWeekday = dt.weekday == 1 ? 7 : dt.weekday - 1;
+    final parsed = parseSchedule(trimmed);
+
+    if (parsed.open != null && parsed.close != null) {
+      final open = parsed.open!;
+      final close = parsed.close!;
+      final openMin = open.hour * 60 + open.minute;
+      final closeMin = close.hour * 60 + close.minute;
+
+      if (openMin == closeMin) {
+        return const DirectoryOpenStatus(isOpen: true, is24Hours: true);
+      }
+
+      final effectiveCloseMin = closeMin == 0 ? 1440 : closeMin;
+      final bool isOpenNow;
+      if (openMin < effectiveCloseMin) {
+        isOpenNow = parsed.days.contains(dt.weekday) &&
+            nowMin >= openMin &&
+            nowMin < effectiveCloseMin;
+      } else {
+        // График через полночь, например 18:00 – 03:00
+        isOpenNow = (parsed.days.contains(dt.weekday) && nowMin >= openMin) ||
+            (parsed.days.contains(prevWeekday) && nowMin < closeMin);
+      }
+
+      return DirectoryOpenStatus(
+        isOpen: isOpenNow,
+        is24Hours: false,
+        closesAt: formatTimeOfDay(close),
+        opensAt: formatTimeOfDay(open),
+      );
+    }
+
+    // Фолбэк для короткого формата вроде «до 22:00»
+    final untilMatch =
+        RegExp(r'до\s*(\d{1,2}):(\d{2})', caseSensitive: false).firstMatch(trimmed);
+    if (untilMatch != null) {
+      final h = int.tryParse(untilMatch.group(1)!) ?? -1;
+      final m = int.tryParse(untilMatch.group(2)!) ?? -1;
+      if (h >= 0 && h < 24 && m >= 0 && m < 60) {
+        final closeMin = h * 60 + m;
+        final effectiveCloseMin = closeMin == 0 ? 1440 : closeMin;
+        final isOpenNow =
+            parsed.days.contains(dt.weekday) && nowMin < effectiveCloseMin;
+        return DirectoryOpenStatus(
+          isOpen: isOpenNow,
+          is24Hours: false,
+          closesAt: formatTimeOfDay(TimeOfDay(hour: h, minute: m)),
+        );
+      }
+    }
+
+    return const DirectoryOpenStatus(isOpen: null, is24Hours: false);
+  }
+
+  static String formatSchedule(
+    Set<int> days,
+    TimeOfDay? open,
+    TimeOfDay? close,
+  ) {
+    if (open == null || close == null || days.isEmpty) return '';
+    final sorted = days.where((d) => d >= 1 && d <= 7).toSet().toList()..sort();
+    if (sorted.isEmpty) return '';
+
+    final String daysLabel;
+    if (sorted.length == 7) {
+      daysLabel = 'Ежедневно';
+    } else if (sorted.length >= 3 &&
+        sorted.last - sorted.first == sorted.length - 1) {
+      daysLabel =
+          '${shortWeekdaysRu[sorted.first - 1]}–${shortWeekdaysRu[sorted.last - 1]}';
+    } else {
+      daysLabel = sorted.map((d) => shortWeekdaysRu[d - 1]).join(', ');
+    }
+    return '$daysLabel, ${formatTimeOfDay(open)} – ${formatTimeOfDay(close)}';
+  }
+
+  static ({Set<int> days, TimeOfDay? open, TimeOfDay? close}) parseSchedule(
+    String raw,
+  ) {
+    final text = raw.trim();
+    final timeMatches = RegExp(r'(\d{1,2}):(\d{2})').allMatches(text).toList();
+    TimeOfDay? open;
+    TimeOfDay? close;
+    if (timeMatches.isNotEmpty) {
+      final h = int.tryParse(timeMatches[0].group(1)!) ?? 0;
+      final m = int.tryParse(timeMatches[0].group(2)!) ?? 0;
+      if (h >= 0 && h < 24 && m >= 0 && m < 60) {
+        open = TimeOfDay(hour: h, minute: m);
+      }
+    }
+    if (timeMatches.length >= 2) {
+      final h = int.tryParse(timeMatches[1].group(1)!) ?? 0;
+      final m = int.tryParse(timeMatches[1].group(2)!) ?? 0;
+      if (h >= 0 && h < 24 && m >= 0 && m < 60) {
+        close = TimeOfDay(hour: h, minute: m);
+      }
+    }
+
+    const allDays = {1, 2, 3, 4, 5, 6, 7};
+    if (text.isEmpty || text.toLowerCase().contains('ежедневно')) {
+      return (days: Set<int>.from(allDays), open: open, close: close);
+    }
+
+    final rangeMatch = RegExp(
+      r'(Пн|Вт|Ср|Чт|Пт|Сб|Вс)\s*[–\-—]\s*(Пн|Вт|Ср|Чт|Пт|Сб|Вс)',
+      caseSensitive: false,
+    ).firstMatch(text);
+    if (rangeMatch != null) {
+      final start = shortWeekdaysRu.indexWhere(
+            (d) => d.toLowerCase() == rangeMatch.group(1)!.toLowerCase(),
+          ) +
+          1;
+      final end = shortWeekdaysRu.indexWhere(
+            (d) => d.toLowerCase() == rangeMatch.group(2)!.toLowerCase(),
+          ) +
+          1;
+      if (start >= 1 && end >= start) {
+        return (
+          days: {for (int d = start; d <= end; d++) d},
+          open: open,
+          close: close,
+        );
+      }
+    }
+
+    final foundDays = <int>{};
+    final lower = text.toLowerCase();
+    for (int i = 0; i < shortWeekdaysRu.length; i++) {
+      final token = shortWeekdaysRu[i].toLowerCase();
+      if (RegExp('(^|[^а-яё])$token([^а-яё]|\$)', caseSensitive: false)
+          .hasMatch(lower)) {
+        foundDays.add(i + 1);
+      }
+    }
+    return (
+      days: foundDays.isNotEmpty ? foundDays : Set<int>.from(allDays),
+      open: open,
+      close: close,
+    );
+  }
+}

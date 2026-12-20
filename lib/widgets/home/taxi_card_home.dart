@@ -50,13 +50,13 @@ class TaxiCardHome extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Color(0xFF2563EB),
-              Color(0xFF1D4ED8),
+              Color(0xFF2864E8),
+              Color(0xFF1E52C7),
             ],
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF2563EB).withValues(alpha: 0.35),
+              color: const Color(0xFF2864E8).withValues(alpha: 0.35),
               blurRadius: 15,
               offset: const Offset(0, 8),
             ),
@@ -133,7 +133,7 @@ class TaxiCardHome extends StatelessWidget {
                               maxLines: 1,
                               style: GoogleFonts.inter(
                                 fontSize: 21,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w700,
                                 color: Colors.white,
                                 letterSpacing: -0.4,
                               ),
@@ -183,8 +183,8 @@ class TaxiCardHome extends StatelessWidget {
                           child: Text(
                             goText,
                             style: GoogleFonts.inter(
-                              color: const Color(0xFF2563EB),
-                              fontWeight: FontWeight.w900,
+                              color: const Color(0xFF2864E8),
+                              fontWeight: FontWeight.w700,
                               fontSize: 12.5,
                               letterSpacing: 1.1,
                             ),

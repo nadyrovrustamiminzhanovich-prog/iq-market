@@ -43,7 +43,7 @@ class PostAdImageItem extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           color: const Color(0xFFE9EEF6),
           border: isFirst
-              ? Border.all(color: const Color(0xFF4A80F0), width: 2)
+              ? Border.all(color: const Color(0xFF2864E8), width: 2)
               : Border.all(color: const Color(0xFFE2E8F0), width: 1),
         ),
         child: Stack(
@@ -57,7 +57,7 @@ class PostAdImageItem extends StatelessWidget {
                   child: SizedBox(
                     width: 22,
                     height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2.4, color: Color(0xFF4A80F0)),
+                    child: CircularProgressIndicator(strokeWidth: 2.4, color: Color(0xFF2864E8)),
                   ),
                 ),
                 errorWidget: (_, __, ___) => const Center(
@@ -76,7 +76,7 @@ class PostAdImageItem extends StatelessWidget {
                     child: SizedBox(
                       width: 22,
                       height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.4, color: Color(0xFF4A80F0)),
+                      child: CircularProgressIndicator(strokeWidth: 2.4, color: Color(0xFF2864E8)),
                     ),
                   );
                 },
@@ -89,7 +89,7 @@ class PostAdImageItem extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF4A80F0).withValues(alpha: 0.9),
+                    color: const Color(0xFF2864E8).withValues(alpha: 0.9),
                   ),
                   child: Text(
                     TranslationService.t('cover_label', lang),
@@ -97,7 +97,7 @@ class PostAdImageItem extends StatelessWidget {
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 9,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -117,7 +117,7 @@ class PostAdImageItem extends StatelessWidget {
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 10,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),

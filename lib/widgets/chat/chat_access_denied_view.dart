@@ -34,7 +34,7 @@ class ChatAccessDeniedView extends StatelessWidget {
               Icon(
                 isWrongAccount ? Icons.manage_accounts_outlined : Icons.lock_outline_rounded,
                 size: 64,
-                color: isWrongAccount ? const Color(0xFF4A80F0) : Colors.redAccent,
+                color: isWrongAccount ? const Color(0xFF2864E8) : Colors.redAccent,
               ),
               const SizedBox(height: 16),
               Text(
@@ -44,7 +44,7 @@ class ChatAccessDeniedView extends StatelessWidget {
                 style: GoogleFonts.inter(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: isWrongAccount ? const Color(0xFF4A80F0) : Colors.redAccent,
+                  color: isWrongAccount ? const Color(0xFF2864E8) : Colors.redAccent,
                 ),
               ),
               const SizedBox(height: 8),
@@ -62,7 +62,7 @@ class ChatAccessDeniedView extends StatelessWidget {
                   icon: const Icon(Icons.arrow_back_rounded, size: 18),
                   label: Text(TranslationService.t('chatUnavailableBackBtn', lang)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF4A80F0),
+                    backgroundColor: const Color(0xFF2864E8),
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

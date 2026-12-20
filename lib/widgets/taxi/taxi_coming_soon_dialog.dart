@@ -98,7 +98,7 @@ class TaxiComingSoonDialog extends StatelessWidget {
                     decoration: const BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          Color(0xFFEFF6FF), // very soft blue top
+                          Color(0xFFEEF3FD), // very soft blue top
                           Color(0xFFFFFFFF), // pure white middle
                           Color(0xFFF0F7FF), // soft pastel blue bottom
                         ],
@@ -139,13 +139,13 @@ class TaxiComingSoonDialog extends StatelessWidget {
                               width: 34,
                               height: 34,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFDBEAFE).withValues(alpha: 0.6),
+                                color: const Color(0xFFD4E1FA).withValues(alpha: 0.6),
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
                                 Icons.close_rounded,
                                 size: 18,
-                                color: Color(0xFF475569),
+                                color: Color(0xFF667085),
                               ),
                             ),
                           ),
@@ -177,7 +177,7 @@ class TaxiComingSoonDialog extends StatelessWidget {
                               height: 124,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: const Color(0xFF3B82F6).withValues(alpha: 0.06),
+                                color: const Color(0xFF2864E8).withValues(alpha: 0.06),
                               ),
                             ),
 
@@ -187,7 +187,7 @@ class TaxiComingSoonDialog extends StatelessWidget {
                               height: 104,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: const Color(0xFF3B82F6).withValues(alpha: 0.12),
+                                color: const Color(0xFF2864E8).withValues(alpha: 0.12),
                                 border: Border.all(
                                   color: const Color(0xFF93C5FD).withValues(alpha: 0.3),
                                   width: 1.5,
@@ -203,15 +203,15 @@ class TaxiComingSoonDialog extends StatelessWidget {
                                 shape: BoxShape.circle,
                                 gradient: const LinearGradient(
                                   colors: [
-                                    Color(0xFF3B82F6),
-                                    Color(0xFF1D4ED8),
+                                    Color(0xFF2864E8),
+                                    Color(0xFF1E52C7),
                                   ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: const Color(0xFF2563EB).withValues(alpha: 0.4),
+                                    color: const Color(0xFF2864E8).withValues(alpha: 0.4),
                                     blurRadius: 18,
                                     offset: const Offset(0, 8),
                                   ),
@@ -262,7 +262,7 @@ class TaxiComingSoonDialog extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: GoogleFonts.inter(
                           fontSize: 23,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           color: const Color(0xFF0F172A),
                           letterSpacing: -0.5,
                           height: 1.15,
@@ -273,8 +273,8 @@ class TaxiComingSoonDialog extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: GoogleFonts.inter(
                           fontSize: 23,
-                          fontWeight: FontWeight.w900,
-                          color: const Color(0xFF2563EB),
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF2864E8),
                           letterSpacing: -0.5,
                           height: 1.15,
                         ),
@@ -303,7 +303,7 @@ class TaxiComingSoonDialog extends StatelessWidget {
                             width: 5,
                             height: 5,
                             decoration: const BoxDecoration(
-                              color: Color(0xFF2563EB),
+                              color: Color(0xFF2864E8),
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -331,7 +331,7 @@ class TaxiComingSoonDialog extends StatelessWidget {
                           style: GoogleFonts.inter(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w400,
-                            color: const Color(0xFF475569),
+                            color: const Color(0xFF667085),
                             height: 1.45,
                           ),
                           children: [
@@ -340,7 +340,7 @@ class TaxiComingSoonDialog extends StatelessWidget {
                               text: descTextKeyword1,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF2563EB),
+                                color: Color(0xFF2864E8),
                               ),
                             ),
                             TextSpan(text: descTextPart2),
@@ -348,7 +348,7 @@ class TaxiComingSoonDialog extends StatelessWidget {
                               text: descTextKeyword2,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF2563EB),
+                                color: Color(0xFF2864E8),
                               ),
                             ),
                             TextSpan(text: descTextPart3),
@@ -357,8 +357,8 @@ class TaxiComingSoonDialog extends StatelessWidget {
                             TextSpan(
                               text: descLaunchHighlight,
                               style: const TextStyle(
-                                fontWeight: FontWeight.w900,
-                                color: Color(0xFF2563EB),
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF2864E8),
                               ),
                             ),
                           ],
@@ -374,21 +374,21 @@ class TaxiComingSoonDialog extends StatelessWidget {
                         child: ElevatedButton(
                           onPressed: () => Navigator.pop(context),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF2563EB),
+                            backgroundColor: const Color(0xFF2864E8),
                             foregroundColor: Colors.white,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(30),
                             ),
-                            shadowColor: const Color(0xFF2563EB).withValues(alpha: 0.4),
+                            shadowColor: const Color(0xFF2864E8).withValues(alpha: 0.4),
                           ),
                           child: Container(
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(30),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFF2563EB).withValues(alpha: 0.35),
+                                  color: const Color(0xFF2864E8).withValues(alpha: 0.35),
                                   blurRadius: 16,
                                   offset: const Offset(0, 6),
                                 ),
@@ -402,7 +402,7 @@ class TaxiComingSoonDialog extends StatelessWidget {
                                   btnText,
                                   style: GoogleFonts.inter(
                                     fontSize: 16,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                     color: Colors.white,
                                     letterSpacing: -0.2,
                                   ),
@@ -431,7 +431,7 @@ class _SunburstRaysPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, 40);
     final paint = Paint()
-      ..color = const Color(0xFF3B82F6).withValues(alpha: 0.05)
+      ..color = const Color(0xFF2864E8).withValues(alpha: 0.05)
       ..style = PaintingStyle.fill;
 
     const int totalRays = 12;

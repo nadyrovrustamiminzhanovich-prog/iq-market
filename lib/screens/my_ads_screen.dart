@@ -75,9 +75,9 @@ class _MyAdsScreenState extends State<MyAdsScreen> {
     return DefaultTabController(
       length: 3,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8F9FA),
+        backgroundColor: const Color(0xFFF4F7FC),
         appBar: AppBar(
-          title: Text(_t('title'), style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 18)),
+          title: Text(_t('title'), style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 18)),
           bottom: TabBar(
             tabs: [
               Tab(text: _t('tab_active')),
@@ -85,8 +85,8 @@ class _MyAdsScreenState extends State<MyAdsScreen> {
               Tab(text: _t('tab_archive')),
             ],
             labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w700),
-            indicatorColor: const Color(0xFF4A80F0),
-            labelColor: const Color(0xFF4A80F0),
+            indicatorColor: const Color(0xFF2864E8),
+            labelColor: const Color(0xFF2864E8),
             unselectedLabelColor: Colors.grey,
           ),
         ),
@@ -123,14 +123,14 @@ class _MyAdsScreenState extends State<MyAdsScreen> {
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF4A80F0), Color(0xFF3B82F6)],
+              colors: [Color(0xFF2864E8), Color(0xFF2864E8)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(29),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF4A80F0).withValues(alpha: 0.3),
+                color: const Color(0xFF2864E8).withValues(alpha: 0.3),
                 blurRadius: 18,
                 offset: const Offset(0, 8),
               )
@@ -150,9 +150,9 @@ class _MyAdsScreenState extends State<MyAdsScreen> {
                     const SizedBox(width: 8),
                     Text(
                       _t('post_btn'),
-                      style: GoogleFonts.plusJakartaSans(
+                      style: GoogleFonts.inter(
                         color: Colors.white,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                         fontSize: 15,
                         letterSpacing: 0.5,
                       ),
@@ -171,7 +171,7 @@ class _MyAdsScreenState extends State<MyAdsScreen> {
   Widget _buildAdsList(List<AdModel> ads) {
     return RefreshIndicator(
       onRefresh: _onRefresh,
-      color: const Color(0xFF4A80F0),
+      color: const Color(0xFF2864E8),
       child: ads.isEmpty
           ? ListView(
               // AlwaysScrollableScrollPhysics: без неё пустой список короче
@@ -317,9 +317,9 @@ class _MyAdsScreenState extends State<MyAdsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(ad.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 15, color: const Color(0xFF1E293B))),
+                          Text(ad.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 15, color: const Color(0xFF1E293B))),
                           const SizedBox(height: 6),
-                          Text('${ad.price.toInt()} ₸', style: GoogleFonts.inter(color: const Color(0xFF4A80F0), fontWeight: FontWeight.w900, fontSize: 17)),
+                          Text('${ad.price.toInt()} ₸', style: GoogleFonts.inter(color: const Color(0xFF2864E8), fontWeight: FontWeight.w700, fontSize: 17)),
                           const SizedBox(height: 6),
                           Row(
                             children: [
@@ -338,9 +338,9 @@ class _MyAdsScreenState extends State<MyAdsScreen> {
                           Row(
                             children: [
                               if (ad.condition != null && ad.condition!.isNotEmpty)
-                                _miniTag(ad.condition!, ad.condition == 'Новый' ? const Color(0xFF10B981) : Colors.blueGrey),
+                                _miniTag(ad.condition!, ad.condition == 'Новый' ? const Color(0xFF16A879) : Colors.blueGrey),
                               if (ad.hasDelivery)
-                                const Padding(padding: EdgeInsets.only(right: 6), child: Icon(Icons.local_shipping_rounded, size: 14, color: Color(0xFF4A80F0))),
+                                const Padding(padding: EdgeInsets.only(right: 6), child: Icon(Icons.local_shipping_rounded, size: 14, color: Color(0xFF2864E8))),
                               if (ad.canExchange)
                                 const Padding(padding: EdgeInsets.only(right: 6), child: Icon(Icons.swap_horizontal_circle_rounded, size: 14, color: Colors.orange)),
                             ],
@@ -383,7 +383,7 @@ class _MyAdsScreenState extends State<MyAdsScreen> {
                   style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF10B981),
+                  backgroundColor: const Color(0xFF16A879),
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
@@ -399,14 +399,14 @@ class _MyAdsScreenState extends State<MyAdsScreen> {
                     height: 38,
                     child: OutlinedButton.icon(
                       onPressed: () => _editAd(ad),
-                      icon: const Icon(Icons.edit_outlined, size: 15, color: Color(0xFF2563EB)),
+                      icon: const Icon(Icons.edit_outlined, size: 15, color: Color(0xFF2864E8)),
                       label: Text(
                         TranslationService.t('actionEditShort', widget.lang),
-                        style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF2563EB)),
+                        style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF2864E8)),
                       ),
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB).withValues(alpha: 0.05),
-                        side: BorderSide(color: const Color(0xFF2563EB).withValues(alpha: 0.2)),
+                        backgroundColor: const Color(0xFF2864E8).withValues(alpha: 0.05),
+                        side: BorderSide(color: const Color(0xFF2864E8).withValues(alpha: 0.2)),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         padding: EdgeInsets.zero,
                       ),
@@ -427,10 +427,10 @@ class _MyAdsScreenState extends State<MyAdsScreen> {
                         icon: const Icon(Icons.rocket_launch_rounded, size: 15, color: Colors.white),
                         label: Text(
                           'Активировать (+30д)',
-                          style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
+                          style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF10B981),
+                          backgroundColor: const Color(0xFF16A879),
                           elevation: 0,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           padding: EdgeInsets.zero,
@@ -446,14 +446,14 @@ class _MyAdsScreenState extends State<MyAdsScreen> {
                     height: 38,
                     child: OutlinedButton.icon(
                       onPressed: () => _editAd(ad),
-                      icon: const Icon(Icons.edit_outlined, size: 15, color: Color(0xFF2563EB)),
+                      icon: const Icon(Icons.edit_outlined, size: 15, color: Color(0xFF2864E8)),
                       label: Text(
                         TranslationService.t('actionEditShort', widget.lang),
-                        style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF2563EB)),
+                        style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF2864E8)),
                       ),
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB).withValues(alpha: 0.05),
-                        side: BorderSide(color: const Color(0xFF2563EB).withValues(alpha: 0.2)),
+                        backgroundColor: const Color(0xFF2864E8).withValues(alpha: 0.05),
+                        side: BorderSide(color: const Color(0xFF2864E8).withValues(alpha: 0.2)),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         padding: EdgeInsets.zero,
                       ),
@@ -472,7 +472,7 @@ class _MyAdsScreenState extends State<MyAdsScreen> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text('📁 ' + TranslationService.t('adArchivedSuccessMsg', widget.lang)),
-                                backgroundColor: const Color(0xFF64748B),
+                                backgroundColor: const Color(0xFF667085),
                                 behavior: SnackBarBehavior.floating,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                               ),
@@ -482,14 +482,14 @@ class _MyAdsScreenState extends State<MyAdsScreen> {
                           debugPrint('Error archiving ad: $e');
                         }
                       },
-                      icon: const Icon(Icons.archive_outlined, size: 15, color: Color(0xFF64748B)),
+                      icon: const Icon(Icons.archive_outlined, size: 15, color: Color(0xFF667085)),
                       label: Text(
                         TranslationService.t('actionToArchive', widget.lang),
-                        style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF64748B)),
+                        style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF667085)),
                       ),
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: const Color(0xFF64748B).withValues(alpha: 0.05),
-                        side: BorderSide(color: const Color(0xFF64748B).withValues(alpha: 0.2)),
+                        backgroundColor: const Color(0xFF667085).withValues(alpha: 0.05),
+                        side: BorderSide(color: const Color(0xFF667085).withValues(alpha: 0.2)),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         padding: EdgeInsets.zero,
                       ),
@@ -527,7 +527,7 @@ class _MyAdsScreenState extends State<MyAdsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('🚀 ' + TranslationService.t('adExtendedSuccessMsg', widget.lang), style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
-            backgroundColor: const Color(0xFF10B981),
+            backgroundColor: const Color(0xFF16A879),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),

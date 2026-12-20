@@ -49,9 +49,9 @@ class TaxiActiveBidsWidget extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF4A80F0).withValues(alpha: 0.3), width: 1.5),
+        border: Border.all(color: const Color(0xFF2864E8).withValues(alpha: 0.3), width: 1.5),
         boxShadow: [
-          BoxShadow(color: const Color(0xFF4A80F0).withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4)),
+          BoxShadow(color: const Color(0xFF2864E8).withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4)),
         ],
       ),
       child: Column(
@@ -59,11 +59,11 @@ class TaxiActiveBidsWidget extends StatelessWidget {
         children: [
           // ── Заголовок ──────────────────────────────────────────────────
           Row(children: [
-            const Icon(Icons.bolt_rounded, color: Color(0xFF4A80F0), size: 20),
+            const Icon(Icons.bolt_rounded, color: Color(0xFF2864E8), size: 20),
             const SizedBox(width: 6),
             Text(
               'Активные предложения торгов (${activeBids.length})',
-              style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 13, color: const Color(0xFF1E293B), letterSpacing: -0.2),
+              style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13, color: const Color(0xFF1E293B), letterSpacing: -0.2),
             ),
           ]),
           const SizedBox(height: 10),

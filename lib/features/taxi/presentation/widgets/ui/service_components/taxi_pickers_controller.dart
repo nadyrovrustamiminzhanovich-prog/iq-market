@@ -19,7 +19,7 @@ class TaxiPickersController {
       builder: (ctx, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: ColorScheme.dark(
-            primary: const Color(0xFF4A80F0),
+            primary: const Color(0xFF2864E8),
             onPrimary: Colors.white,
             surface: t.card,
             onSurface: t.text,
@@ -60,7 +60,7 @@ class TaxiPickersController {
       builder: (ctx, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: ColorScheme.dark(
-            primary: const Color(0xFF4A80F0),
+            primary: const Color(0xFF2864E8),
             onPrimary: Colors.white,
             surface: t.card,
             onSurface: t.text,
@@ -152,12 +152,12 @@ class TaxiPickersController {
                   margin: const EdgeInsets.symmetric(horizontal: 6),
                   decoration: BoxDecoration(
                     color: provider.passCnt == i + 1
-                        ? const Color(0xFF4A80F0)
+                        ? const Color(0xFF2864E8)
                         : t.card,
                     borderRadius: BorderRadius.circular(15),
                     border: Border.all(
                         color: provider.passCnt == i + 1
-                            ? const Color(0xFF4A80F0)
+                            ? const Color(0xFF2864E8)
                             : t.border),
                   ),
                   child: Center(

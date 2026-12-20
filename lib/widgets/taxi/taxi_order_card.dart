@@ -101,9 +101,9 @@ class _TaxiOrderCardState extends State<TaxiOrderCard> {
                 o['telegramChatId'] != null ||
                 o['telegramId'] != null));
 
-    const Color primaryBlue = Color(0xFF2563EB);
+    const Color primaryBlue = Color(0xFF2864E8);
     final Color darkText = t.isDark ? Colors.white : const Color(0xFF1E293B);
-    final Color subText = t.isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final Color subText = t.isDark ? const Color(0xFF94A3B8) : const Color(0xFF667085);
     final Color cardBg = t.isDark ? t.card : Colors.white;
     final Color borderColor = t.isDark ? t.border : const Color(0xFFF1F5F9);
 
@@ -213,7 +213,7 @@ class _TaxiOrderCardState extends State<TaxiOrderCard> {
                   '$price ₸',
                   style: GoogleFonts.inter(
                     fontSize: 17,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: primaryBlue,
                   ),
                 ),
@@ -411,7 +411,7 @@ class _TaxiOrderCardState extends State<TaxiOrderCard> {
                   'ПРЕДЛОЖИТЬ СВОЮ ЦЕНУ',
                   style: GoogleFonts.inter(
                     fontSize: 10,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: primaryBlue,
                     letterSpacing: 0.5,
                   ),
@@ -444,7 +444,7 @@ class _TaxiOrderCardState extends State<TaxiOrderCard> {
                       '$_bidPrice ₸',
                       style: GoogleFonts.inter(
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: t.isDark ? Colors.white : const Color(0xFF1E293B),
                       ),
                     ),
@@ -487,7 +487,7 @@ class _TaxiOrderCardState extends State<TaxiOrderCard> {
               'Предложить',
               style: GoogleFonts.inter(
                 fontSize: 12,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),

@@ -42,7 +42,7 @@ class CategoryData {
       kz: 'Автокөлік',
       ug: 'Машина',
       icon: Icons.directions_car_rounded,
-      color: const Color(0xFF4A80F0),
+      color: const Color(0xFF2864E8),
       subCategories: [
         SubCategoryModel(id: 'cars', ru: 'Легковые', kz: 'Жеңіл көліктер', ug: 'Кичик машина'),
         SubCategoryModel(id: 'trucks', ru: 'Грузовые', kz: 'Жүк көліктері', ug: 'Йүк машина'),
@@ -59,7 +59,7 @@ class CategoryData {
       kz: 'Электроника',
       ug: 'Электроника',
       icon: Icons.smartphone_rounded,
-      color: const Color(0xFF4A80F0),
+      color: const Color(0xFF2864E8),
       subCategories: [
         SubCategoryModel(id: 'phones', ru: 'Телефоны', kz: 'Телефондар', ug: 'Телефон'),
         SubCategoryModel(id: 'computers', ru: 'Компьютеры', kz: 'Компьютерлер', ug: 'Компьютер'),
@@ -75,7 +75,7 @@ class CategoryData {
       kz: 'Малбазар',
       ug: 'Малбазар',
       icon: Icons.pets_rounded,
-      color: const Color(0xFF4A80F0),
+      color: const Color(0xFF2864E8),
       subCategories: [
         SubCategoryModel(id: 'cattle', ru: 'КРС (Коровы/Быки)', kz: 'Ірі қара', ug: 'Кала'),
         SubCategoryModel(id: 'sheep', ru: 'Овцы/Козы', kz: 'Қой/Ешкі', ug: 'Қой/Өшкә'),
@@ -90,7 +90,7 @@ class CategoryData {
       kz: 'Өнімдер',
       ug: 'Мәһсулатлар',
       icon: Icons.shopping_basket_rounded,
-      color: const Color(0xFF4A80F0),
+      color: const Color(0xFF2864E8),
       subCategories: [
         SubCategoryModel(id: 'veggies', ru: 'Овощи/Зелень', kz: 'Көкөністер', ug: 'Көктат'),
         SubCategoryModel(id: 'fruits', ru: 'Фрукты', kz: 'Жемістер', ug: 'Мивә'),
@@ -109,7 +109,7 @@ class CategoryData {
       kz: 'Киім',
       ug: 'Кийим',
       icon: Icons.checkroom_rounded,
-      color: const Color(0xFF4A80F0),
+      color: const Color(0xFF2864E8),
       subCategories: [
         SubCategoryModel(id: 'men', ru: 'Мужская', kz: 'Ерлер', ug: 'Әрләр'),
         SubCategoryModel(id: 'women', ru: 'Женская', kz: 'Әйелдер', ug: 'Аяллар'),
@@ -125,7 +125,7 @@ class CategoryData {
       kz: 'Қызметтер',
       ug: 'Хизмәтләр',
       icon: Icons.build_rounded,
-      color: const Color(0xFF4A80F0),
+      color: const Color(0xFF2864E8),
       subCategories: [
         SubCategoryModel(id: 'repair', ru: 'Ремонт', kz: 'Жөндеу', ug: 'Ремонт'),
         SubCategoryModel(id: 'tech_repair', ru: 'Ремонт техники и телефонов', kz: 'Техника мен телефон жөндеу', ug: 'Техника вә телефон жөндәш'),
@@ -144,7 +144,7 @@ class CategoryData {
       kz: 'Жұмыс',
       ug: 'Хизмәт',
       icon: Icons.work_rounded,
-      color: const Color(0xFF4A80F0),
+      color: const Color(0xFF2864E8),
       subCategories: [
         SubCategoryModel(id: 'vacancies', ru: 'Вакансии', kz: 'Бос орындар', ug: 'Хизмәт'),
         SubCategoryModel(id: 'resumes', ru: 'Резюме', kz: 'Түйіндеме', ug: 'Резюме'),
@@ -158,7 +158,7 @@ class CategoryData {
       kz: 'Үй және бақша',
       ug: 'Өй вә бағ',
       icon: Icons.local_florist_rounded,
-      color: const Color(0xFF4A80F0),
+      color: const Color(0xFF2864E8),
       subCategories: [
         SubCategoryModel(id: 'furniture', ru: 'Мебель', kz: 'Жиһаз', ug: 'Җаваз'),
         SubCategoryModel(id: 'textile', ru: 'Ковры и текстиль (Көрпе)', kz: 'Кілемдер мен көрпеше', ug: 'Гиләм вә көрпә'),
@@ -175,7 +175,7 @@ class CategoryData {
       kz: 'Балалар әлемі',
       ug: 'Балилар дунияси',
       icon: Icons.child_care_rounded,
-      color: const Color(0xFF4A80F0),
+      color: const Color(0xFF2864E8),
       subCategories: [
         SubCategoryModel(id: 'toys', ru: 'Игрушки', kz: 'Ойыншықтар', ug: 'Оюнчуқ'),
         SubCategoryModel(id: 'strollers', ru: 'Коляски', kz: 'Арбалар', ug: 'Һарва'),
@@ -189,7 +189,7 @@ class CategoryData {
       kz: 'Жылжымайтын мүлік',
       ug: 'Мүлүк',
       icon: Icons.home_work_rounded,
-      color: const Color(0xFF4A80F0),
+      color: const Color(0xFF2864E8),
       subCategories: [
         SubCategoryModel(id: 'apartments', ru: 'Квартиры', kz: 'Пәтерлер', ug: 'Пәтерләр'),
         SubCategoryModel(id: 'houses', ru: 'Дома', kz: 'Үйлер', ug: 'Өйләр'),
@@ -205,7 +205,7 @@ class CategoryData {
       kz: 'Ауыл шаруашылығы',
       ug: 'Деҳқанчилиқ',
       icon: Icons.grass_rounded,
-      color: const Color(0xFF10B981),
+      color: const Color(0xFF16A879),
       subCategories: [
         SubCategoryModel(id: 'feed', ru: 'Корма (Сено/Зерно)', kz: 'Жем-шөп', ug: 'Йәм-шөп'),
         SubCategoryModel(id: 'machinery', ru: 'Сельхозтехника', kz: 'Ауыл шаруашылық техникасы', ug: 'Деҳқанчилиқ техникаси'),
@@ -262,7 +262,7 @@ class CategoryData {
       kz: 'Тегін беремін',
       ug: 'Һәқсиз беримән',
       icon: Icons.volunteer_activism_rounded,
-      color: const Color(0xFF10B981),
+      color: const Color(0xFF16A879),
     ),
     // Катч-олл для тех, кто не нашёл подходящую категорию среди остальных —
     // всегда последняя в списке, без подкатегорий.
@@ -272,7 +272,7 @@ class CategoryData {
       kz: 'Басқа',
       ug: 'Башқа',
       icon: Icons.more_horiz_rounded,
-      color: const Color(0xFF4A80F0),
+      color: const Color(0xFF2864E8),
     ),
   ];
 

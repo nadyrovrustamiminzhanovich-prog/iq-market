@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:iqmarket/features/directory/data/models/directory_models.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 /// Единая минималистичная векторная иконка разделов Справочника
 /// (используется на Главном экране, в шторке «Полезное рядом»,
 /// в списках, карточке заведения, форме добавления и Избранном).
+/// Все 6 разделов используют единый набор PhosphorIconsRegular
+/// с одинаковой толщиной линий.
 class DirectorySectionIcon extends StatelessWidget {
   final DirectorySection section;
   final double size;
@@ -11,45 +14,45 @@ class DirectorySectionIcon extends StatelessWidget {
   const DirectorySectionIcon({
     super.key,
     required this.section,
-    this.size = 28,
+    this.size = 24,
   });
 
   static List<Color> gradientFor(DirectorySection section) {
     switch (section) {
       case DirectorySection.cafe:
-        return const [Color(0xFFFFB454), Color(0xFFF97316)];
+        return const [Color(0xFFF6B46B), Color(0xFFF2A04B)];
       case DirectorySection.medicine:
-        return const [Color(0xFF4ADE80), Color(0xFF16A34A)];
+        return const [Color(0xFF2CC08F), Color(0xFF16A879)];
+      case DirectorySection.autoServices:
+        return const [Color(0xFF817FE5), Color(0xFF6866D9)];
       case DirectorySection.masters:
-        return const [Color(0xFF60A5FA), Color(0xFF2563EB)];
+        return const [Color(0xFF5AA0E8), Color(0xFF3989DF)];
       case DirectorySection.emergency:
-        return const [Color(0xFFFB7185), Color(0xFFEF4444)];
+        return const [Color(0xFFEC7C95), Color(0xFFE45F7C)];
       case DirectorySection.hotSprings:
-        return const [Color(0xFF22D3EE), Color(0xFF0891B2)];
+        return const [Color(0xFF36C0CE), Color(0xFF18A9B8)];
     }
   }
 
   static IconData iconDataFor(DirectorySection section) {
     switch (section) {
       case DirectorySection.cafe:
-        return Icons.restaurant_rounded;
+        return PhosphorIconsRegular.forkKnife;
       case DirectorySection.medicine:
-        return Icons.local_hospital_rounded;
+        return PhosphorIconsRegular.firstAid;
+      case DirectorySection.autoServices:
+        return PhosphorIconsRegular.car;
       case DirectorySection.masters:
-        return Icons.handyman_rounded;
+        return PhosphorIconsRegular.wrench;
       case DirectorySection.emergency:
-        return Icons.call_rounded;
+        return PhosphorIconsRegular.phoneCall;
       case DirectorySection.hotSprings:
-        return Icons.hot_tub_rounded;
+        return PhosphorIconsRegular.waves;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (section == DirectorySection.medicine) {
-      return _MedicalCrossIcon(size: size);
-    }
-
     final colors = gradientFor(section);
     final icon = iconDataFor(section);
 
@@ -64,57 +67,6 @@ class DirectorySectionIcon extends StatelessWidget {
         icon,
         size: size,
         color: Colors.white,
-      ),
-    );
-  }
-}
-
-class _MedicalCrossIcon extends StatelessWidget {
-  final double size;
-
-  const _MedicalCrossIcon({required this.size});
-
-  @override
-  Widget build(BuildContext context) {
-    final double armThickness = size * 0.38;
-    final double radius = armThickness * 0.42;
-
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: armThickness,
-            height: size * 0.88,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF4ADE80), Color(0xFF16A34A)],
-              ),
-              borderRadius: BorderRadius.circular(radius),
-            ),
-          ),
-          Container(
-            width: size * 0.88,
-            height: armThickness,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF4ADE80), Color(0xFF16A34A)],
-              ),
-              borderRadius: BorderRadius.circular(radius),
-            ),
-          ),
-          Icon(
-            Icons.add_rounded,
-            size: size * 0.42,
-            color: Colors.white.withValues(alpha: 0.92),
-          ),
-        ],
       ),
     );
   }

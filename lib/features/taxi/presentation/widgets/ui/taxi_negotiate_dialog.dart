@@ -58,7 +58,7 @@ void showTaxiNegotiateDialog(
             Text(
               provider.translate('suggest_price'),
               style: GoogleFonts.inter(
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 color: t.text,
                 fontSize: 16,
               ),
@@ -98,7 +98,7 @@ void showTaxiNegotiateDialog(
                     textAlign: TextAlign.center,
                     style: GoogleFonts.inter(
                       fontSize: 32,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       color: t.text,
                     ),
                     decoration: InputDecoration(
@@ -229,7 +229,7 @@ void showTaxiNegotiateDialog(
                           provider.translate('send_offer').toUpperCase(),
                           style: GoogleFonts.inter(
                             fontSize: 15,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             color: Colors.white,
                           ),
                         ),

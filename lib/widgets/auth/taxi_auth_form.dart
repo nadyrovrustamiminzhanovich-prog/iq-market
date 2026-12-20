@@ -202,7 +202,7 @@ class _TaxiAuthFormState extends State<TaxiAuthForm> {
       ),
       child: _isLoading 
         ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-        : Text(_isRegister ? p.translate('register_btn') : p.translate('login_btn'), style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
+        : Text(_isRegister ? p.translate('register_btn') : p.translate('login_btn'), style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
     ),
   );
 

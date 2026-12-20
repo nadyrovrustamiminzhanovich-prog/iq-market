@@ -66,7 +66,7 @@ class TaxiDriverSearchForm extends StatelessWidget {
                   child: Container(
                     width: 1.5,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF4A80F0).withValues(alpha: 0.3),
+                      color: const Color(0xFF2864E8).withValues(alpha: 0.3),
                     ),
                   ),
                 ),
@@ -95,7 +95,7 @@ class TaxiDriverSearchForm extends StatelessWidget {
                           shape: BoxShape.circle,
                           border: Border.all(color: const Color(0xFFF1F5F9)),
                         ),
-                        child: const Icon(Icons.swap_vert_rounded, color: Color(0xFF1E5EE6), size: 20),
+                        child: const Icon(Icons.swap_vert_rounded, color: Color(0xFF2864E8), size: 20),
                       ),
                     ),
                   ),
@@ -132,12 +132,12 @@ class TaxiDriverSearchForm extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: const Color(0xFFEEF3FD),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(
                       Icons.calendar_today_rounded,
-                      color: Color(0xFF1E5EE6),
+                      color: Color(0xFF2864E8),
                       size: 18,
                     ),
                   ),
@@ -151,8 +151,8 @@ class TaxiDriverSearchForm extends StatelessWidget {
                           provider.translate('date_time_label'),
                           style: GoogleFonts.inter(
                             fontSize: 10,
-                            color: const Color(0xFF64748B),
-                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF667085),
+                            fontWeight: FontWeight.w700,
                             letterSpacing: 0.3,
                           ),
                         ),

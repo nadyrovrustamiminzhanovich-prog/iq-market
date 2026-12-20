@@ -30,7 +30,7 @@ class KazakhstanLicensePlate extends StatelessWidget {
           style: GoogleFonts.inter(
             fontSize: 11,
             fontWeight: FontWeight.bold,
-            color: const Color(0xFF64748B),
+            color: const Color(0xFF667085),
           ),
         ),
       );
@@ -87,7 +87,7 @@ class KazakhstanLicensePlate extends StatelessWidget {
                     'KZ',
                     style: GoogleFonts.inter(
                       fontSize: 7.5,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       color: Colors.white,
                       letterSpacing: 0.5,
                       height: 1,
@@ -104,7 +104,7 @@ class KazakhstanLicensePlate extends StatelessWidget {
                 mainPart,
                 style: GoogleFonts.firaCode(
                   fontSize: fontSize,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                   color: const Color(0xFF0F172A),
                   letterSpacing: 1.1,
                 ),
@@ -119,7 +119,7 @@ class KazakhstanLicensePlate extends StatelessWidget {
                   regionPart,
                   style: GoogleFonts.firaCode(
                     fontSize: fontSize,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     color: const Color(0xFF0F172A),
                     letterSpacing: 0.5,
                   ),

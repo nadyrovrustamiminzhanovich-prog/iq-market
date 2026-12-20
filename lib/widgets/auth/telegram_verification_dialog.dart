@@ -337,7 +337,7 @@ class _TelegramVerificationDialogState extends State<TelegramVerificationDialog>
         const SizedBox(height: 16),
         Text(
           'Привязка Telegram',
-          style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w900, color: t.text),
+          style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w700, color: t.text),
         ),
         const SizedBox(height: 8),
         Text(
@@ -425,7 +425,7 @@ class _TelegramVerificationDialogState extends State<TelegramVerificationDialog>
             ),
             child: _isWaitingForBot 
               ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-              : Text(TranslationService.t('openTelegramBtn', Provider.of<AppConfigProvider>(context, listen: false).language), style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 15)),
+              : Text(TranslationService.t('openTelegramBtn', Provider.of<AppConfigProvider>(context, listen: false).language), style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 15)),
           ),
         ),
         const SizedBox(height: 12),
@@ -463,7 +463,7 @@ class _TelegramVerificationDialogState extends State<TelegramVerificationDialog>
         const SizedBox(height: 24),
         Text(
           'Введите 6-значный код:',
-          style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w800, color: t.text),
+          style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: t.text),
         ),
         const SizedBox(height: 16),
 
@@ -515,7 +515,7 @@ class _TelegramVerificationDialogState extends State<TelegramVerificationDialog>
                     alignment: Alignment.center,
                     child: Text(
                       char,
-                      style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w900, color: t.text),
+                      style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w700, color: t.text),
                     ),
                   );
                 }),
@@ -542,7 +542,7 @@ class _TelegramVerificationDialogState extends State<TelegramVerificationDialog>
           const SizedBox(height: 4),
           Text(
             'Запросить повторно через ${(_timerSeconds ~/ 60).toString().padLeft(2, '0')}:${(_timerSeconds % 60).toString().padLeft(2, '0')}',
-            style: GoogleFonts.inter(color: const Color(0xFF0088CC), fontSize: 13, fontWeight: FontWeight.w800),
+            style: GoogleFonts.inter(color: const Color(0xFF0088CC), fontSize: 13, fontWeight: FontWeight.w700),
           ),
         ]
         else
@@ -565,7 +565,7 @@ class _TelegramVerificationDialogState extends State<TelegramVerificationDialog>
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               elevation: 0,
             ),
-            child: Text(TranslationService.t('confirmBtnCap', Provider.of<AppConfigProvider>(context, listen: false).language), style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 15)),
+            child: Text(TranslationService.t('confirmBtnCap', Provider.of<AppConfigProvider>(context, listen: false).language), style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 15)),
           ),
         ),
       ],

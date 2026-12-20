@@ -68,7 +68,7 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('«${item.title}» одобрено и опубликовано ✅'),
-          backgroundColor: const Color(0xFF10B981),
+          backgroundColor: const Color(0xFF16A879),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -217,7 +217,7 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
                     'Передать владельцу',
                     style: GoogleFonts.inter(
                       fontSize: 18,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: const Color(0xFF0F172A),
                     ),
                   ),
@@ -229,7 +229,7 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
                     style: GoogleFonts.inter(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF2563EB),
+                      color: const Color(0xFF2864E8),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -237,7 +237,7 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
                     'После передачи у клиента откроется чат в приложении, а владелец сможет редактировать карточку (любые правки придут к вам на проверку).',
                     style: GoogleFonts.inter(
                       fontSize: 12,
-                      color: const Color(0xFF64748B),
+                      color: const Color(0xFF667085),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -347,15 +347,15 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
                                   horizontal: 4, vertical: 4),
                               leading: CircleAvatar(
                                 backgroundColor: isPhoneMatch
-                                    ? const Color(0xFFDCFCE7)
-                                    : const Color(0xFFEFF6FF),
+                                    ? const Color(0xFFEAF8F3)
+                                    : const Color(0xFFEEF3FD),
                                 child: Text(
                                   displayName[0].toUpperCase(),
                                   style: GoogleFonts.inter(
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                     color: isPhoneMatch
-                                        ? const Color(0xFF15803D)
-                                        : const Color(0xFF2563EB),
+                                        ? const Color(0xFF16A879)
+                                        : const Color(0xFF2864E8),
                                   ),
                                 ),
                               ),
@@ -376,8 +376,8 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
                                   if (isCurrent)
                                     _miniBadge(
                                       'Текущий',
-                                      const Color(0xFFEFF6FF),
-                                      const Color(0xFF2563EB),
+                                      const Color(0xFFEEF3FD),
+                                      const Color(0xFF2864E8),
                                     )
                                   else if (isBanned)
                                     _miniBadge(
@@ -388,8 +388,8 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
                                   else if (isPhoneMatch)
                                     _miniBadge(
                                       'Совпадает номер',
-                                      const Color(0xFFDCFCE7),
-                                      const Color(0xFF15803D),
+                                      const Color(0xFFEAF8F3),
+                                      const Color(0xFF16A879),
                                     ),
                                 ],
                               ),
@@ -399,7 +399,7 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.inter(
                                   fontSize: 12,
-                                  color: const Color(0xFF64748B),
+                                  color: const Color(0xFF667085),
                                 ),
                               ),
                               trailing: (isCurrent || isBanned)
@@ -473,7 +473,7 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
           ElevatedButton(
             onPressed: () => Navigator.pop(dCtx, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
+              backgroundColor: const Color(0xFF2864E8),
               foregroundColor: Colors.white,
             ),
             child: const Text('Передать'),
@@ -497,7 +497,7 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
           content: Text(
             'Карточка «${item.title}» передана: $ownerName (чат включён) ✅',
           ),
-          backgroundColor: const Color(0xFF10B981),
+          backgroundColor: const Color(0xFF16A879),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -517,7 +517,7 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
     final lang = Provider.of<AppConfigProvider>(context).language;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF4F7FC),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -531,7 +531,7 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
           'Справочник города',
           style: GoogleFonts.inter(
             fontSize: 18,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: const Color(0xFF0F172A),
           ),
         ),
@@ -543,9 +543,9 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
         ],
         bottom: TabBar(
           controller: _tabController,
-          labelColor: const Color(0xFF2563EB),
-          unselectedLabelColor: const Color(0xFF64748B),
-          indicatorColor: const Color(0xFF2563EB),
+          labelColor: const Color(0xFF2864E8),
+          unselectedLabelColor: const Color(0xFF667085),
+          indicatorColor: const Color(0xFF2864E8),
           tabs: [
             Tab(text: 'Проверка (${_pending.length})'),
             Tab(text: 'Активные (${_approved.length})'),
@@ -563,7 +563,7 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
           );
           if (added == true) _loadAll();
         },
-        backgroundColor: const Color(0xFF2563EB),
+        backgroundColor: const Color(0xFF2864E8),
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add_rounded),
         label: Text(
@@ -688,7 +688,7 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
                         icon: const Icon(
                           Icons.swap_horiz_rounded,
                           size: 20,
-                          color: Color(0xFF2563EB),
+                          color: Color(0xFF2864E8),
                         ),
                         onPressed: () => _openTransferSheet(item),
                       ),
@@ -721,7 +721,7 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
                     item.title,
                     style: GoogleFonts.inter(
                       fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: const Color(0xFF0F172A),
                     ),
                   ),
@@ -730,7 +730,7 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
                     '${item.city}${item.address.isNotEmpty ? ' • ${item.address}' : ''} • ${item.phone}',
                     style: GoogleFonts.inter(
                       fontSize: 12.5,
-                      color: const Color(0xFF475569),
+                      color: const Color(0xFF667085),
                     ),
                   ),
                   if (item.authorName.isNotEmpty ||
@@ -742,7 +742,7 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: item.allowChat
-                            ? const Color(0xFF059669)
+                            ? const Color(0xFF16A879)
                             : const Color(0xFF94A3B8),
                       ),
                     ),
@@ -769,7 +769,7 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
                           child: ElevatedButton(
                             onPressed: () => _approve(item),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF10B981),
+                              backgroundColor: const Color(0xFF16A879),
                               foregroundColor: Colors.white,
                               elevation: 0,
                               shape: RoundedRectangleBorder(

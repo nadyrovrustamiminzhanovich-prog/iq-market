@@ -132,7 +132,7 @@ class ProductStatusBanners extends StatelessWidget {
                   title,
                   style: GoogleFonts.inter(
                     fontSize: 14,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: const Color(0xFF991B1B),
                   ),
                 ),

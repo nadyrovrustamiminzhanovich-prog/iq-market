@@ -652,7 +652,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return const Scaffold(
         backgroundColor: Color(0xFFF1F5F9),
         body: Center(
-          child: CircularProgressIndicator(color: Color(0xFF4A80F0)),
+          child: CircularProgressIndicator(color: Color(0xFF2864E8)),
         ),
       );
     }
@@ -666,7 +666,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
     final isBlocked = config.isUserBlocked(_otherUserId);
     const chatBg = Color(0xFFF1F5F9); 
-    const myBubbleColor = Color(0xFF3B82F6);
+    const myBubbleColor = Color(0xFF2864E8);
     const otherBubbleColor = Colors.white;
 
     final secondsRemaining = VoiceLimitsConfig.maxDurationSeconds - _recorderController.recordSeconds;
@@ -686,7 +686,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               child: StreamBuilder<List<MessageModel>>(
                 stream: _messagesStream,
                 builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator(color: Color(0xFF4A80F0)));
+                  if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator(color: Color(0xFF2864E8)));
                   final messages = snapshot.data ?? [];
                   if (messages.isEmpty) return _buildEmptyState();
                   

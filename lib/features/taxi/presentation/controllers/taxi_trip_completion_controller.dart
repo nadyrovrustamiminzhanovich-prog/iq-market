@@ -162,7 +162,7 @@ class TaxiTripCompletionController {
                           'Поездка состоялась? 🚙',
                           textAlign: TextAlign.center,
                           style: GoogleFonts.inter(
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             fontSize: 20,
                             color: t.text,
                           ),

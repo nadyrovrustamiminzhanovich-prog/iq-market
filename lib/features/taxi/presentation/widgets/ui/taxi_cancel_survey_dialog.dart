@@ -56,7 +56,7 @@ void showTaxiCancelSurveyDialog(
               style: GoogleFonts.inter(
                 fontSize: 20,
                 color: t.text,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 8),
@@ -200,7 +200,7 @@ void showTaxiCancelSurveyDialog(
                           'ПОДТВЕРДИТЬ ОТМЕНУ',
                           style: GoogleFonts.inter(
                             fontSize: 15,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             color: selectedReason == null ? t.sub : Colors.white,
                           ),
                         ),

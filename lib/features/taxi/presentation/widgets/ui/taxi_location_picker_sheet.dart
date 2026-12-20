@@ -101,7 +101,7 @@ Future<void> showTaxiLocationPickerSheet({
                     leading: const Icon(
                       Icons.location_on_rounded,
                       size: 20,
-                      color: Color(0xFF4A80F0),
+                      color: Color(0xFF2864E8),
                     ),
                     title: Text(
                       city,

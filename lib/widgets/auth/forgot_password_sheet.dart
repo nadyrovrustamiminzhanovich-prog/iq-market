@@ -41,11 +41,11 @@ class ForgotPasswordSheet {
                   ),
                 ),
                 const SizedBox(height: 25),
-                const Icon(Icons.lock_reset_rounded, color: Color(0xFF4A80F0), size: 54),
+                const Icon(Icons.lock_reset_rounded, color: Color(0xFF2864E8), size: 54),
                 const SizedBox(height: 20),
                 Text(
                   t('forgot_title'),
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
                 Text(
@@ -80,7 +80,7 @@ class ForgotPasswordSheet {
                             }
                           },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF4A80F0),
+                      backgroundColor: const Color(0xFF2864E8),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     ),
                     child: isLoading
@@ -92,7 +92,7 @@ class ForgotPasswordSheet {
                         : Text(
                             t('forgot_send'),
                             style: const TextStyle(
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w700,
                               fontSize: 16,
                               color: Colors.white,
                             ),

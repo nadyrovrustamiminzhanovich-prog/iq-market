@@ -58,8 +58,8 @@ class ProductReviewsSection extends StatelessWidget {
           icon: const Icon(Icons.rate_review_rounded),
           label: Text(TranslationService.t('leave_review', lang)),
           style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xFF4A80F0),
-            side: const BorderSide(color: Color(0xFF4A80F0)),
+            foregroundColor: const Color(0xFF2864E8),
+            side: const BorderSide(color: Color(0xFF2864E8)),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           ),
         ),
@@ -80,7 +80,7 @@ class ProductReviewsSection extends StatelessWidget {
                     children: [
                       Text(
                         review.fromUserName,
-                        style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 14),
+                        style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 14),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -190,7 +190,7 @@ class ProductReviewsSection extends StatelessWidget {
                 children: [
                   Text(
                     TranslationService.t('all_reviews_title', lang).replaceAll('{count}', reviews.length.toString()),
-                    style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w900),
+                    style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                   const Spacer(),
                   IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.pop(ctx)),
@@ -225,7 +225,7 @@ class ProductReviewsSection extends StatelessWidget {
             children: [
               Text(
                 TranslationService.t('reviews', lang),
-                style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w800),
+                style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700),
               ),
               if (seller != null)
                 Row(
@@ -234,7 +234,7 @@ class ProductReviewsSection extends StatelessWidget {
                     const SizedBox(width: 4),
                     Text(
                       (seller!.reviewsCount < 5 ? 5.0 : seller!.rating).toStringAsFixed(1),
-                      style: GoogleFonts.inter(fontWeight: FontWeight.w900),
+                      style: GoogleFonts.inter(fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
@@ -271,7 +271,7 @@ class ProductReviewsSection extends StatelessWidget {
                       onPressed: () => _showAllReviewsSheet(context, reviews),
                       child: Text(
                         TranslationService.t('see_all_reviews', lang).replaceAll('{count}', reviews.length.toString()),
-                        style: const TextStyle(color: Color(0xFF4A80F0), fontWeight: FontWeight.bold),
+                        style: const TextStyle(color: Color(0xFF2864E8), fontWeight: FontWeight.bold),
                       ),
                     ),
                   const SizedBox(height: 16),

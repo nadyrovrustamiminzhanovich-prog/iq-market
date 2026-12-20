@@ -49,15 +49,15 @@ class TaxiRouteRow extends StatelessWidget {
                 color: hasError
                     ? const Color(0xFFFFF1F2)
                     : isFrom
-                        ? const Color(0xFFEFF6FF)
-                        : const Color(0xFFF0FDF4),
+                        ? const Color(0xFFEEF3FD)
+                        : const Color(0xFFEAF8F3),
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: hasError
                       ? const Color(0xFFFDA4AF)
                       : isFrom
-                          ? const Color(0xFF3B82F6)
-                          : const Color(0xFF22C55E),
+                          ? const Color(0xFF2864E8)
+                          : const Color(0xFF16A879),
                   width: 2.2,
                 ),
                 boxShadow: [
@@ -65,8 +65,8 @@ class TaxiRouteRow extends StatelessWidget {
                     color: (hasError
                             ? const Color(0xFFE11D48)
                             : isFrom
-                                ? const Color(0xFF3B82F6)
-                                : const Color(0xFF22C55E))
+                                ? const Color(0xFF2864E8)
+                                : const Color(0xFF16A879))
                         .withValues(alpha: 0.12),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
@@ -79,14 +79,14 @@ class TaxiRouteRow extends StatelessWidget {
                         Icons.circle,
                         color: hasError
                             ? const Color(0xFFE11D48)
-                            : const Color(0xFF3B82F6),
+                            : const Color(0xFF2864E8),
                         size: 6.5,
                       )
                     : Icon(
                         Icons.location_on_rounded,
                         color: hasError
                             ? const Color(0xFFE11D48)
-                            : const Color(0xFF22C55E),
+                            : const Color(0xFF16A879),
                         size: 10,
                       ),
               ),
@@ -119,7 +119,7 @@ class TaxiRouteRow extends StatelessWidget {
                               style: GoogleFonts.inter(
                                 color: const Color(0xFFE11D48),
                                 fontSize: 9.5,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 letterSpacing: 0.5,
                               ),
                             ),

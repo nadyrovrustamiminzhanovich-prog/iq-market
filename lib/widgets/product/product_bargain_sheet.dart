@@ -66,7 +66,7 @@ class ProductBargainSheet {
                     TranslationService.t('bargain_propose', lang),
                     style: GoogleFonts.inter(
                       fontSize: 22,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       color: const Color(0xFF0F172A),
                     ),
                   ),
@@ -83,8 +83,8 @@ class ProductBargainSheet {
                     enabled: !isSending,
                     style: GoogleFonts.inter(
                       fontSize: 28,
-                      fontWeight: FontWeight.w900,
-                      color: const Color(0xFF4A80F0),
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF2864E8),
                     ),
                     inputFormatters: [
                       TextInputFormatter.withFunction((oldValue, newValue) {
@@ -235,7 +235,7 @@ class ProductBargainSheet {
                               }
                             },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF4A80F0),
+                        backgroundColor: const Color(0xFF2864E8),
                         foregroundColor: Colors.white,
                         minimumSize: const Size(0, 64),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -252,7 +252,7 @@ class ProductBargainSheet {
                             )
                           : Text(
                               TranslationService.t('send_to_seller', lang),
-                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                             ),
                     ),
                   ),

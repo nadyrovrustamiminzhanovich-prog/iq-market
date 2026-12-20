@@ -161,8 +161,8 @@ class TaxiActionGateController {
               Text(
                 titleText,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
-                  fontWeight: FontWeight.w900,
+                style: GoogleFonts.inter(
+                  fontWeight: FontWeight.w700,
                   fontSize: 19,
                   color: t.text,
                 ),
@@ -193,9 +193,9 @@ class TaxiActionGateController {
                       ),
                       child: Text(
                         cancelText,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: GoogleFonts.inter(
                           color: t.sub,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           fontSize: 12.5,
                         ),
                       ),
@@ -214,8 +214,8 @@ class TaxiActionGateController {
                       ),
                       child: Text(
                         confirmText,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontWeight: FontWeight.w900,
+                        style: GoogleFonts.inter(
+                          fontWeight: FontWeight.w700,
                           fontSize: 12.5,
                         ),
                       ),
@@ -291,11 +291,11 @@ class TaxiActionGateController {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: const BoxDecoration(
-                color: Color(0xFFEFF6FF),
+                color: Color(0xFFEEF3FD),
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.lock_outline_rounded,
-                  color: Color(0xFF4A80F0), size: 40),
+                  color: Color(0xFF2864E8), size: 40),
             ),
             const SizedBox(height: 20),
             Text(
@@ -303,7 +303,7 @@ class TaxiActionGateController {
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
                 fontSize: 20,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 color: t.text,
               ),
             ),
@@ -366,13 +366,13 @@ class TaxiActionGateController {
                         height: 56,
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFF4A80F0), Color(0xFF4A80F0)],
+                            colors: [Color(0xFF2864E8), Color(0xFF2864E8)],
                           ),
                           borderRadius: BorderRadius.circular(18),
                           boxShadow: [
                             BoxShadow(
                               color:
-                                  const Color(0xFF4A80F0).withValues(alpha: 0.3),
+                                  const Color(0xFF2864E8).withValues(alpha: 0.3),
                               blurRadius: 12,
                               offset: const Offset(0, 4),
                             ),
@@ -389,7 +389,7 @@ class TaxiActionGateController {
                                 'Создать поездку',
                                 style: GoogleFonts.inter(
                                   color: Colors.white,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 15,
                                 ),
                               ),

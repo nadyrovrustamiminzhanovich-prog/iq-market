@@ -121,14 +121,14 @@ class ImagePickerSection extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(Icons.swap_horiz_rounded, size: 15, color: Color(0xFF4A80F0)),
+                const Icon(Icons.swap_horiz_rounded, size: 15, color: Color(0xFF2864E8)),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     _reorderHint(lang),
                     style: GoogleFonts.inter(
                       fontSize: 11.5,
-                      color: const Color(0xFF64748B),
+                      color: const Color(0xFF667085),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -146,7 +146,7 @@ class ImagePickerSection extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Icon(Icons.info, size: 18, color: Color(0xFF1A73E8)),
+              const Icon(Icons.info, size: 18, color: Color(0xFF2864E8)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -199,7 +199,7 @@ class ImagePickerSection extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFEBF3FF),
+        color: const Color(0xFFEEF3FD),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0xFFD6E4FF), width: 1),
       ),
@@ -222,7 +222,7 @@ class ImagePickerSection extends StatelessWidget {
                       color: const Color(0xFFD2E3FC),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Icon(Icons.image_rounded, color: Color(0xFF1A73E8), size: 24),
+                    child: const Icon(Icons.image_rounded, color: Color(0xFF2864E8), size: 24),
                   ),
                   Positioned(
                     bottom: -2,
@@ -230,7 +230,7 @@ class ImagePickerSection extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(2),
                       decoration: const BoxDecoration(
-                        color: Color(0xFF1A73E8),
+                        color: Color(0xFF2864E8),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(Icons.add, color: Colors.white, size: 10),
@@ -252,7 +252,7 @@ class ImagePickerSection extends StatelessWidget {
                 TranslationService.t('photo_desc', lang),
                 style: GoogleFonts.inter(
                   fontSize: 11,
-                  color: const Color(0xFF64748B),
+                  color: const Color(0xFF667085),
                   height: 1.3,
                 ),
               ),
@@ -320,7 +320,7 @@ class ImagePickerSection extends StatelessWidget {
                 TranslationService.t('video_desc', lang),
                 style: GoogleFonts.inter(
                   fontSize: 11,
-                  color: const Color(0xFF64748B),
+                  color: const Color(0xFF667085),
                   height: 1.3,
                 ),
               ),

@@ -39,7 +39,7 @@ class TaxiSettingsScreen extends StatelessWidget {
         ),
         title: Text(
           taxiProvider.translate('settings'),
-          style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w800),
+          style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w700),
         ),
       ),
       body: ListView(
@@ -67,10 +67,10 @@ class TaxiSettingsScreen extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         taxiProvider.translate('driver_role').toUpperCase(),
-                        style: GoogleFonts.inter(color: t.sub, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.3),
+                        style: GoogleFonts.inter(color: t.sub, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 0.3),
                       ),
                       const SizedBox(height: 4),
-                      Text(driverRatingStr, style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w900, fontSize: 13)),
+                      Text(driverRatingStr, style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w700, fontSize: 13)),
                       const SizedBox(height: 2),
                       Text(
                         driverReviewCount < 5
@@ -87,14 +87,14 @@ class TaxiSettingsScreen extends StatelessWidget {
                 Expanded(
                   child: Column(
                     children: [
-                      const Icon(Icons.directions_walk_rounded, color: Color(0xFF4A80F0), size: 24),
+                      const Icon(Icons.directions_walk_rounded, color: Color(0xFF2864E8), size: 24),
                       const SizedBox(height: 6),
                       Text(
                         taxiProvider.translate('passenger_role').toUpperCase(),
-                        style: GoogleFonts.inter(color: t.sub, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.3),
+                        style: GoogleFonts.inter(color: t.sub, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 0.3),
                       ),
                       const SizedBox(height: 4),
-                      Text(passengerRatingStr, style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w900, fontSize: 13)),
+                      Text(passengerRatingStr, style: GoogleFonts.inter(color: t.text, fontWeight: FontWeight.w700, fontSize: 13)),
                       const SizedBox(height: 2),
                       Text(
                         passengerReviewCount < 5
@@ -120,7 +120,7 @@ class TaxiSettingsScreen extends StatelessWidget {
                         const SizedBox(height: 6),
                         Text(
                           taxiProvider.translate('history').toUpperCase(),
-                          style: GoogleFonts.inter(color: t.accent, fontWeight: FontWeight.w800, fontSize: 9, letterSpacing: 0.5),
+                          style: GoogleFonts.inter(color: t.accent, fontWeight: FontWeight.w700, fontSize: 9, letterSpacing: 0.5),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -152,7 +152,7 @@ class TaxiSettingsScreen extends StatelessWidget {
 
   Widget _sectionHeader(dynamic t, String title) => Padding(
     padding: const EdgeInsets.only(left: 4, bottom: 10, top: 12),
-    child: Text(title.toUpperCase(), style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w800, color: t.sub, letterSpacing: 1)),
+    child: Text(title.toUpperCase(), style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: t.sub, letterSpacing: 1)),
   );
 
   Widget _tile(dynamic t, IconData i, String title, Widget a) => ListTile(

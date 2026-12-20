@@ -58,7 +58,7 @@ class PostAdInput extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(label, style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 15, color: const Color(0xFF0F172A))),
+                Text(label, style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 15, color: const Color(0xFF0F172A))),
                 if (isRequired)
                   const Text(' *', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 15)),
               ],
@@ -93,7 +93,7 @@ class PostAdInput extends StatelessWidget {
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5)),
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5)),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF4A80F0), width: 1.5)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF2864E8), width: 1.5)),
           ),
         ),
       ],
@@ -120,11 +120,11 @@ class PostAdChoiceChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF4A80F0) : const Color(0xFFF1F5F9),
+          color: isSelected ? const Color(0xFF2864E8) : const Color(0xFFF1F5F9),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: isSelected ? const Color(0xFF4A80F0) : const Color(0xFFE2E8F0)),
+          border: Border.all(color: isSelected ? const Color(0xFF2864E8) : const Color(0xFFE2E8F0)),
         ),
-        child: Text(label, style: GoogleFonts.inter(color: isSelected ? Colors.white : const Color(0xFF64748B), fontWeight: FontWeight.w700, fontSize: 13)),
+        child: Text(label, style: GoogleFonts.inter(color: isSelected ? Colors.white : const Color(0xFF667085), fontWeight: FontWeight.w700, fontSize: 13)),
       ),
     );
   }
@@ -160,10 +160,10 @@ class PostAdOptionSwitch extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: const Color(0xFFEBF3FF),
+              color: const Color(0xFFEEF3FD),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, color: const Color(0xFF1A73E8), size: 20),
+            child: Icon(icon, color: const Color(0xFF2864E8), size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -180,7 +180,7 @@ class PostAdOptionSwitch extends StatelessWidget {
             value: value,
             onChanged: onChanged,
             activeThumbColor: Colors.white,
-            activeTrackColor: const Color(0xFF1A73E8),
+            activeTrackColor: const Color(0xFF2864E8),
             inactiveThumbColor: Colors.white,
             inactiveTrackColor: const Color(0xFFE2E8F0),
             trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
@@ -221,7 +221,7 @@ class PostAdSpecsContainer extends StatelessWidget {
             children: [
               Icon(icon, color: color, size: 24),
               const SizedBox(width: 10),
-              Text(title, style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 16, color: color)),
+              Text(title, style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16, color: color)),
             ],
           ),
           const SizedBox(height: 20),

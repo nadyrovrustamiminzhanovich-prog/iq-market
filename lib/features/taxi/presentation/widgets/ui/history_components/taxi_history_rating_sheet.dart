@@ -51,7 +51,7 @@ void showTaxiHistoryRatingSheet(
             const SizedBox(height: 4),
             Text(
               targetUserName,
-              style: GoogleFonts.inter(fontSize: 22, color: t.text, fontWeight: FontWeight.w900),
+              style: GoogleFonts.inter(fontSize: 22, color: t.text, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 24),
             // Star rating
@@ -105,7 +105,7 @@ void showTaxiHistoryRatingSheet(
                     decoration: BoxDecoration(
                       gradient: isChipSelected
                           ? const LinearGradient(
-                              colors: [Color(0xFF4A80F0), Color(0xFF6366F1)],
+                              colors: [Color(0xFF2864E8), Color(0xFF6366F1)],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             )
@@ -116,7 +116,7 @@ void showTaxiHistoryRatingSheet(
                       boxShadow: isChipSelected
                           ? [
                               BoxShadow(
-                                color: const Color(0xFF4A80F0).withValues(alpha: 0.3),
+                                color: const Color(0xFF2864E8).withValues(alpha: 0.3),
                                 blurRadius: 8,
                                 offset: const Offset(0, 3),
                               ),
@@ -152,7 +152,7 @@ void showTaxiHistoryRatingSheet(
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(20),
-                  borderSide: const BorderSide(color: Color(0xFF4A80F0)),
+                  borderSide: const BorderSide(color: Color(0xFF2864E8)),
                 ),
               ),
             ),
@@ -182,7 +182,7 @@ void showTaxiHistoryRatingSheet(
                         'Отзыв отправлен! Спасибо за вашу оценку ⭐',
                         style: GoogleFonts.inter(fontWeight: FontWeight.w600),
                       ),
-                      backgroundColor: const Color(0xFF10B981),
+                      backgroundColor: const Color(0xFF16A879),
                       behavior: SnackBarBehavior.floating,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     ),
@@ -194,14 +194,14 @@ void showTaxiHistoryRatingSheet(
                 height: 56,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF10B981), Color(0xFF059669)],
+                    colors: [Color(0xFF16A879), Color(0xFF16A879)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF10B981).withValues(alpha: 0.35),
+                      color: const Color(0xFF16A879).withValues(alpha: 0.35),
                       blurRadius: 15,
                       offset: const Offset(0, 8),
                     ),
@@ -212,7 +212,7 @@ void showTaxiHistoryRatingSheet(
                     'ОТПРАВИТЬ ОТЗЫВ',
                     style: GoogleFonts.inter(
                       fontSize: 15,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       color: Colors.white,
                     ),
                   ),

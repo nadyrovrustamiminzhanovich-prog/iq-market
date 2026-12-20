@@ -38,7 +38,7 @@ class TaxiSectionHeader extends StatelessWidget {
         Expanded(
           child: Text(
             title.toUpperCase(),
-            style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w900, color: t.sub, letterSpacing: 0.5),
+            style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: t.sub, letterSpacing: 0.5),
           ),
         ),
       ]),
@@ -94,7 +94,7 @@ class TaxiMiniBtn extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
-            Icon(icon, color: hasError ? Colors.redAccent : const Color(0xFF4A80F0), size: 16),
+            Icon(icon, color: hasError ? Colors.redAccent : const Color(0xFF2864E8), size: 16),
             const SizedBox(width: 8),
             Flexible(
               child: Row(
@@ -182,7 +182,7 @@ class TaxiActBtn extends StatelessWidget {
         ),
         child: Text(
           label.toUpperCase(),
-          style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 15, letterSpacing: 0.5),
+          style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 15, letterSpacing: 0.5),
         ),
       ),
     );

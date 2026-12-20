@@ -251,9 +251,9 @@ class _ProfileVerificationSheetState extends State<ProfileVerificationSheet> {
             const SizedBox(height: 16),
             Text(
               _t('verification_title'),
-              style: GoogleFonts.plusJakartaSans(
+              style: GoogleFonts.inter(
                 fontSize: 20,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 color: txtColor,
               ),
             ),
@@ -261,7 +261,7 @@ class _ProfileVerificationSheetState extends State<ProfileVerificationSheet> {
             Text(
               _t('verification_desc'),
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
+              style: GoogleFonts.inter(
                 fontSize: 13,
                 color: subtxtColor,
                 height: 1.4,
@@ -297,7 +297,7 @@ class _ProfileVerificationSheetState extends State<ProfileVerificationSheet> {
                         const SizedBox(width: 10),
                         Text(
                           _t('code_sent_tg'),
-                          style: GoogleFonts.plusJakartaSans(
+                          style: GoogleFonts.inter(
                             fontSize: 14,
                             color: Colors.white.withValues(alpha: 0.9),
                             fontWeight: FontWeight.bold,
@@ -317,7 +317,7 @@ class _ProfileVerificationSheetState extends State<ProfileVerificationSheet> {
                         style: GoogleFonts.firaCode(
                           fontSize: 24,
                           color: Colors.white,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           letterSpacing: 4.0,
                         ),
                       ),
@@ -325,7 +325,7 @@ class _ProfileVerificationSheetState extends State<ProfileVerificationSheet> {
                     const SizedBox(height: 8),
                     Text(
                       _t('code_received_bot'),
-                      style: GoogleFonts.plusJakartaSans(
+                      style: GoogleFonts.inter(
                         fontSize: 11,
                         color: Colors.white.withValues(alpha: 0.8),
                       ),
@@ -354,7 +354,7 @@ class _ProfileVerificationSheetState extends State<ProfileVerificationSheet> {
                     const SizedBox(height: 16),
                     Text(
                       _t('waiting_bot_start'),
-                      style: GoogleFonts.plusJakartaSans(
+                      style: GoogleFonts.inter(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
                         color: txtColor,
@@ -364,7 +364,7 @@ class _ProfileVerificationSheetState extends State<ProfileVerificationSheet> {
                     Text(
                       _t('tg_start_instruction'),
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: GoogleFonts.inter(
                         fontSize: 12,
                         color: subtxtColor,
                         height: 1.4,
@@ -406,7 +406,7 @@ class _ProfileVerificationSheetState extends State<ProfileVerificationSheet> {
                 controller: _phoneCtrl,
                 keyboardType: TextInputType.phone,
                 inputFormatters: [_phoneMask],
-                style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, color: txtColor),
+                style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: txtColor),
                 enabled: !_isWaitingForBot && !_isTimerRunning,
                 decoration: InputDecoration(
                   hintText: '+7 (700) 000-00-00',
@@ -418,7 +418,7 @@ class _ProfileVerificationSheetState extends State<ProfileVerificationSheet> {
                           width: 50,
                           child: Text(
                             '$_timerSeconds с',
-                            style: TextStyle(color: primaryColor, fontWeight: FontWeight.w900),
+                            style: TextStyle(color: primaryColor, fontWeight: FontWeight.w700),
                           ),
                         )
                       : (_isWaitingForBot
@@ -434,7 +434,7 @@ class _ProfileVerificationSheetState extends State<ProfileVerificationSheet> {
                               onPressed: _startTelegramAuth,
                               child: Text(
                                 _t('next').toUpperCase(),
-                                style: const TextStyle(fontWeight: FontWeight.w900),
+                                style: const TextStyle(fontWeight: FontWeight.w700),
                               ),
                             )),
                   suffixIconConstraints: const BoxConstraints(minWidth: 80, minHeight: 0),
@@ -446,9 +446,9 @@ class _ProfileVerificationSheetState extends State<ProfileVerificationSheet> {
               const SizedBox(height: 20),
               Text(
                 _t('enter_6_digit_code'),
-                style: GoogleFonts.plusJakartaSans(
+                style: GoogleFonts.inter(
                   fontSize: 11,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: subtxtColor.withValues(alpha: 0.7),
                   letterSpacing: 1.0,
                 ),
@@ -506,9 +506,9 @@ class _ProfileVerificationSheetState extends State<ProfileVerificationSheet> {
                           alignment: Alignment.center,
                           child: Text(
                             char,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: GoogleFonts.inter(
                               fontSize: 22,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w700,
                               color: txtColor,
                             ),
                           ),
@@ -548,7 +548,7 @@ class _ProfileVerificationSheetState extends State<ProfileVerificationSheet> {
                           height: 20,
                           child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                         )
-                      : Text(_t('confirm_code'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                      : Text(_t('confirm_code'), style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
               ),
             ] else ...[

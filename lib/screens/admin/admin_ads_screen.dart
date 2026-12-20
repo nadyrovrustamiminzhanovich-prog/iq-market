@@ -60,12 +60,12 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
     final lang = Provider.of<AppConfigProvider>(context, listen: false).language;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF4F7FC),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        title: Text('МОДЕРАЦИЯ И АРХИВ', style: GoogleFonts.inter(fontWeight: FontWeight.w900, color: const Color(0xFF0F172A), letterSpacing: 0.5, fontSize: 16)),
+        title: Text('МОДЕРАЦИЯ И АРХИВ', style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: const Color(0xFF0F172A), letterSpacing: 0.5, fontSize: 16)),
         leading: IconButton(icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF0F172A), size: 20), onPressed: () => Navigator.pop(context)),
         actions: [
           if (_selectedAdIds.isNotEmpty)
@@ -104,7 +104,7 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
                 indicatorWeight: 3,
                 labelColor: const Color(0xFF0F172A),
                 unselectedLabelColor: Colors.grey[400],
-                labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 0.5),
+                labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 11, letterSpacing: 0.5),
                 tabs: const [
                   Tab(text: 'ВСЕ ОБЪЯВЛЕНИЯ'),
                   Tab(text: 'НА ПРОВЕРКЕ'),
@@ -139,13 +139,13 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
       ),
       child: Row(
         children: [
-          Text('ВЫБРАНО: ${_selectedAdIds.length}', style: GoogleFonts.inter(fontWeight: FontWeight.w900, color: const Color(0xFF0F172A))),
+          Text('ВЫБРАНО: ${_selectedAdIds.length}', style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: const Color(0xFF0F172A))),
           const Spacer(),
           TextButton(
             onPressed: _isProcessing ? null : () => _handleBulkDelete(),
             child: _isProcessing
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.redAccent))
-                : Text('УДАЛИТЬ', style: GoogleFonts.inter(color: Colors.redAccent, fontWeight: FontWeight.w800)),
+                : Text('УДАЛИТЬ', style: GoogleFonts.inter(color: Colors.redAccent, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(width: 12),
           ElevatedButton(
@@ -159,7 +159,7 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
             ),
             child: _isProcessing
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : Text('ОДОБРИТЬ', style: GoogleFonts.inter(fontWeight: FontWeight.w900)),
+                : Text('ОДОБРИТЬ', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -209,8 +209,8 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
       badgeColor = Colors.amber[900]!;
       statusLabel = 'НА ПРОВЕРКЕ';
     } else if (ad.status == 'active' && ad.active) {
-      badgeBg = const Color(0xFF10B981).withValues(alpha: 0.15);
-      badgeColor = const Color(0xFF047857);
+      badgeBg = const Color(0xFF16A879).withValues(alpha: 0.15);
+      badgeColor = const Color(0xFF16A879);
       statusLabel = 'АКТИВНО';
     } else if (ad.status == 'rejected') {
       badgeBg = Colors.red.withValues(alpha: 0.15);
@@ -265,7 +265,7 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(color: badgeBg, borderRadius: BorderRadius.circular(8)),
-                        child: Text(statusLabel, style: GoogleFonts.inter(color: badgeColor, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 0.5)),
+                        child: Text(statusLabel, style: GoogleFonts.inter(color: badgeColor, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
                       ),
                     ),
                     if (isSelected) Container(color: const Color(0xFF6366F1).withValues(alpha: 0.2)),
@@ -281,7 +281,7 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
                             children: [
                               const Icon(Icons.warning_amber_rounded, color: Colors.white, size: 12),
                               const SizedBox(width: 3),
-                              Text('МУЛЬТИ-АККАУНТ', style: GoogleFonts.inter(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 0.3)),
+                              Text('МУЛЬТИ-АККАУНТ', style: GoogleFonts.inter(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 0.3)),
                             ],
                           ),
                         ),
@@ -297,9 +297,9 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Expanded(child: Text(ad.title, style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w900, color: const Color(0xFF0F172A)), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                        Expanded(child: Text(ad.title, style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A)), maxLines: 1, overflow: TextOverflow.ellipsis)),
                         const SizedBox(width: 8),
-                        Text('${ad.price.toInt()} ₸', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w900, color: const Color(0xFF6366F1))),
+                        Text('${ad.price.toInt()} ₸', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700, color: const Color(0xFF6366F1))),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -337,9 +337,9 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
                           const SizedBox(height: 6),
                           Row(
                             children: [
-                              Icon(PhosphorIcons.eye(), size: 13, color: const Color(0xFF4A80F0)),
+                              Icon(PhosphorIcons.eye(), size: 13, color: const Color(0xFF2864E8)),
                               const SizedBox(width: 4),
-                              Text('Просмотры: ${ad.views}', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF4A80F0))),
+                              Text('Просмотры: ${ad.views}', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF2864E8))),
                               const SizedBox(width: 12),
                               Icon(PhosphorIcons.mapPin(), size: 13, color: Colors.grey[500]),
                               const SizedBox(width: 4),
@@ -360,13 +360,13 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
                               Navigator.push(context, MaterialPageRoute(builder: (ctx) => PostAdScreen(lang: lang, initialAd: ad)));
                             },
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF4A80F0),
-                              side: const BorderSide(color: Color(0xFF4A80F0)),
+                              foregroundColor: const Color(0xFF2864E8),
+                              side: const BorderSide(color: Color(0xFF2864E8)),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               padding: const EdgeInsets.symmetric(vertical: 10),
                             ),
                             icon: const Icon(Icons.edit_outlined, size: 14),
-                            label: Text('РЕДАКТИРОВАТЬ', style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 10)),
+                            label: Text('РЕДАКТИРОВАТЬ', style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 10)),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -375,14 +375,14 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
                             child: ElevatedButton.icon(
                               onPressed: () => _handleApprove(ad),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF10B981),
+                                backgroundColor: const Color(0xFF16A879),
                                 foregroundColor: Colors.white,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                 padding: const EdgeInsets.symmetric(vertical: 10),
                                 elevation: 0,
                               ),
                               icon: const Icon(Icons.check_circle_outline, size: 14),
-                              label: Text('ОДОБРИТЬ', style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 10)),
+                              label: Text('ОДОБРИТЬ', style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 10)),
                             ),
                           ),
                         if (ad.status == 'active' && ad.active)
@@ -483,7 +483,7 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Отклонить объявление', style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w900)),
+                        Text('Отклонить объявление', style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700)),
                         const SizedBox(height: 4),
                         Text('«${ad.title}»', style: GoogleFonts.inter(fontSize: 13, color: Colors.grey[600]), maxLines: 1, overflow: TextOverflow.ellipsis),
                         const SizedBox(height: 16),
@@ -495,7 +495,7 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
                             return ChoiceChip(
                               label: Text(tpl['label']!, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700)),
                               selected: isSelected,
-                              selectedColor: const Color(0xFF4A80F0).withValues(alpha: 0.15),
+                              selectedColor: const Color(0xFF2864E8).withValues(alpha: 0.15),
                               onSelected: (_) {
                                 setModalState(() {
                                   selectedLabel = tpl['label'];
@@ -547,7 +547,7 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
                             ),
                             child: isSending
                                 ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                : Text('Отклонить и уведомить', style: GoogleFonts.inter(fontWeight: FontWeight.w800)),
+                                : Text('Отклонить и уведомить', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
                           ),
                         ),
                       ],
@@ -581,7 +581,7 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('УДАЛИТЬ НАВСЕГДА?', style: GoogleFonts.inter(fontWeight: FontWeight.w900)),
+        title: Text('УДАЛИТЬ НАВСЕГДА?', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
         content: Text('Вы действительно хотите навсегда удалить объявление "${ad.title}" пользователя ${ad.userName}?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('ОТМЕНА')),
@@ -622,7 +622,7 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
       final confirm = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text('УДАЛИТЬ ${_selectedAdIds.length} ОБЪЯВЛЕНИЙ?', style: GoogleFonts.inter(fontWeight: FontWeight.w900)),
+          title: Text('УДАЛИТЬ ${_selectedAdIds.length} ОБЪЯВЛЕНИЙ?', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
           content: const Text('Это действие нельзя будет отменить.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('ОТМЕНА')),
@@ -664,7 +664,7 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('ФИЛЬТР ПО ГОРОДАМ', style: GoogleFonts.inter(fontWeight: FontWeight.w900, fontSize: 16)),
+            Text('ФИЛЬТР ПО ГОРОДАМ', style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16)),
             const SizedBox(height: 16),
             ListTile(
               title: const Text('Все города'),
@@ -694,7 +694,7 @@ class _AdminAdsScreenState extends State<AdminAdsScreen> with SingleTickerProvid
         children: [
           Icon(PhosphorIcons.package(), size: 60, color: Colors.grey[200]),
           const SizedBox(height: 16),
-          Text('НЕТ ОБЪЯВЛЕНИЙ', style: GoogleFonts.inter(color: Colors.grey[300], fontWeight: FontWeight.w900, fontSize: 14)),
+          Text('НЕТ ОБЪЯВЛЕНИЙ', style: GoogleFonts.inter(color: Colors.grey[300], fontWeight: FontWeight.w700, fontSize: 14)),
         ],
       ),
     );

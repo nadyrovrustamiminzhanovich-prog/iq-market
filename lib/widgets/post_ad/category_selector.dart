@@ -57,33 +57,48 @@ class CategorySelector extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              TranslationService.t('category_label', lang),
-              style: GoogleFonts.inter(
-                fontWeight: FontWeight.w800,
-                fontSize: 15,
-                color: const Color(0xFF0F172A),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _showAllCategoriesBottomSheet(context, categories, selectedCategoryId, lang),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    TranslationService.t('category_label', lang),
+                    style: GoogleFonts.inter(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      color: const Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: Color(0xFF2864E8),
+                  ),
+                ],
               ),
             ),
+            const Spacer(),
             if (isAutoDetected && selectedCategoryId != 'all' && selectedCategoryId.isNotEmpty)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF5),
+                  color: const Color(0xFFEAF8F3),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
+                  border: Border.all(color: const Color(0xFF16A879).withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.auto_awesome, color: Color(0xFF10B981), size: 13),
+                    const Icon(Icons.auto_awesome, color: Color(0xFF16A879), size: 13),
                     const SizedBox(width: 4),
                     Text(
                       _autoBadgeLabel(lang),
                       style: GoogleFonts.inter(
-                        color: const Color(0xFF047857),
-                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFF16A879),
+                        fontWeight: FontWeight.w700,
                         fontSize: 11,
                       ),
                     ),
@@ -95,10 +110,13 @@ class CategorySelector extends StatelessWidget {
         const SizedBox(height: 12),
         SizedBox(
           height: 48,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
+          child: Stack(
             children: [
+              ListView(
+                padding: const EdgeInsets.only(right: 36),
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                children: [
               GestureDetector(
                 onTap: () => _showAllCategoriesBottomSheet(context, categories, selectedCategoryId, lang),
                 child: Container(
@@ -135,10 +153,10 @@ class CategorySelector extends StatelessWidget {
                     margin: const EdgeInsets.only(right: 10),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     decoration: BoxDecoration(
-                      color: isSelected ? const Color(0xFFEBF3FF) : Colors.white,
+                      color: isSelected ? const Color(0xFFEEF3FD) : Colors.white,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: isSelected ? const Color(0xFF1A73E8) : const Color(0xFFF1F5F9),
+                        color: isSelected ? const Color(0xFF2864E8) : const Color(0xFFF1F5F9),
                         width: 1.5,
                       ),
                     ),
@@ -147,14 +165,14 @@ class CategorySelector extends StatelessWidget {
                       children: [
                         Icon(
                           cat.icon,
-                          color: isSelected ? const Color(0xFF1A73E8) : const Color(0xFF334155),
+                          color: isSelected ? const Color(0xFF2864E8) : const Color(0xFF334155),
                           size: 20,
                         ),
                         const SizedBox(width: 8),
                         Text(
                           CategoryData.getCategoryName(cat, lang),
                           style: GoogleFonts.inter(
-                            color: isSelected ? const Color(0xFF1A73E8) : const Color(0xFF334155),
+                            color: isSelected ? const Color(0xFF2864E8) : const Color(0xFF334155),
                             fontWeight: FontWeight.w600,
                             fontSize: 13,
                           ),
@@ -164,6 +182,52 @@ class CategorySelector extends StatelessWidget {
                   ),
                 );
               }),
+            ],
+          ),
+              Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0xFFD4E1FA),
+                        width: 1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => _showAllCategoriesBottomSheet(
+                          context,
+                          categories,
+                          selectedCategoryId,
+                          lang,
+                        ),
+                        child: const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: Color(0xFF2864E8),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -201,11 +265,11 @@ class CategorySelector extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? const Color(0xFF4A80F0).withValues(alpha: 0.12)
+                                    ? const Color(0xFF2864E8).withValues(alpha: 0.12)
                                     : Colors.white,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
-                                  color: isSelected ? const Color(0xFF4A80F0) : Colors.grey[300]!,
+                                  color: isSelected ? const Color(0xFF2864E8) : Colors.grey[300]!,
                                 ),
                               ),
                               child: Center(
@@ -214,7 +278,7 @@ class CategorySelector extends StatelessWidget {
                                   style: GoogleFonts.inter(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
-                                    color: isSelected ? const Color(0xFF4A80F0) : Colors.grey[700],
+                                    color: isSelected ? const Color(0xFF2864E8) : Colors.grey[700],
                                   ),
                                 ),
                               ),
@@ -357,14 +421,14 @@ class _AllCategoriesSheetState extends State<_AllCategoriesSheet> {
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.inter(
                     fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: const Color(0xFF0F172A),
                   ),
                 ),
               ),
               IconButton(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close_rounded, color: Color(0xFF64748B)),
+                icon: const Icon(Icons.close_rounded, color: Color(0xFF667085)),
               ),
             ],
           ),
@@ -375,7 +439,7 @@ class _AllCategoriesSheetState extends State<_AllCategoriesSheet> {
             decoration: InputDecoration(
               hintText: _searchHint(),
               hintStyle: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF94A3B8)),
-              prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Color(0xFF64748B)),
+              prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Color(0xFF667085)),
               suffixIcon: q.isNotEmpty
                   ? IconButton(
                       icon: const Icon(Icons.clear_rounded, size: 18, color: Color(0xFF94A3B8)),
@@ -399,7 +463,7 @@ class _AllCategoriesSheetState extends State<_AllCategoriesSheet> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: Color(0xFF1A73E8)),
+                borderSide: const BorderSide(color: Color(0xFF2864E8)),
               ),
             ),
           ),
@@ -450,8 +514,8 @@ class _AllCategoriesSheetState extends State<_AllCategoriesSheet> {
           contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
           leading: CircleAvatar(
             radius: 18,
-            backgroundColor: const Color(0xFFEBF3FF),
-            child: Icon(item.cat.icon, size: 18, color: const Color(0xFF1A73E8)),
+            backgroundColor: const Color(0xFFEEF3FD),
+            child: Icon(item.cat.icon, size: 18, color: const Color(0xFF2864E8)),
           ),
           title: Text(
             subName != null ? '$catName → $subName' : catName,
@@ -495,10 +559,10 @@ class _AllCategoriesSheetState extends State<_AllCategoriesSheet> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
             decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFFEBF3FF) : const Color(0xFFF8FAFC),
+              color: isSelected ? const Color(0xFFEEF3FD) : const Color(0xFFF8FAFC),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: isSelected ? const Color(0xFF1A73E8) : const Color(0xFFE2E8F0),
+                color: isSelected ? const Color(0xFF2864E8) : const Color(0xFFE2E8F0),
                 width: 1.5,
               ),
             ),
@@ -507,7 +571,7 @@ class _AllCategoriesSheetState extends State<_AllCategoriesSheet> {
               children: [
                 Icon(
                   cat.icon,
-                  color: isSelected ? const Color(0xFF1A73E8) : const Color(0xFF475569),
+                  color: isSelected ? const Color(0xFF2864E8) : const Color(0xFF667085),
                   size: 24,
                 ),
                 const SizedBox(height: 5),
@@ -521,7 +585,7 @@ class _AllCategoriesSheetState extends State<_AllCategoriesSheet> {
                       fontSize: 10.5,
                       height: 1.15,
                       fontWeight: FontWeight.w600,
-                      color: isSelected ? const Color(0xFF1A73E8) : const Color(0xFF475569),
+                      color: isSelected ? const Color(0xFF2864E8) : const Color(0xFF667085),
                     ),
                   ),
                 ),
@@ -549,11 +613,11 @@ class _AllCategoriesSheetState extends State<_AllCategoriesSheet> {
               style: GoogleFonts.inter(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF1A73E8),
+                color: const Color(0xFF2864E8),
               ),
             ),
             trailing: isAllSelected
-                ? const Icon(Icons.check_circle_rounded, color: Color(0xFF1A73E8), size: 20)
+                ? const Icon(Icons.check_circle_rounded, color: Color(0xFF2864E8), size: 20)
                 : const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
             onTap: () {
               widget.onCategorySelected(cat.id);
@@ -570,11 +634,11 @@ class _AllCategoriesSheetState extends State<_AllCategoriesSheet> {
             style: GoogleFonts.inter(
               fontSize: 14,
               fontWeight: isSubSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSubSelected ? const Color(0xFF1A73E8) : const Color(0xFF0F172A),
+              color: isSubSelected ? const Color(0xFF2864E8) : const Color(0xFF0F172A),
             ),
           ),
           trailing: isSubSelected
-              ? const Icon(Icons.check_circle_rounded, color: Color(0xFF1A73E8), size: 20)
+              ? const Icon(Icons.check_circle_rounded, color: Color(0xFF2864E8), size: 20)
               : const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
           onTap: () {
             widget.onCategorySelected(cat.id);

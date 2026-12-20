@@ -169,20 +169,35 @@ class DirectoryService {
     }
   }
 
-  /// Сжатие и загрузка фото для Справочника в Firebase Storage (`directory/{uid}/...`)
+  /// Сжатие и загрузка фото для Справочника в Firebase Storage (`directory/{uid}/...`).
+  /// Применяет двухпроходное JPEG-сжатие, чтобы экономить место/трафик без заметной потери качества
+  /// и сохранять совместимость с отправкой в Telegram (`sendMediaGroup`).
   static Future<String?> uploadDirectoryPhoto(
     File file,
     String uid, {
     bool isMenuPhoto = false,
   }) async {
     try {
-      final compressed = await FileService.compressImage(
+      final firstPass = await FileService.compressImage(
         file,
-        quality: isMenuPhoto ? 70 : 60,
-        minWidth: 800,
-        minHeight: 800,
+        quality: isMenuPhoto ? 58 : 62,
+        minWidth: isMenuPhoto ? 720 : 960,
+        minHeight: isMenuPhoto ? 720 : 960,
       );
-      final target = compressed ?? file;
+      File target = firstPass ?? file;
+      final maxBytes = isMenuPhoto ? 160 * 1024 : 220 * 1024;
+      final currentBytes = await target.length();
+      if (currentBytes > maxBytes) {
+        final secondPass = await FileService.compressImage(
+          file,
+          quality: 45,
+          minWidth: isMenuPhoto ? 640 : 800,
+          minHeight: isMenuPhoto ? 640 : 800,
+        );
+        if (secondPass != null && await secondPass.length() < currentBytes) {
+          target = secondPass;
+        }
+      }
       final folder = isMenuPhoto ? 'directory/$uid/menu' : 'directory/$uid';
       return await FileService.uploadFile(target, folder);
     } catch (e) {
@@ -460,6 +475,36 @@ class DirectoryService {
     return reviews;
   }
 
+  /// Загрузка фото к отзыву (до 3 фото, двухпроходное JPEG-сжатие).
+  static Future<String?> uploadReviewPhoto(File file, String uid) async {
+    try {
+      final firstPass = await FileService.compressImage(
+        file,
+        quality: 58,
+        minWidth: 720,
+        minHeight: 720,
+      );
+      File target = firstPass ?? file;
+      const maxBytes = 160 * 1024;
+      final currentBytes = await target.length();
+      if (currentBytes > maxBytes) {
+        final secondPass = await FileService.compressImage(
+          file,
+          quality: 45,
+          minWidth: 640,
+          minHeight: 640,
+        );
+        if (secondPass != null && await secondPass.length() < currentBytes) {
+          target = secondPass;
+        }
+      }
+      return await FileService.uploadFile(target, 'directory/$uid/reviews');
+    } catch (e) {
+      debugPrint('[DirectoryService] uploadReviewPhoto error: $e');
+      return null;
+    }
+  }
+
   /// Оставить или обновить свой отзыв (1 пользователь = 1 отзыв на карточку).
   static Future<DirectoryItemModel> submitReview({
     required DirectoryItemModel item,
@@ -467,10 +512,16 @@ class DirectoryService {
     required String userName,
     required int rating,
     required String comment,
+    List<String> photos = const [],
   }) async {
     final reviewId = '${userId}_${item.id}';
     final reviewRef = _db.collection(_collectionReviews).doc(reviewId);
     final itemRef = _db.collection(_collectionItems).doc(item.id);
+    final sanitizedPhotos = photos
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .take(3)
+        .toList();
 
     late DirectoryItemModel updatedItem;
 
@@ -493,6 +544,7 @@ class DirectoryService {
         tx.update(reviewRef, {
           'rating': rating,
           'comment': comment.trim(),
+          'photos': sanitizedPhotos,
           'userName': userName,
           'createdAt': FieldValue.serverTimestamp(),
         });
@@ -505,6 +557,7 @@ class DirectoryService {
           'userName': userName,
           'rating': rating,
           'comment': comment.trim(),
+          'photos': sanitizedPhotos,
           'createdAt': FieldValue.serverTimestamp(),
         });
       }
@@ -528,6 +581,41 @@ class DirectoryService {
 
     _updateMemoryItem(updatedItem);
     return updatedItem;
+  }
+
+  /// Ответ владельца заведения (или администратора) на отзыв пользователя.
+  static Future<DirectoryReviewModel> replyToReview({
+    required DirectoryItemModel item,
+    required DirectoryReviewModel review,
+    required String replyText,
+    required String authorName,
+  }) async {
+    final cleanedReply = replyText.trim();
+    final cleanedAuthor =
+        authorName.trim().isNotEmpty ? authorName.trim() : item.title;
+    final now = DateTime.now();
+
+    await _db.collection(_collectionReviews).doc(review.id).update({
+      'ownerReply': cleanedReply,
+      'ownerReplyAt': FieldValue.serverTimestamp(),
+      'ownerReplyAuthorName': cleanedAuthor,
+    });
+
+    if (review.userId.isNotEmpty && review.userId != item.authorId) {
+      await _notifyUser(
+        uid: review.userId,
+        title: 'Ответ от «${item.title}»',
+        body: cleanedReply,
+        type: 'directory_review_reply',
+        itemId: item.id,
+      );
+    }
+
+    return review.copyWith(
+      ownerReply: cleanedReply,
+      ownerReplyAt: now,
+      ownerReplyAuthorName: cleanedAuthor,
+    );
   }
 
   static Future<void> deleteReview(DirectoryReviewModel review) async {

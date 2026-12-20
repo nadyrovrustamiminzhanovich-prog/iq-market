@@ -10,12 +10,12 @@ class AdminDashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF4F7FC),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        title: Text('АНАЛИТИКА РЫНКА', style: GoogleFonts.inter(fontWeight: FontWeight.w900, color: const Color(0xFF0F172A), letterSpacing: 0.5, fontSize: 16)),
+        title: Text('АНАЛИТИКА РЫНКА', style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: const Color(0xFF0F172A), letterSpacing: 0.5, fontSize: 16)),
         leading: IconButton(icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF0F172A), size: 20), onPressed: () => Navigator.pop(context)),
       ),
       body: SingleChildScrollView(
@@ -39,9 +39,9 @@ class AdminDashboardScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        _buildStatCard('ВСЕГО ТОВАРОВ', totalAds.toString(), PhosphorIcons.package(), const Color(0xFF4A80F0)),
+                        _buildStatCard('ВСЕГО ТОВАРОВ', totalAds.toString(), PhosphorIcons.package(), const Color(0xFF2864E8)),
                         const SizedBox(width: 12),
-                        _buildStatCard('АКТИВНЫЕ', activeAds.toString(), PhosphorIcons.checkCircle(), const Color(0xFF10B981)),
+                        _buildStatCard('АКТИВНЫЕ', activeAds.toString(), PhosphorIcons.checkCircle(), const Color(0xFF16A879)),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -82,7 +82,7 @@ class AdminDashboardScreen extends StatelessWidget {
   Widget _buildSectionTitle(String title) {
     return Text(
       title, 
-      style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w900, color: const Color(0xFF94A3B8), letterSpacing: 1.2),
+      style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF94A3B8), letterSpacing: 1.2),
     );
   }
 
@@ -101,9 +101,9 @@ class AdminDashboardScreen extends StatelessWidget {
           children: [
             Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)), child: Icon(icon, color: color, size: 20)),
             const SizedBox(height: 14),
-            Text(value, style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w900, color: const Color(0xFF0F172A))),
+            Text(value, style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A))),
             const SizedBox(height: 2),
-            Text(label, style: GoogleFonts.inter(fontSize: 9, fontWeight: FontWeight.w800, color: Colors.grey[400], letterSpacing: 0.5)),
+            Text(label, style: GoogleFonts.inter(fontSize: 9, fontWeight: FontWeight.w700, color: Colors.grey[400], letterSpacing: 0.5)),
           ],
         ),
       ),
@@ -129,7 +129,7 @@ class AdminDashboardScreen extends StatelessWidget {
           
           final sorted = counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
           final top = sorted.take(5).toList();
-          final colors = [const Color(0xFF6366F1), const Color(0xFFF59E0B), const Color(0xFF10B981), const Color(0xFFEC4899), const Color(0xFF8B5CF6)];
+          final colors = [const Color(0xFF6366F1), const Color(0xFFF59E0B), const Color(0xFF16A879), const Color(0xFFEC4899), const Color(0xFF8B5CF6)];
 
           return Column(
             children: [
@@ -145,7 +145,7 @@ class AdminDashboardScreen extends StatelessWidget {
                         value: e.value.value.toDouble(),
                         title: '${((e.value.value / (total == 0 ? 1 : total)) * 100).toInt()}%',
                         radius: 50,
-                        titleStyle: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white),
+                        titleStyle: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white),
                       );
                     }).toList(),
                   ),
@@ -163,7 +163,7 @@ class AdminDashboardScreen extends StatelessWidget {
                         Container(width: 10, height: 10, decoration: BoxDecoration(color: colors[e.key % colors.length], shape: BoxShape.circle)),
                         const SizedBox(width: 10),
                         Expanded(child: Text(e.value.key, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF1E293B)))),
-                        Text('${e.value.value} объявлений', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.grey[600])),
+                        Text('${e.value.value} объявлений', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey[600])),
                       ],
                     ),
                   );
@@ -204,14 +204,14 @@ class AdminDashboardScreen extends StatelessWidget {
                     Container(
                       width: 28, height: 28,
                       decoration: BoxDecoration(color: rank == 1 ? Colors.amber.withValues(alpha: 0.15) : const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(8)),
-                      child: Center(child: Text('#$rank', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w900, color: rank == 1 ? Colors.amber[900] : Colors.grey[600]))),
+                      child: Center(child: Text('#$rank', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: rank == 1 ? Colors.amber[900] : Colors.grey[600]))),
                     ),
                     const SizedBox(width: 12),
-                    Expanded(child: Text(e.value.key, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A)))),
+                    Expanded(child: Text(e.value.key, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A)))),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(color: const Color(0xFF4A80F0).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
-                      child: Text('${e.value.value} тов.', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w800, color: const Color(0xFF4A80F0))),
+                      decoration: BoxDecoration(color: const Color(0xFF2864E8).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
+                      child: Text('${e.value.value} тов.', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF2864E8))),
                     ),
                   ],
                 ),
