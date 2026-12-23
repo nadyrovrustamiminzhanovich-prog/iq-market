@@ -17,6 +17,9 @@ class UsefulNearbyHome extends StatelessWidget {
   final VoidCallback onAddTap;
   final VoidCallback? onSearchTap;
   final bool embedded;
+  final bool showHeader;
+  final bool monochromeBlue;
+  final bool singleLineTitles;
 
   const UsefulNearbyHome({
     super.key,
@@ -24,6 +27,9 @@ class UsefulNearbyHome extends StatelessWidget {
     required this.onAddTap,
     this.onSearchTap,
     this.embedded = false,
+    this.showHeader = true,
+    this.monochromeBlue = false,
+    this.singleLineTitles = false,
   });
 
   static const List<DirectorySection> _row1 = [
@@ -74,70 +80,72 @@ class UsefulNearbyHome extends StatelessWidget {
     return Padding(
       padding: embedded
           ? EdgeInsets.zero
-          : const EdgeInsets.fromLTRB(16, 10, 16, 6),
+          : EdgeInsets.fromLTRB(16, showHeader ? 10 : 2, 16, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _openAllSectionsScreen(context),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      TranslationService.t('useful_nearby', lang),
-                      maxLines: 1,
-                      style: GoogleFonts.inter(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textDark,
-                        letterSpacing: -0.3,
+          if (showHeader) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _openAllSectionsScreen(context),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        TranslationService.t('useful_nearby', lang),
+                        maxLines: 1,
+                        style: GoogleFonts.inter(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textDark,
+                          letterSpacing: -0.3,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-                child: InkWell(
+                const SizedBox(width: 8),
+                Material(
+                  color: Colors.transparent,
                   borderRadius: BorderRadius.circular(12),
-                  onTap: () => _openAllSectionsScreen(context),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 4,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          TranslationService.t('all', lang),
-                          maxLines: 1,
-                          style: GoogleFonts.inter(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => _openAllSectionsScreen(context),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            TranslationService.t('all', lang),
+                            maxLines: 1,
+                            style: GoogleFonts.inter(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 17,
                             color: AppColors.primary,
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 17,
-                          color: AppColors.primary,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
           Row(
             children: [
               for (int i = 0; i < _row1.length; i++) ...[
@@ -147,6 +155,8 @@ class UsefulNearbyHome extends StatelessWidget {
                     section: _row1[i],
                     lang: lang,
                     isCompact: isCompact,
+                    monochromeBlue: monochromeBlue,
+                    singleLineTitles: singleLineTitles,
                     onTap: () => onSectionTap(_row1[i]),
                   ),
                 ),
@@ -163,6 +173,8 @@ class UsefulNearbyHome extends StatelessWidget {
                     section: _row2[i],
                     lang: lang,
                     isCompact: isCompact,
+                    monochromeBlue: monochromeBlue,
+                    singleLineTitles: singleLineTitles,
                     onTap: () => onSectionTap(_row2[i]),
                   ),
                 ),
@@ -196,38 +208,50 @@ class _DirectoryGridTile extends StatelessWidget {
   final DirectorySection section;
   final String lang;
   final bool isCompact;
+  final bool monochromeBlue;
+  final bool singleLineTitles;
   final VoidCallback onTap;
 
   const _DirectoryGridTile({
     required this.section,
     required this.lang,
     required this.isCompact,
+    required this.monochromeBlue,
+    required this.singleLineTitles,
     required this.onTap,
   });
 
   bool get _isTwoLine =>
-      section == DirectorySection.cafe ||
-      section == DirectorySection.hotSprings;
+      !singleLineTitles &&
+      (section == DirectorySection.cafe ||
+          section == DirectorySection.hotSprings);
 
   @override
   Widget build(BuildContext context) {
     final String label =
         _isTwoLine ? section.homeTitle(lang) : section.flatTitle(lang);
-    final double iconSize = isCompact ? 27 : 31;
-    final double tileHeight = isCompact ? 84 : 92;
+    final double iconSize =
+        monochromeBlue ? (isCompact ? 27 : 30) : (isCompact ? 27 : 31);
+    final double tileHeight =
+        monochromeBlue ? (isCompact ? 86 : 94) : (isCompact ? 84 : 92);
 
     return Container(
       height: tileHeight,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: _tileGradientFor(section),
-        ),
+        color: monochromeBlue ? const Color(0xFFF2F6FE) : null,
+        gradient: monochromeBlue
+            ? null
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: _tileGradientFor(section),
+              ),
         border: Border.all(
-          color: section.borderColor.withValues(alpha: 0.25),
-          width: 0.8,
+          color: monochromeBlue
+              ? const Color(0xFFE3ECFC)
+              : section.borderColor.withValues(alpha: 0.25),
+          width: monochromeBlue ? 1.0 : 0.8,
         ),
       ),
       child: Material(
@@ -250,6 +274,8 @@ class _DirectoryGridTile extends StatelessWidget {
                 DirectorySectionIcon(
                   section: section,
                   size: iconSize,
+                  colorOverride:
+                      monochromeBlue ? const Color(0xFF2563EB) : null,
                 ),
                 SizedBox(height: isCompact ? 6 : 8),
                 if (_isTwoLine)
@@ -278,7 +304,9 @@ class _DirectoryGridTile extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: GoogleFonts.inter(
                         fontSize: isCompact ? 12 : 13,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: monochromeBlue
+                            ? FontWeight.w600
+                            : FontWeight.w700,
                         color: AppColors.textDark,
                         height: 1.15,
                       ),

@@ -137,3 +137,15 @@ jobs:
           name: IQ-Market-SIGNED-ReadyForPlayStore
           path: build/app/outputs/bundle/release/app-release.aab
           retention-days: 14
+
+      - name: 📱 Build Signed APK (for Phone Install)
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -XX:+HeapDumpOnOutOfMemoryError"
+        run: flutter build apk --release --target-platform android-arm64
+
+      - name: 📲 Upload real signed .apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: IQ-Market-SIGNED-APK-InstallOnPhone
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14

@@ -15,6 +15,7 @@ import 'package:iqmarket/features/directory/presentation/widgets/directory_photo
 import 'package:iqmarket/models/ad_model.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/storage_service.dart';
+import 'package:iqmarket/services/translation_service.dart';
 import 'package:iqmarket/widgets/home/useful_nearby_home.dart';
 import 'package:iqmarket/widgets/product_card.dart';
 import 'package:provider/provider.dart';
@@ -138,7 +139,7 @@ void main() {
           'Лаборатория',
           'Стоматология',
           'Оптика',
-          'Ветеринар',
+          'Ветеринария',
           'Массаж',
           'Другое',
         ],
@@ -186,14 +187,57 @@ void main() {
         DirectorySection.autoServices.subCategories,
         const [
           'Все',
-          'СТО и авто',
+          'СТО',
+          'Автозапчасти',
           'Автоэлектрик',
           'Автострахование',
           'Эвакуатор',
-          'Автозапчасти',
           'Другое',
         ],
       );
+      expect(
+        DirectorySection.emergency.subCategories,
+        const [
+          'Все',
+          'Больница / Регистратура',
+          'Казпочта',
+          'Акимат',
+          'ЦОН',
+          'Газ',
+          'Водоканал',
+          'ГЭС / Свет',
+          'Интернет',
+          'Ассенизатор / Откачка',
+          'Стирка ковров',
+          'Отопление и котлы',
+          'Строительство и ремонт',
+          'Другое',
+        ],
+      );
+      final allChips = <String>{
+        for (final sec in DirectorySection.values) ...sec.subCategories,
+        for (final sec in DirectorySection.values) ...sec.presetTags,
+        ...DirectoryDishEditorSheet.defaultCategories,
+        ...DirectoryDishEditorSheet.hotSpringsCategories,
+        ...DirectoryDishEditorSheet.medicineCategories,
+        ...DirectoryDishEditorSheet.autoServicesCategories,
+        ...DirectoryDishEditorSheet.mastersCategories,
+        ...DirectoryDishEditorSheet.emergencyCategories,
+      };
+      for (final chip in allChips) {
+        expect(
+          TranslationService.translateDirectorySubCategory(chip, 'Қазақша')
+              .isNotEmpty,
+          isTrue,
+          reason: 'Empty KZ translation for $chip',
+        );
+        expect(
+          TranslationService.translateDirectorySubCategory(chip, 'Уйғурчә')
+              .isNotEmpty,
+          isTrue,
+          reason: 'Empty UG translation for $chip',
+        );
+      }
       expect(
         DirectorySection.masters.subCategories,
         const [

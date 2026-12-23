@@ -1,9 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:iqmarket/services/storage_service.dart';
+import 'package:iqmarket/services/translation_service.dart';
 import 'package:iqmarket/theme/app_colors.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class DirectoryActionHelpers {
+  static String _lang() {
+    try {
+      return StorageService.getString('app_lang') ?? 'Русский';
+    } catch (_) {
+      return 'Русский';
+    }
+  }
   static String normalizeKzPhoneForCall(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return '';
@@ -41,11 +50,11 @@ class DirectoryActionHelpers {
     try {
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!ok && context.mounted) {
-        _copyFallback(context, phone, 'Не удалось открыть звонилку. Номер скопирован: $phone');
+        _copyFallback(context, phone, '${TranslationService.t('dir_copy_dialer_err', _lang())}$phone');
       }
     } catch (_) {
       if (context.mounted) {
-        _copyFallback(context, phone, 'Номер скопирован: $phone');
+        _copyFallback(context, phone, '${TranslationService.t('dir_copy_phone', _lang())}$phone');
       }
     }
   }
@@ -75,11 +84,11 @@ class DirectoryActionHelpers {
     try {
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!ok && context.mounted) {
-        _copyFallback(context, rawPhone, 'Не удалось открыть WhatsApp. Номер скопирован.');
+        _copyFallback(context, rawPhone, TranslationService.t('dir_copy_wa_err', _lang()));
       }
     } catch (_) {
       if (context.mounted) {
-        _copyFallback(context, rawPhone, 'Номер скопирован: $rawPhone');
+        _copyFallback(context, rawPhone, '${TranslationService.t('dir_copy_phone', _lang())}$rawPhone');
       }
     }
   }
@@ -104,11 +113,11 @@ class DirectoryActionHelpers {
     try {
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!ok && context.mounted) {
-        _copyFallback(context, extracted ?? query, 'Не удалось открыть 2GIS. Скопировано.');
+        _copyFallback(context, extracted ?? query, TranslationService.t('dir_copy_2gis_err', _lang()));
       }
     } catch (_) {
       if (context.mounted) {
-        _copyFallback(context, extracted ?? query, 'Скопировано: ${extracted ?? query}');
+        _copyFallback(context, extracted ?? query, '${TranslationService.t('dir_copy_value', _lang())}${extracted ?? query}');
       }
     }
   }
@@ -132,7 +141,7 @@ class DirectoryActionHelpers {
     final extracted = extractHttpUrl(rawUrl);
     if (extracted == null) {
       if (context.mounted) {
-        _copyFallback(context, rawUrl, 'Ссылка скопирована');
+        _copyFallback(context, rawUrl, TranslationService.t('dir_copy_link', _lang()));
       }
       return;
     }
@@ -142,11 +151,11 @@ class DirectoryActionHelpers {
         mode: LaunchMode.externalApplication,
       );
       if (!ok && context.mounted) {
-        _copyFallback(context, extracted, 'Ссылка скопирована: $extracted');
+        _copyFallback(context, extracted, '${TranslationService.t('dir_copy_link_val', _lang())}$extracted');
       }
     } catch (_) {
       if (context.mounted) {
-        _copyFallback(context, extracted, 'Ссылка скопирована: $extracted');
+        _copyFallback(context, extracted, '${TranslationService.t('dir_copy_link_val', _lang())}$extracted');
       }
     }
   }

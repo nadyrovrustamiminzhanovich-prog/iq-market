@@ -441,7 +441,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       chatId: chatId,
       onComplete: (attached) {
         if (mounted) {
-          setState(() => _activeUploads.remove(msgId));
+          setState(() {
+            _activeUploads.remove(msgId);
+          });
           if (!attached) {
             final lang = Provider.of<AppConfigProvider>(context, listen: false).language;
             ScaffoldMessenger.of(context).showSnackBar(
@@ -481,7 +483,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           AnalyticsService.logStoragePermissionError(e, stack, 'voice_messages/$cid');
           await _markUploadFailed(msgId);
           if (mounted) {
-            setState(() => _activeUploads.remove(msgId));
+            setState(() {
+            _activeUploads.remove(msgId);
+          });
             final lang = Provider.of<AppConfigProvider>(context, listen: false).language;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -509,7 +513,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
 
     if (mounted) {
-      setState(() => _activeUploads[msgId] = task);
+      setState(() {
+        _activeUploads[msgId] = task;
+      });
     }
   }
 
@@ -521,7 +527,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       chatId: chatId,
       onComplete: (attached) {
         if (mounted) {
-          setState(() => _activeUploads.remove(msgId));
+          setState(() {
+            _activeUploads.remove(msgId);
+          });
           if (!attached) {
             final lang = Provider.of<AppConfigProvider>(context, listen: false).language;
             ScaffoldMessenger.of(context).showSnackBar(
@@ -547,7 +555,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           AnalyticsService.logStoragePermissionError(e, stack, 'chat_media/$cid');
           await _markUploadFailed(msgId);
           if (mounted) {
-            setState(() => _activeUploads.remove(msgId));
+            setState(() {
+            _activeUploads.remove(msgId);
+          });
             final lang = Provider.of<AppConfigProvider>(context, listen: false).language;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -561,7 +571,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
 
     if (mounted) {
-      setState(() => _activeUploads[msgId] = task);
+      setState(() {
+        _activeUploads[msgId] = task;
+      });
     }
   }
 

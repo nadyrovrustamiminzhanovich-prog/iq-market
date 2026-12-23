@@ -16,10 +16,16 @@ import 'package:iqmarket/services/chat_service.dart';
 import 'package:iqmarket/services/user_service.dart';
 import 'package:iqmarket/data/kazakhstan_locations.dart';
 import 'package:iqmarket/widgets/home/useful_nearby_home.dart';
+import 'package:iqmarket/features/directory/data/directory_service.dart';
+import 'package:iqmarket/features/directory/data/models/directory_models.dart';
+import 'package:iqmarket/features/directory/presentation/screens/directory_detail_screen.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_global_search_screen.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_list_screen.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_submit_screen.dart';
 import 'package:iqmarket/widgets/home/categories_home.dart';
+import 'package:iqmarket/widgets/home/home_promo_banner.dart';
+import 'package:iqmarket/widgets/home/home_tab_switcher.dart';
+import 'package:iqmarket/widgets/home/popular_organizations_home.dart';
 import 'package:iqmarket/widgets/home/search_bar_home.dart';
 import 'package:iqmarket/widgets/post_ad/location_selector.dart';
 import 'package:iqmarket/widgets/home/voice_search_bottom_sheet.dart';
@@ -33,7 +39,6 @@ import 'package:iqmarket/screens/product_details_screen.dart';
 import 'package:iqmarket/screens/profile_screen.dart';
 import 'package:iqmarket/screens/admin/admin_panel_screen.dart';
 import 'package:iqmarket/widgets/admin/ad_viewers_sheet.dart';
-import 'package:iqmarket/theme/app_colors.dart';
 import 'package:iqmarket/theme/app_theme.dart';
 import 'package:iqmarket/screens/login_screen.dart';
 import 'package:iqmarket/services/auth_service.dart';
@@ -57,8 +62,18 @@ class IQMarketHome extends StatefulWidget {
 class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver {
   Timer? _activeHeartbeatTimer;
   int _currentIndex = 0;
+  int _homeTabIndex = 0; // 0 = Объявления, 1 = Полезное рядом
   final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _dirSearchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+
+  // Directory (Полезное рядом) State
+  String _dirSearchQuery = '';
+  List<DirectoryItemModel> _directoryItems = [];
+  bool _directoryLoading = false;
+  bool _directoryLoaded = false;
+  String? _directoryError;
+  String? _directoryLoadedCity;
 
   // Filters State
   String _selectedCategory = 'Все';
@@ -637,6 +652,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
     _realtimeAdsSub?.cancel();
     _authSubscription?.cancel();
     _searchController.dispose();
+    _dirSearchController.dispose();
     _scrollController.dispose();
     _pagingController.dispose();
     _searchDebounce?.cancel();
@@ -655,7 +671,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
         if (!didPop && _currentIndex != 0) setState(() => _currentIndex = 0);
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF4F7FC),
+        backgroundColor: Colors.white,
         body: SafeArea(
           child: IndexedStack(
             index: safeIndex,
@@ -679,6 +695,63 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
     );
   }
 
+  List<DirectoryItemModel> get _filteredDirectoryItems {
+    final q = _dirSearchQuery.trim().toLowerCase();
+    if (q.isEmpty) return _directoryItems;
+    return _directoryItems.where((item) {
+      final haystack = [
+        item.title,
+        item.subCategory,
+        item.address,
+        item.city,
+        item.description,
+      ].join(' ').toLowerCase();
+      return haystack.contains(q);
+    }).toList();
+  }
+
+  Future<void> _loadDirectoryItems(String city, {bool forceRefresh = false}) async {
+    if (_directoryLoading && _directoryLoadedCity == city && !forceRefresh) {
+      return;
+    }
+    setState(() {
+      _directoryLoading = true;
+      _directoryError = null;
+      _directoryLoadedCity = city;
+    });
+    try {
+      final list = await DirectoryService.getApprovedItems(
+        section: null,
+        city: city,
+        forceRefresh: forceRefresh,
+      );
+      if (!mounted) return;
+      setState(() {
+        _directoryItems = list;
+        _directoryLoaded = true;
+        _directoryLoading = false;
+        _directoryLoadedCity = city;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _directoryError = e.toString();
+        _directoryLoading = false;
+      });
+    }
+  }
+
+  void _onHomeTabChanged(int index, AppConfigProvider config) {
+    if (_homeTabIndex == index) return;
+    setState(() {
+      _homeTabIndex = index;
+    });
+    if (index == 1 &&
+        (!_directoryLoaded || _directoryLoadedCity != config.city)) {
+      _loadDirectoryItems(config.city);
+    }
+  }
+
   Widget _buildHomePage() {
     final config = Provider.of<AppConfigProvider>(context);
 
@@ -693,6 +766,10 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
 
     return RefreshIndicator(
       onRefresh: () async {
+        if (_homeTabIndex == 1) {
+          await _loadDirectoryItems(config.city, forceRefresh: true);
+          return;
+        }
         setState(() {
           _selectedCategory = 'Все';
           _selectedSubCategory = null;
@@ -713,72 +790,123 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
         ),
         slivers: [
           _buildAppBar(config),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: const Color(0xFFEDF1F7)),
-                      boxShadow: AppShadows.card(false),
-                    ),
-                    child: UsefulNearbyHome(
-                      embedded: true,
-                      onSectionTap: (section) => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => DirectoryListScreen(
-                            section: section,
-                            initialCity: config.city,
-                          ),
-                        ),
-                      ),
-                      onAddTap: () => _openDirectorySubmit(config),
-                      onSearchTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => DirectoryGlobalSearchScreen(
-                            initialCity: config.city,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: const Color(0xFFEDF1F7)),
-                      boxShadow: AppShadows.card(false),
-                    ),
-                    child: CategoriesHome(
-                      embedded: true,
-                      selectedCategoryId: _selectedCategory,
-                      onCategorySelected: (cat) => setState(() {
-                        _selectedCategory = cat;
-                        _selectedSubCategory = null;
-                        _subCategoryCounts = {};
-                        _categoryTotalCount = 0;
-                        _pagingController.refresh();
-                      }),
-                      onTaxiTap: () {},
-                    ),
-                  ),
-                ],
+          if (_homeTabIndex == 0) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: HomePromoBanner.ads(
+                  lang: config.language,
+                  onTap: () => _onBottomNavTap(2),
+                ),
               ),
             ),
-          ),
-          SliverToBoxAdapter(child: _buildSubCategoryStrip(config)),
-          SliverToBoxAdapter(child: _sectionHeader(TranslationService.t('new_ads', config.language))),
-          _buildAdsGrid(config),
-          const SliverPadding(padding: EdgeInsets.only(bottom: 100)),
+            SliverToBoxAdapter(
+              child: CategoriesHome(
+                embedded: false,
+                monochromeBlue: true,
+                selectedCategoryId: _selectedCategory,
+                onCategorySelected: (cat) => setState(() {
+                  _selectedCategory = cat;
+                  _selectedSubCategory = null;
+                  _subCategoryCounts = {};
+                  _categoryTotalCount = 0;
+                  _pagingController.refresh();
+                }),
+                onTaxiTap: () {},
+              ),
+            ),
+            SliverToBoxAdapter(child: _buildSubCategoryStrip(config)),
+            SliverToBoxAdapter(
+              child: _sectionHeaderWithAll(
+                TranslationService.t('new_ads', config.language),
+                config.language,
+                onAllTap: () {
+                  if (_selectedCategory != 'Все' ||
+                      _selectedSubCategory != null ||
+                      _searchQuery.isNotEmpty) {
+                    setState(() {
+                      _selectedCategory = 'Все';
+                      _selectedSubCategory = null;
+                      _subCategoryCounts = {};
+                      _categoryTotalCount = 0;
+                      _searchQuery = '';
+                      _searchController.clear();
+                    });
+                    _pagingController.refresh();
+                  }
+                },
+              ),
+            ),
+            _buildAdsGrid(config),
+            const SliverPadding(padding: EdgeInsets.only(bottom: 100)),
+          ] else ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                child: HomePromoBanner.usefulNearby(
+                  lang: config.language,
+                  onTap: () => _openDirectorySubmit(config),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: UsefulNearbyHome(
+                embedded: false,
+                showHeader: false,
+                monochromeBlue: true,
+                singleLineTitles: true,
+                onSectionTap: (section) => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => DirectoryListScreen(
+                      section: section,
+                      initialCity: config.city,
+                    ),
+                  ),
+                ),
+                onAddTap: () => _openDirectorySubmit(config),
+                onSearchTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => DirectoryGlobalSearchScreen(
+                      initialCity: config.city,
+                      initialItems:
+                          _directoryItems.isNotEmpty ? _directoryItems : null,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: PopularOrganizationsHome(
+                items: _filteredDirectoryItems,
+                isLoading: _directoryLoading && _directoryItems.isEmpty,
+                error: _directoryError,
+                isFiltering: _dirSearchQuery.trim().isNotEmpty,
+                lang: config.language,
+                onRetry: () =>
+                    _loadDirectoryItems(config.city, forceRefresh: true),
+                onAddTap: () => _openDirectorySubmit(config),
+                onViewAllTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => DirectoryGlobalSearchScreen(
+                      initialCity: config.city,
+                      initialItems:
+                          _directoryItems.isNotEmpty ? _directoryItems : null,
+                    ),
+                  ),
+                ),
+                onItemTap: (item) => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => DirectoryDetailScreen(item: item),
+                  ),
+                ),
+              ),
+            ),
+            const SliverPadding(padding: EdgeInsets.only(bottom: 100)),
+          ],
         ],
       ),
     );
@@ -788,49 +916,108 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
     floating: true,
     pinned: false,
     automaticallyImplyLeading: false,
-    backgroundColor: const Color(0xFFF4F7FC),
+    backgroundColor: Colors.white,
     surfaceTintColor: Colors.transparent,
     elevation: 0,
+    scrolledUnderElevation: 0,
+    titleSpacing: 16,
     title: Row(children: [
       Expanded(child: _citySelector(config)),
-      _langToggle(config),
-      const SizedBox(width: 6),
       _notifBell(config),
+      const SizedBox(width: 8),
+      _langToggle(config),
     ]),
     bottom: PreferredSize(
-      preferredSize: const Size.fromHeight(66),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: SearchBarHome(
-          controller: _searchController, 
-          onChanged: (v) {
-            _searchDebounce?.cancel();
-            _searchDebounce = Timer(const Duration(milliseconds: 400), () {
-              if (mounted) {
-                setState(() => _searchQuery = v);
-                _pagingController.refresh();
-              }
-            });
-          }, 
-          onMicTap: _listen, 
-          onFilterTap: _showFilters,
-          onSubmitted: (v) {
-            _searchDebounce?.cancel();
-            if (mounted) {
-              setState(() => _searchQuery = v);
-              _pagingController.refresh();
-            }
-            FocusScope.of(context).unfocus();
-          },
-          onClear: () {
-            _searchDebounce?.cancel();
-            _searchController.clear();
-            if (mounted) {
-              setState(() => _searchQuery = '');
-              _pagingController.refresh();
-            }
-          },
-        ),
+      preferredSize: const Size.fromHeight(114),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            child: _homeTabIndex == 0
+                ? SearchBarHome(
+                    controller: _searchController,
+                    onChanged: (v) {
+                      _searchDebounce?.cancel();
+                      _searchDebounce =
+                          Timer(const Duration(milliseconds: 400), () {
+                        if (mounted) {
+                          setState(() => _searchQuery = v);
+                          _pagingController.refresh();
+                        }
+                      });
+                    },
+                    onMicTap: _listen,
+                    onFilterTap: _showFilters,
+                    onSubmitted: (v) {
+                      _searchDebounce?.cancel();
+                      if (mounted) {
+                        setState(() => _searchQuery = v);
+                        _pagingController.refresh();
+                      }
+                      FocusScope.of(context).unfocus();
+                    },
+                    onClear: () {
+                      _searchDebounce?.cancel();
+                      _searchController.clear();
+                      if (mounted) {
+                        setState(() => _searchQuery = '');
+                        _pagingController.refresh();
+                      }
+                    },
+                  )
+                : SearchBarHome(
+                    controller: _dirSearchController,
+                    hintText: TranslationService.t(
+                      'dir_search_services_hint',
+                      config.language,
+                    ),
+                    onChanged: (v) {
+                      setState(() => _dirSearchQuery = v);
+                    },
+                    onMicTap: _listenDirectory,
+                    onFilterTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => DirectoryGlobalSearchScreen(
+                          initialCity: config.city,
+                          initialQuery: _dirSearchQuery.trim(),
+                          initialItems: _directoryItems.isNotEmpty
+                              ? _directoryItems
+                              : null,
+                        ),
+                      ),
+                    ),
+                    onSubmitted: (v) {
+                      FocusScope.of(context).unfocus();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => DirectoryGlobalSearchScreen(
+                            initialCity: config.city,
+                            initialQuery: v.trim(),
+                            initialItems: _directoryItems.isNotEmpty
+                                ? _directoryItems
+                                : null,
+                          ),
+                        ),
+                      );
+                    },
+                    onClear: () {
+                      _dirSearchController.clear();
+                      setState(() => _dirSearchQuery = '');
+                    },
+                  ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: HomeTabSwitcher(
+              selectedIndex: _homeTabIndex,
+              lang: config.language,
+              onChanged: (idx) => _onHomeTabChanged(idx, config),
+            ),
+          ),
+        ],
       ),
     ),
   );
@@ -1095,7 +1282,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.location_on_rounded, color: Color(0xFF2864E8), size: 20),
+        const Icon(Icons.location_on_rounded, color: Color(0xFF2563EB), size: 20),
         const SizedBox(width: 5),
         Flexible(
           child: Text(
@@ -1109,7 +1296,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
             ),
           ),
         ),
-        const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: Color(0xFF172033)),
+        const Icon(Icons.arrow_drop_down_rounded, size: 20, color: Color(0xFF172033)),
       ],
     ),
   );
@@ -1128,6 +1315,9 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
         config.setCity(city);
         _initRealtimeAdsListener();
         _pagingController.refresh();
+        if (_directoryLoaded || _homeTabIndex == 1) {
+          _loadDirectoryItems(city);
+        }
       },
     );
   }
@@ -1207,24 +1397,21 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
       );
     }, 
     child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      height: 40,
+      constraints: const BoxConstraints(minWidth: 44),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF1E3A8A).withValues(alpha: 0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE4E9F2)),
       ),
       child: Text(
         config.language.substring(0, 3).toUpperCase(),
         style: GoogleFonts.inter(
           fontSize: 12.5,
           fontWeight: FontWeight.w600,
-          color: const Color(0xFF2864E8),
+          color: const Color(0xFF172033),
         ),
       ),
     ),
@@ -1235,42 +1422,108 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
       stream: _unreadNotificationsStream,
       builder: (context, snapshot) {
         final count = snapshot.data ?? 0;
-        return IconButton(
-          icon: Badge(
-            label: Text(count > 99 ? '99+' : '$count'),
-            isLabelVisible: count > 0,
-            backgroundColor: Colors.red,
-            textColor: Colors.white,
-            child: const Icon(Icons.notifications_none_rounded),
-          ),
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => NotificationsScreen(lang: config.language)),
+        return Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => NotificationsScreen(lang: config.language),
+              ),
+            ),
+            child: Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE4E9F2)),
+              ),
+              child: Badge(
+                label: Text(count > 99 ? '99+' : '$count'),
+                isLabelVisible: count > 0,
+                backgroundColor: const Color(0xFF2563EB),
+                textColor: Colors.white,
+                child: const Icon(
+                  Icons.notifications_none_rounded,
+                  size: 21,
+                  color: Color(0xFF172033),
+                ),
+              ),
+            ),
           ),
         );
       },
     );
   }
-  Widget _sectionHeader(String title) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-    child: Align(
-      alignment: Alignment.centerLeft,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Text(
-          title,
-          maxLines: 1,
-          style: GoogleFonts.inter(
-            fontSize: 19,
-            fontWeight: FontWeight.w700,
-            color: const Color(0xFF172033),
-            letterSpacing: -0.3,
-          ),
+  Widget _sectionHeaderWithAll(
+    String title,
+    String lang, {
+    required VoidCallback onAllTap,
+  }) =>
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    style: GoogleFonts.inter(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF172033),
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: onAllTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 4,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        TranslationService.t('all', lang),
+                        maxLines: 1,
+                        style: GoogleFonts.inter(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF2563EB),
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 16,
+                        color: Color(0xFF2563EB),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-      ),
-    ),
-  );
+      );
   
   Future<void> _openDirectorySubmit(AppConfigProvider config) async {
     if (UserService.currentUid == null) {
@@ -1290,6 +1543,9 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
         ),
       ),
     );
+    if (mounted && _directoryLoaded) {
+      _loadDirectoryItems(config.city, forceRefresh: true);
+    }
   }
   void _showDetails(AdModel ad) {
     final lang = Provider.of<AppConfigProvider>(context, listen: false).language;
@@ -1315,6 +1571,37 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
       });
       _searchDebounce?.cancel();
       _pagingController.refresh();
+    }
+  }
+
+  void _listenDirectory() async {
+    final config = Provider.of<AppConfigProvider>(context, listen: false);
+    final result = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => VoiceSearchBottomSheet(
+        speech: _speech,
+        lang: config.language,
+      ),
+    );
+
+    if (result != null && result.trim().isNotEmpty && mounted) {
+      final trimmed = result.trim();
+      setState(() {
+        _dirSearchController.text = trimmed;
+        _dirSearchQuery = trimmed;
+      });
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => DirectoryGlobalSearchScreen(
+            initialCity: config.city,
+            initialQuery: trimmed,
+            initialItems: _directoryItems.isNotEmpty ? _directoryItems : null,
+          ),
+        ),
+      );
     }
   }
 
@@ -1428,16 +1715,6 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                     color: isSelected ? activeColor : inactiveColor,
                   ),
-                ),
-              ),
-              const SizedBox(height: 3),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: isSelected ? 24 : 0,
-                height: 2.5,
-                decoration: BoxDecoration(
-                  color: activeColor,
-                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ],

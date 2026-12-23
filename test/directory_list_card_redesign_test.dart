@@ -14,8 +14,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 DirectoryItemModel _narminaItem({
   String id = 'dir_narmina',
   String description = 'Восточная Европейская кухня',
-  String workingHours = 'Пн-Пт, 09:00 – 22:00',
+  String workingHours = 'Ежедневно, 09:00 – 22:00',
   bool is24Hours = false,
+  double ratingAvg = 4.9,
+  int reviewsCount = 15,
 }) =>
     DirectoryItemModel(
       id: id,
@@ -45,8 +47,8 @@ DirectoryItemModel _narminaItem({
       status: 'approved',
       authorId: 'user_1',
       isVerified: true,
-      ratingAvg: 4.9,
-      reviewsCount: 15,
+      ratingAvg: ratingAvg,
+      reviewsCount: reviewsCount,
       createdAt: DateTime(2026, 12, 1),
       updatedAt: DateTime(2026, 12, 10),
     );
@@ -61,7 +63,7 @@ void main() {
     await StorageService.init();
   });
 
-  testWidgets('DirectoryListScreen card matches minimal Narmina info only',
+  testWidgets('DirectoryListScreen card matches Image 1 redesign cleanly',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -82,27 +84,27 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Must be shown
     expect(find.text('Нармина'), findsOneWidget);
     expect(find.text('Восточная Европейская кухня'), findsOneWidget);
-    expect(find.text('Пн-Пт, 09:00 – 22:00'), findsOneWidget);
+    expect(find.text('Ежедневно, 09:00 – 22:00'), findsOneWidget);
     expect(find.text('Аль-Фараби 152 • Чунджа'), findsOneWidget);
+    expect(
+      find.text(TranslationService.translateDeliveryLabel('free', 'Русский', compact: true)),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    expect(find.text('4.9'), findsOneWidget);
     expect(find.text('WhatsApp'), findsOneWidget);
     expect(find.text('Позвонить'), findsOneWidget);
     expect(find.text('2GIS'), findsOneWidget);
-
-    // Must NOT be shown
-    expect(find.byIcon(Icons.star_rounded), findsNothing);
+    // Do NOT show clutter tags or verified checkmark
     expect(find.byIcon(Icons.verified_rounded), findsNothing);
-    expect(find.text('4.9 (15)'), findsNothing);
     expect(find.text('Халяль'), findsNothing);
     expect(find.text('Kaspi QR'), findsNothing);
-    expect(find.text('Меню (1)'), findsNothing);
-    expect(find.byIcon(Icons.delivery_dining_rounded), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Empty description falls back to localized subCategory',
+  testWidgets('Empty description falls back to localized subCategory and hides 0-rating star',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -121,6 +123,8 @@ void main() {
                 id: 'dir_uyut',
                 description: '',
                 workingHours: 'Ежедневно, 09:00 – 21:00',
+                ratingAvg: 0.0,
+                reviewsCount: 0,
               ),
             ],
           ),
@@ -132,10 +136,11 @@ void main() {
     // Appears in filter chip + subtitle fallback
     expect(find.text('Кафе'), findsNWidgets(2));
     expect(find.text('Ежедневно, 09:00 – 21:00'), findsOneWidget);
+    expect(find.byIcon(Icons.star_rounded), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Minimal card has zero overflow at 320x640 / 1.10x across RU/KZ/UG',
+  testWidgets('Redesigned card has zero overflow at 320x640 / 1.10x across RU/KZ/UG',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(320, 640));
     addTearDown(() => tester.binding.setSurfaceSize(null));

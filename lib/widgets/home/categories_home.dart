@@ -17,6 +17,7 @@ class CategoriesHome extends StatelessWidget {
   final VoidCallback onTaxiTap;
   final String selectedCategoryId;
   final bool embedded;
+  final bool monochromeBlue;
 
   const CategoriesHome({
     super.key,
@@ -24,6 +25,7 @@ class CategoriesHome extends StatelessWidget {
     required this.onTaxiTap,
     this.selectedCategoryId = 'Все',
     this.embedded = false,
+    this.monochromeBlue = false,
   });
 
   static const _autoPalette =
@@ -88,10 +90,12 @@ class CategoriesHome extends StatelessWidget {
         !['Авто', 'Малбазар', 'Электроника', 'Недвижимость']
             .contains(selectedCategoryId);
 
+    final double gap = MediaQuery.sizeOf(context).width < 350 ? 5 : 7;
+
     return Container(
       margin: embedded
           ? EdgeInsets.zero
-          : const EdgeInsets.only(top: 8, bottom: 0),
+          : const EdgeInsets.only(top: 4, bottom: 0),
       padding:
           embedded ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
@@ -105,7 +109,7 @@ class CategoriesHome extends StatelessWidget {
             () => onCategorySelected('Авто'),
             isSelected: isTransportSelected,
           ),
-          const SizedBox(width: 5),
+          SizedBox(width: gap),
           _rowCatItem(
             context,
             malBazarName,
@@ -114,7 +118,7 @@ class CategoriesHome extends StatelessWidget {
             () => onCategorySelected('Малбазар'),
             isSelected: isMalBazarSelected,
           ),
-          const SizedBox(width: 5),
+          SizedBox(width: gap),
           _rowCatItem(
             context,
             electroName,
@@ -123,7 +127,7 @@ class CategoriesHome extends StatelessWidget {
             () => onCategorySelected('Электроника'),
             isSelected: isElectroSelected,
           ),
-          const SizedBox(width: 5),
+          SizedBox(width: gap),
           _rowCatItem(
             context,
             reName,
@@ -132,7 +136,7 @@ class CategoriesHome extends StatelessWidget {
             () => onCategorySelected('Недвижимость'),
             isSelected: isReSelected,
           ),
-          const SizedBox(width: 5),
+          SizedBox(width: gap),
           _rowCatItem(
             context,
             allCatsName,
@@ -154,28 +158,39 @@ class CategoriesHome extends StatelessWidget {
     VoidCallback onTap, {
     bool isSelected = false,
   }) {
+    final Color activeBg =
+        monochromeBlue ? const Color(0xFF2864E8) : palette.accent;
+    final Color iconColor = isSelected
+        ? Colors.white
+        : (monochromeBlue ? const Color(0xFF2563EB) : palette.accent);
+
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          height: 72,
+          height: monochromeBlue ? 76 : 72,
           padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
           decoration: BoxDecoration(
-            color: isSelected ? palette.accent : null,
-            gradient: isSelected
+            color: isSelected
+                ? activeBg
+                : (monochromeBlue ? const Color(0xFFF2F6FE) : null),
+            gradient: (isSelected || monochromeBlue)
                 ? null
                 : LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: palette.gradient,
                   ),
+            border: monochromeBlue && !isSelected
+                ? Border.all(color: const Color(0xFFE3ECFC), width: 1)
+                : null,
             borderRadius: BorderRadius.circular(16),
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: palette.accent.withValues(alpha: 0.25),
+                      color: activeBg.withValues(alpha: 0.25),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -187,8 +202,8 @@ class CategoriesHome extends StatelessWidget {
             children: [
               Icon(
                 icon,
-                color: isSelected ? Colors.white : palette.accent,
-                size: 23,
+                color: iconColor,
+                size: monochromeBlue ? 24 : 23,
               ),
               const SizedBox(height: 6),
               FittedBox(
@@ -198,7 +213,7 @@ class CategoriesHome extends StatelessWidget {
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   style: GoogleFonts.inter(
-                    fontSize: 11,
+                    fontSize: monochromeBlue ? 11.5 : 11,
                     fontWeight: FontWeight.w600,
                     color:
                         isSelected ? Colors.white : const Color(0xFF172033),

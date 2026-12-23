@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:record/record.dart';
@@ -20,11 +21,13 @@ import 'package:firebase_storage/firebase_storage.dart';
 
 void setupTestMocks() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
   
   // Mock asset bundle to fake google_fonts asset presence and bypass HTTP calls & checksum checks.
   // Note: the variant part uses name descriptions (Regular, SemiBold, Bold, Black) instead of numeric weights.
   final fontManifest = {
     'google_fonts/Inter-Regular.ttf': ['google_fonts/Inter-Regular.ttf'],
+    'google_fonts/Inter-Medium.ttf': ['google_fonts/Inter-Medium.ttf'],
     'google_fonts/Inter-SemiBold.ttf': ['google_fonts/Inter-SemiBold.ttf'],
     'google_fonts/Inter-Bold.ttf': ['google_fonts/Inter-Bold.ttf'],
     'google_fonts/Inter-Black.ttf': ['google_fonts/Inter-Black.ttf'],

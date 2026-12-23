@@ -10,11 +10,13 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 class DirectorySectionIcon extends StatelessWidget {
   final DirectorySection section;
   final double size;
+  final Color? colorOverride;
 
   const DirectorySectionIcon({
     super.key,
     required this.section,
     this.size = 24,
+    this.colorOverride,
   });
 
   static List<Color> gradientFor(DirectorySection section) {
@@ -53,9 +55,16 @@ class DirectorySectionIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = gradientFor(section);
     final icon = iconDataFor(section);
+    if (colorOverride != null) {
+      return Icon(
+        icon,
+        size: size,
+        color: colorOverride,
+      );
+    }
 
+    final colors = gradientFor(section);
     return ShaderMask(
       blendMode: BlendMode.srcIn,
       shaderCallback: (bounds) => LinearGradient(

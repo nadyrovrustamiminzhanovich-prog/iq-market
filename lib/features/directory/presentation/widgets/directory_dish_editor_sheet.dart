@@ -48,6 +48,41 @@ class DirectoryDishEditorSheet {
     'Другое',
   ];
 
+  static const List<String> medicineCategories = [
+    'Приём врача',
+    'Диагностика',
+    'Лечение',
+    'УЗИ / Рентген',
+    'Анализы',
+    'Другое',
+  ];
+
+  static const List<String> autoServicesCategories = [
+    'Диагностика',
+    'Ходовая',
+    'Двигатель',
+    'Электрика',
+    'Шиномонтаж',
+    'Другое',
+  ];
+
+  static const List<String> mastersCategories = [
+    'Сантехника',
+    'Электрика',
+    'Ремонт техники',
+    'Строительство',
+    'Сварка',
+    'Другое',
+  ];
+
+  static const List<String> emergencyCategories = [
+    'Приёмная',
+    'Отдел',
+    'Дежурная часть',
+    'Справочная',
+    'Другое',
+  ];
+
   static Future<DirectoryDishDraft?> show(
     BuildContext context, {
     required String lang,
@@ -56,6 +91,7 @@ class DirectoryDishEditorSheet {
     List<File> existingLocalPhotos = const [],
     bool focusDescription = false,
     bool isHotSprings = false,
+    DirectorySection? section,
     bool canAddPhoto = true,
     int maxPhotos = maxDishPhotos,
   }) async {
@@ -74,6 +110,7 @@ class DirectoryDishEditorSheet {
         existingLocalPhotos: existingLocalPhotos,
         focusDescription: focusDescription,
         isHotSprings: isHotSprings,
+        section: section,
         canAddPhoto: canAddPhoto,
         maxPhotos: maxPhotos,
       ),
@@ -89,6 +126,7 @@ class _DishEditorBody extends StatefulWidget {
   final List<File> existingLocalPhotos;
   final bool focusDescription;
   final bool isHotSprings;
+  final DirectorySection? section;
   final bool canAddPhoto;
   final int maxPhotos;
 
@@ -99,6 +137,7 @@ class _DishEditorBody extends StatefulWidget {
     this.existingLocalPhotos = const [],
     this.focusDescription = false,
     this.isHotSprings = false,
+    this.section,
     this.canAddPhoto = true,
     this.maxPhotos = DirectoryDishEditorSheet.maxDishPhotos,
   });
@@ -111,12 +150,27 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
   final _picker = ImagePicker();
   late final TextEditingController _nameCtrl;
   late final TextEditingController _priceCtrl;
+  late final TextEditingController _phoneCtrl;
   late final TextEditingController _descCtrl;
   late String _category;
   late final List<String> _categories;
   late List<String> _existingPhotoUrls;
   late List<File> _localPhotos;
   bool _pickingPhotos = false;
+
+  DirectorySection get _effectiveSection =>
+      widget.section ??
+      (widget.isHotSprings
+          ? DirectorySection.hotSprings
+          : DirectorySection.cafe);
+  bool get _isHotSprings => _effectiveSection == DirectorySection.hotSprings;
+  bool get _isMedicine => _effectiveSection == DirectorySection.medicine;
+  bool get _isAutoServices =>
+      _effectiveSection == DirectorySection.autoServices;
+  bool get _isMasters => _effectiveSection == DirectorySection.masters;
+  bool get _isEmergency => _effectiveSection == DirectorySection.emergency;
+  bool get _isService => _isMedicine || _isAutoServices || _isMasters;
+  bool get _priceOptional => _isAutoServices || _isMasters || _isHotSprings;
 
   bool get _isEdit => widget.existingDish != null;
   int get _totalPhotos => _existingPhotoUrls.length + _localPhotos.length;
@@ -131,12 +185,21 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
     _priceCtrl = TextEditingController(
       text: (dish != null && dish.price > 0) ? dish.price.toString() : '',
     );
+    _phoneCtrl = TextEditingController(text: dish?.phone ?? '');
     _descCtrl = TextEditingController(text: dish?.description ?? '');
 
     final existingCat = dish?.category.trim() ?? '';
-    _categories = widget.isHotSprings
+    _categories = _isHotSprings
         ? [...DirectoryDishEditorSheet.hotSpringsCategories]
-        : [...DirectoryDishEditorSheet.defaultCategories];
+        : _isMedicine
+            ? [...DirectoryDishEditorSheet.medicineCategories]
+            : _isAutoServices
+                ? [...DirectoryDishEditorSheet.autoServicesCategories]
+                : _isMasters
+                    ? [...DirectoryDishEditorSheet.mastersCategories]
+                    : _isEmergency
+                        ? [...DirectoryDishEditorSheet.emergencyCategories]
+                        : [...DirectoryDishEditorSheet.defaultCategories];
     if (existingCat.isNotEmpty && !_categories.contains(existingCat)) {
       _categories.add(existingCat);
     }
@@ -153,6 +216,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
   void dispose() {
     _nameCtrl.dispose();
     _priceCtrl.dispose();
+    _phoneCtrl.dispose();
     _descCtrl.dispose();
     super.dispose();
   }
@@ -249,11 +313,21 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
 
   void _submit() {
     final name = DirectoryActionHelpers.capitalizeFirst(_nameCtrl.text);
-    final price = int.tryParse(_priceCtrl.text.trim()) ?? 0;
-    if (name.isEmpty || price <= 0) {
+    final price = _isEmergency ? 0 : (int.tryParse(_priceCtrl.text.trim()) ?? 0);
+    final bool invalid = _isEmergency
+        ? name.isEmpty
+        : (_priceOptional ? name.isEmpty : (name.isEmpty || price <= 0));
+    if (invalid) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(TranslationService.t('dir_dish_err', widget.lang)),
+          content: Text(
+            TranslationService.t(
+              _isEmergency
+                  ? 'dir_contact_name_err'
+                  : (_priceOptional ? 'dir_service_name_err' : 'dir_dish_err'),
+              widget.lang,
+            ),
+          ),
         ),
       );
       return;
@@ -276,6 +350,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
           description: DirectoryActionHelpers.capitalizeFirst(_descCtrl.text),
           photoUrl: keptUrls.isNotEmpty ? keptUrls.first : '',
           photoUrls: keptUrls,
+          phone: _isEmergency ? _phoneCtrl.text.trim() : '',
         ),
         localPhotos: List<File>.from(_localPhotos),
       ),
@@ -349,235 +424,405 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
     final photoCounterLabel = '$_totalPhotos/$_effectiveMaxPhotos';
     final photosHeader = TranslationService.t('dir_photos', lang);
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        12,
-        20,
-        MediaQuery.of(context).viewInsets.bottom + 20,
+    return Container(
+      decoration: const BoxDecoration(
+        color: Color(0xFFF7F9FC),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(8, 10, 16, 10),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              border: Border(bottom: BorderSide(color: Color(0xFFEEF2F8))),
             ),
-            const SizedBox(height: 14),
-            Text(
-              TranslationService.t(
-                widget.isHotSprings
-                    ? (_isEdit
-                        ? 'dir_edit_price_title'
-                        : 'dir_add_price_title')
-                    : (_isEdit ? 'dir_dish_edit_title' : 'dir_add_dish_title'),
-                lang,
-              ),
-              style: GoogleFonts.inter(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF172033),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: _categories.map((c) {
-                final sel = _category == c;
-                return ChoiceChip(
-                  label: Text(
-                    TranslationService.translateDirectorySubCategory(c, lang),
-                  ),
-                  selected: sel,
-                  selectedColor: const Color(0xFF2864E8),
-                  backgroundColor: Colors.white,
-                  labelStyle: GoogleFonts.inter(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: sel ? Colors.white : const Color(0xFF172033),
-                  ),
-                  onSelected: (_) => setState(() => _category = c),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 14),
-            Row(
+            child: Row(
               children: [
-                Flexible(
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    size: 18,
+                    color: Color(0xFF172033),
+                  ),
+                ),
+                Expanded(
                   child: Text(
-                    photosHeader,
+                    TranslationService.t(
+                      _isHotSprings
+                          ? (_isEdit
+                              ? 'dir_edit_room_title'
+                              : 'dir_add_room_title')
+                          : _isEmergency
+                              ? (_isEdit
+                                  ? 'dir_edit_contact_title'
+                                  : 'dir_add_contact_title')
+                              : _isService
+                                  ? (_isEdit
+                                      ? 'dir_edit_service_title'
+                                      : 'dir_add_service_title')
+                                  : (_isEdit
+                                      ? 'dir_dish_edit_title'
+                                      : 'dir_add_dish_title'),
+                      lang,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.inter(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
                       color: const Color(0xFF172033),
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  '($photoCounterLabel)',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF2864E8),
-                  ),
-                ),
               ],
             ),
-            if (_totalPhotos > 0) ...[
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 86,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _totalPhotos + (canAddMore ? 1 : 0),
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (_, index) {
-                    if (index < _totalPhotos) {
-                      return Center(child: _buildPhotoTile(index, lang));
-                    }
-                    return Center(
-                      child: GestureDetector(
-                        onTap: _pickPhotos,
-                        child: Container(
-                          width: 82,
-                          height: 82,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF4F7FC),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: const Color(0xFFC7D9FA),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Card 1: Photos
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFEEF2F8)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                photosHeader,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.inter(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF172033),
+                                ),
+                              ),
                             ),
-                          ),
-                          child: const Icon(
-                            Icons.add_rounded,
-                            size: 28,
-                            color: Color(0xFF2864E8),
+                            const SizedBox(width: 6),
+                            Text(
+                              '($photoCounterLabel)',
+                              style: GoogleFonts.inter(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF2563EB),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          height: 86,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: _totalPhotos + 1,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (_, index) {
+                              if (index < _totalPhotos) {
+                                return Center(
+                                  child: _buildPhotoTile(index, lang),
+                                );
+                              }
+                              return Center(
+                                child: GestureDetector(
+                                  key: const ValueKey('dish_add_photo_btn'),
+                                  onTap: _pickPhotos,
+                                  child: Container(
+                                    width: 82,
+                                    height: 82,
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: BoxDecoration(
+                                      color: canAddMore
+                                          ? const Color(0xFFF2F6FE)
+                                          : const Color(0xFFF1F5F9),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: canAddMore
+                                            ? const Color(0xFFC7D9FA)
+                                            : const Color(0xFFE2E8F0),
+                                      ),
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.add_photo_alternate_outlined,
+                                          size: 22,
+                                          color: canAddMore
+                                              ? const Color(0xFF2563EB)
+                                              : const Color(0xFF94A3B8),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            '+ ${TranslationService.t('dir_add_btn', lang)}',
+                                            maxLines: 1,
+                                            style: GoogleFonts.inter(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: canAddMore
+                                                  ? const Color(0xFF2563EB)
+                                                  : const Color(0xFF94A3B8),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Card 2: Main info
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFEEF2F8)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TextField(
+                          controller: _nameCtrl,
+                          maxLength: 100,
+                          textCapitalization: TextCapitalization.sentences,
+                          inputFormatters: const [
+                            CapitalizeFirstLetterFormatter(),
+                          ],
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: const Color(0xFF172033),
+                          ),
+                          decoration: _deco(
+                            TranslationService.t(
+                              _isHotSprings
+                                  ? 'dir_room_name_label'
+                                  : _isEmergency
+                                      ? 'dir_contact_name_label'
+                                      : _isMedicine
+                                          ? 'dir_service_name_med_label'
+                                          : (_isAutoServices || _isMasters)
+                                              ? 'dir_service_name_auto_label'
+                                              : 'dir_dish_name_label',
+                              lang,
+                            ),
+                            TranslationService.t(
+                              _isHotSprings
+                                  ? 'dir_room_name_hint'
+                                  : _isEmergency
+                                      ? 'dir_contact_name_hint'
+                                      : _isMedicine
+                                          ? 'dir_service_name_med_hint'
+                                          : _isMasters
+                                              ? 'dir_service_name_master_hint'
+                                              : _isAutoServices
+                                                  ? 'dir_service_name_auto_hint'
+                                                  : 'dir_dish_name_hint',
+                              lang,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        if (_isEmergency)
+                          TextField(
+                            controller: _phoneCtrl,
+                            keyboardType: TextInputType.phone,
+                            style: GoogleFonts.inter(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF172033),
+                            ),
+                            decoration: _deco(
+                              TranslationService.t(
+                                'dir_contact_phone_label',
+                                lang,
+                              ),
+                              TranslationService.t(
+                                'dir_contact_phone_hint',
+                                lang,
+                              ),
+                            ),
+                          )
+                        else
+                          TextField(
+                            controller: _priceCtrl,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                            style: GoogleFonts.inter(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF172033),
+                            ),
+                            decoration: _deco(
+                              TranslationService.t(
+                                _isHotSprings
+                                    ? 'dir_room_price_opt_label'
+                                    : _priceOptional
+                                        ? 'dir_price_optional_label'
+                                        : 'dir_dish_price_label',
+                                lang,
+                              ),
+                              _isHotSprings
+                                  ? TranslationService.t(
+                                      'dir_room_price_opt_hint',
+                                      lang,
+                                    )
+                                  : _priceOptional
+                                      ? TranslationService.t(
+                                          'dir_price_optional_hint',
+                                          lang,
+                                        )
+                                      : _isMedicine
+                                          ? '3000'
+                                          : '1600',
+                            ).copyWith(
+                              suffixText: '₸',
+                              suffixStyle: GoogleFonts.inter(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF64748B),
+                              ),
+                            ),
+                          ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 7,
+                          runSpacing: 7,
+                          children: _categories.map((c) {
+                            final sel = _category == c;
+                            return GestureDetector(
+                              onTap: () => setState(() => _category = c),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 13,
+                                  vertical: 7,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: sel
+                                      ? const Color(0xFF2563EB)
+                                      : const Color(0xFFF2F6FE),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  TranslationService
+                                      .translateDirectorySubCategory(c, lang),
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12.5,
+                                    fontWeight: sel
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                    color: sel
+                                        ? Colors.white
+                                        : const Color(0xFF172033),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Card 3: Description
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFEEF2F8)),
+                    ),
+                    child: TextField(
+                      controller: _descCtrl,
+                      minLines: 2,
+                      maxLines: 6,
+                      maxLength: 2000,
+                      autofocus: widget.focusDescription,
+                      textCapitalization: TextCapitalization.sentences,
+                      inputFormatters: const [
+                        CapitalizeFirstLetterFormatter(),
+                      ],
+                      textInputAction: TextInputAction.newline,
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xFF172033),
                       ),
-                    );
-                  },
-                ),
-              ),
-            ],
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                key: const ValueKey('dish_add_photo_btn'),
-                onPressed: _pickPhotos,
-                icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
-                label: Text(
-                  '${TranslationService.t('dir_dish_photo_btn', lang)} ($photoCounterLabel)',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
+                      decoration: _deco(
+                        TranslationService.t(
+                          _isHotSprings
+                              ? 'dir_room_desc_label'
+                              : _isEmergency
+                                  ? 'dir_contact_desc_label'
+                                  : _isService
+                                      ? 'dir_service_desc_label'
+                                      : 'dir_dish_desc_label',
+                          lang,
+                        ),
+                        TranslationService.t(
+                          _isHotSprings
+                              ? 'dir_room_desc_hint'
+                              : _isEmergency
+                                  ? 'dir_contact_desc_hint'
+                                  : _isService
+                                      ? 'dir_service_desc_hint'
+                                      : 'dir_dish_desc_hint',
+                          lang,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
+                ],
               ),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _nameCtrl,
-              maxLength: 100,
-              textCapitalization: TextCapitalization.sentences,
-              inputFormatters: const [CapitalizeFirstLetterFormatter()],
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFF172033),
-              ),
-              decoration: _deco(
-                TranslationService.t(
-                  widget.isHotSprings
-                      ? 'dir_price_name_label'
-                      : 'dir_dish_name_label',
-                  lang,
-                ),
-                TranslationService.t(
-                  widget.isHotSprings
-                      ? 'dir_price_name_hint'
-                      : 'dir_dish_name_hint',
-                  lang,
-                ),
-              ),
+          ),
+          Container(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              10,
+              16,
+              MediaQuery.of(context).viewInsets.bottom + 12,
             ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _priceCtrl,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFF172033),
-              ),
-              decoration: _deco(
-                TranslationService.t('dir_dish_price_label', lang),
-                widget.isHotSprings ? '15000' : '1600',
-              ),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: Color(0xFFEEF2F8))),
             ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _descCtrl,
-              minLines: 2,
-              maxLines: 6,
-              maxLength: 2000,
-              autofocus: widget.focusDescription,
-              textCapitalization: TextCapitalization.sentences,
-              inputFormatters: const [CapitalizeFirstLetterFormatter()],
-              textInputAction: TextInputAction.newline,
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFF172033),
-              ),
-              decoration: _deco(
-                TranslationService.t(
-                  widget.isHotSprings
-                      ? 'dir_price_desc_label'
-                      : 'dir_dish_desc_label',
-                  lang,
-                ),
-                TranslationService.t(
-                  widget.isHotSprings
-                      ? 'dir_price_desc_hint'
-                      : 'dir_dish_desc_hint',
-                  lang,
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
+            child: SizedBox(
               width: double.infinity,
               height: 48,
               child: ElevatedButton(
                 onPressed: _submit,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2864E8),
+                  backgroundColor: const Color(0xFF2563EB),
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
@@ -586,18 +831,24 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                 ),
                 child: Text(
                   TranslationService.t(
-                    _isEdit ? 'dir_dish_save_btn' : 'dir_add_btn',
+                    _isHotSprings
+                        ? 'dir_save_room_btn'
+                        : _isEmergency
+                            ? 'dir_save_contact_btn'
+                            : _isService
+                                ? 'dir_save_service_btn'
+                                : (_isEdit ? 'dir_dish_save_btn' : 'dir_add_btn'),
                     lang,
                   ),
                   style: GoogleFonts.inter(
                     fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

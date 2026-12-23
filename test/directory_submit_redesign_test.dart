@@ -281,4 +281,329 @@ void main() {
       reason: 'Overflow with 3 photos: ${captured.join('\n')}',
     );
   });
+
+  testWidgets(
+      'Medicine submit shows medicine banner, Tab 1 optional services card, and medicine service editor without overflow at 320px/1.10x',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final config = AppConfigProvider(useFirebase: false);
+    config.setLanguage('Русский');
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppConfigProvider>.value(
+        value: config,
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.10),
+            ),
+            child: child!,
+          ),
+          home: const DirectorySubmitScreen(
+            initialSection: DirectorySection.medicine,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Заполните основные данные клиники, аптеки или кабинета'),
+      findsOneWidget,
+    );
+    expect(find.text('Добавить блюдо'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    // Go to Tab 1
+    await tester.tap(find.text('Дополнительная'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Услуги и врачи (необязательно)'), findsOneWidget);
+    final addServiceBtn = find.text('Добавить услугу / приём');
+    expect(addServiceBtn, findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Open Medicine service editor sheet
+    await tester.ensureVisible(addServiceBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(addServiceBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Добавить услугу'), findsOneWidget);
+    expect(find.text('Название услуги / приёма *'), findsOneWidget);
+    expect(find.text('Приём врача'), findsOneWidget);
+    expect(find.text('Сохранить услугу'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'AutoServices submit allows adding service with optional price showing negotiable label at 320px/1.10x',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final config = AppConfigProvider(useFirebase: false);
+    config.setLanguage('Русский');
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppConfigProvider>.value(
+        value: config,
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.10),
+            ),
+            child: child!,
+          ),
+          home: const DirectorySubmitScreen(
+            initialSection: DirectorySection.autoServices,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Заполните основные данные СТО, автозапчастей или сервиса'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+
+    // Go to Tab 1
+    await tester.tap(find.text('Дополнительная'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Услуги и прайс-лист (необязательно)'), findsOneWidget);
+    final addServiceBtn = find.text('Добавить услугу / работу');
+    await tester.ensureVisible(addServiceBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(addServiceBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Название услуги / работы *'), findsOneWidget);
+    expect(find.text('Цена (₸) (необязательно)'), findsOneWidget);
+
+    // Enter name only (leave price empty) and save
+    final nameField = find
+        .descendant(
+          of: find.byType(BottomSheet),
+          matching: find.byType(TextField),
+        )
+        .first;
+    await tester.ensureVisible(nameField);
+    await tester.pumpAndSettle();
+    await tester.enterText(nameField, 'Компьютерная диагностика');
+
+    final saveServiceBtn = find.text('Сохранить услугу');
+    await tester.ensureVisible(saveServiceBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(saveServiceBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Добавить услугу'), findsNothing);
+    expect(find.text('Компьютерная диагностика'), findsOneWidget);
+    expect(find.textContaining('По договорённости'), findsOneWidget);
+    expect(find.textContaining('0 ₸'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Masters submit shows tailored labels and adds service with optional price at 320px/1.10x',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final config = AppConfigProvider(useFirebase: false);
+    config.setLanguage('Русский');
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppConfigProvider>.value(
+        value: config,
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.10),
+            ),
+            child: child!,
+          ),
+          home: const DirectorySubmitScreen(
+            initialSection: DirectorySection.masters,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Заполните основные данные о себе и своих услугах'),
+      findsOneWidget,
+    );
+    expect(find.text('Имя мастера / Название *'), findsOneWidget);
+    expect(find.text('Фотографии работ (до 3 шт.)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Дополнительная'));
+    await tester.pumpAndSettle();
+
+    final addServiceBtn = find.text('Добавить услугу / работу');
+    await tester.ensureVisible(addServiceBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(addServiceBtn);
+    await tester.pumpAndSettle();
+
+    final nameField = find
+        .descendant(
+          of: find.byType(BottomSheet),
+          matching: find.byType(TextField),
+        )
+        .first;
+    await tester.ensureVisible(nameField);
+    await tester.pumpAndSettle();
+    await tester.enterText(nameField, 'Установка и подключение бойлера');
+
+    final saveBtn = find.text('Сохранить услугу');
+    await tester.tap(saveBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Добавить услугу'), findsNothing);
+    expect(find.text('Установка и подключение бойлера'), findsOneWidget);
+    expect(find.textContaining('По договорённости'), findsOneWidget);
+    expect(find.textContaining('0 ₸'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Emergency submit shows tailored labels and adds department contact with phone at 320px/1.10x',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final config = AppConfigProvider(useFirebase: false);
+    config.setLanguage('Русский');
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppConfigProvider>.value(
+        value: config,
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.10),
+            ),
+            child: child!,
+          ),
+          home: const DirectorySubmitScreen(
+            initialSection: DirectorySection.emergency,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Укажите основные данные государственной службы, органа или организации',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Название организации / службы *'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Дополнительная'));
+    await tester.pumpAndSettle();
+
+    final addContactBtn = find.text('Добавить номер / отдел');
+    await tester.ensureVisible(addContactBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(addContactBtn);
+    await tester.pumpAndSettle();
+
+    final sheetFields = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byType(TextField),
+    );
+    await tester.ensureVisible(sheetFields.at(0));
+    await tester.enterText(sheetFields.at(0), 'Общий отдел / Приёмная граждан');
+    await tester.ensureVisible(sheetFields.at(1));
+    await tester.enterText(sheetFields.at(1), '+7 (72778) 2-15-40');
+
+    await tester.tap(find.text('Сохранить контакт'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Добавить контакт'), findsNothing);
+    expect(find.text('Общий отдел / Приёмная граждан'), findsOneWidget);
+    expect(find.textContaining('+7 (72778) 2-15-40'), findsOneWidget);
+    expect(find.textContaining('По договорённости'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'HotSprings submit shows tailored labels and adds room with optional price at 320px/1.10x',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final config = AppConfigProvider(useFirebase: false);
+    config.setLanguage('Русский');
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppConfigProvider>.value(
+        value: config,
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.10),
+            ),
+            child: child!,
+          ),
+          home: const DirectorySubmitScreen(
+            initialSection: DirectorySection.hotSprings,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Заполните основные данные зоны отдыха или горячего источника'),
+      findsOneWidget,
+    );
+    expect(find.text('Название зоны отдыха *'), findsOneWidget);
+    expect(find.text('Адрес / Километраж'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Дополнительная'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Номера и цены (необязательно)'), findsOneWidget);
+    final addRoomBtn = find.text('Добавить номер / коттедж');
+    await tester.ensureVisible(addRoomBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(addRoomBtn);
+    await tester.pumpAndSettle();
+
+    final nameField = find
+        .descendant(
+          of: find.byType(BottomSheet),
+          matching: find.byType(TextField),
+        )
+        .first;
+    await tester.ensureVisible(nameField);
+    await tester.enterText(nameField, '2-местный стандарт');
+
+    await tester.tap(find.text('Сохранить номер'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Добавить номер'), findsNothing);
+    expect(find.text('2-местный стандарт'), findsOneWidget);
+    expect(find.textContaining('По договорённости'), findsOneWidget);
+    expect(find.textContaining('0 ₸'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

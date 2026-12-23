@@ -1,0 +1,331 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_core_platform_interface/test.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:iqmarket/features/directory/data/models/directory_models.dart';
+import 'package:iqmarket/providers/app_config_provider.dart';
+import 'package:iqmarket/services/storage_service.dart';
+import 'package:iqmarket/widgets/home/categories_home.dart';
+import 'package:iqmarket/widgets/home/home_promo_banner.dart';
+import 'package:iqmarket/widgets/home/home_tab_switcher.dart';
+import 'package:iqmarket/widgets/home/popular_organizations_home.dart';
+import 'package:iqmarket/widgets/home/search_bar_home.dart';
+import 'package:iqmarket/widgets/home/useful_nearby_home.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({'app_lang': 'Русский'});
+    setupFirebaseCoreMocks();
+    await Firebase.initializeApp();
+    await StorageService.init();
+  });
+
+  testWidgets('HomeTabSwitcher switches tabs and fits 320px/390px RU/KZ/UG at 1.10x',
+      (tester) async {
+    int selected = 0;
+
+    for (final width in const [320.0, 390.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 640));
+      for (final lang in const ['Русский', 'Қазақша', 'Уйғурчә']) {
+        selected = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQueryData(
+                size: Size(width, 640),
+                textScaler: const TextScaler.linear(1.10),
+              ),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.all(16),
+                child: StatefulBuilder(
+                  builder: (context, setState) => HomeTabSwitcher(
+                    selectedIndex: selected,
+                    lang: lang,
+                    onChanged: (idx) => setState(() => selected = idx),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow on HomeTabSwitcher width=$width lang=$lang',
+        );
+
+        await tester.tap(find.byIcon(Icons.location_on_rounded));
+        await tester.pumpAndSettle();
+        expect(selected, 1);
+      }
+    }
+    await tester.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('HomePromoBanner ads & usefulNearby fire onTap without overflow',
+      (tester) async {
+    int adsTaps = 0;
+    int usefulTaps = 0;
+
+    for (final width in const [320.0, 390.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 800));
+      for (final lang in const ['Русский', 'Қазақша', 'Уйғурчә']) {
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQueryData(
+                size: Size(width, 800),
+                textScaler: const TextScaler.linear(1.10),
+              ),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    HomePromoBanner.ads(
+                      lang: lang,
+                      onTap: () => adsTaps++,
+                    ),
+                    const SizedBox(height: 12),
+                    HomePromoBanner.usefulNearby(
+                      lang: lang,
+                      onTap: () => usefulTaps++,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow on HomePromoBanner width=$width lang=$lang',
+        );
+      }
+    }
+
+    await tester.tap(find.byType(HomePromoBanner).first);
+    await tester.tap(find.byType(HomePromoBanner).last);
+    expect(adsTaps, 1);
+    expect(usefulTaps, 1);
+    await tester.binding.setSurfaceSize(null);
+  });
+
+  testWidgets(
+      'Monochrome blue CategoriesHome and headerless UsefulNearbyHome fit 320px/390px RU/KZ/UG at 1.10x',
+      (tester) async {
+    final config = AppConfigProvider(useFirebase: false);
+
+    for (final width in const [320.0, 390.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 844));
+      for (final lang in const ['Русский', 'Қазақша', 'Уйғурчә']) {
+        config.setLanguage(lang);
+        await tester.pumpWidget(
+          ChangeNotifierProvider<AppConfigProvider>.value(
+            value: config,
+            child: MaterialApp(
+              builder: (context, child) => MediaQuery(
+                data: MediaQueryData(
+                  size: Size(width, 844),
+                  textScaler: const TextScaler.linear(1.10),
+                ),
+                child: child!,
+              ),
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      CategoriesHome(
+                        monochromeBlue: true,
+                        onCategorySelected: (_) {},
+                        onTaxiTap: () {},
+                      ),
+                      const SizedBox(height: 16),
+                      UsefulNearbyHome(
+                        showHeader: false,
+                        monochromeBlue: true,
+                        singleLineTitles: true,
+                        onSectionTap: (_) {},
+                        onAddTap: () {},
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow on blue grids width=$width lang=$lang',
+        );
+      }
+    }
+
+    // Headerless single-line UsefulNearbyHome shows flat titles without header
+    config.setLanguage('Русский');
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppConfigProvider>.value(
+        value: config,
+        child: MaterialApp(
+          home: Scaffold(
+            body: UsefulNearbyHome(
+              showHeader: false,
+              monochromeBlue: true,
+              singleLineTitles: true,
+              onSectionTap: (_) {},
+              onAddTap: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Полезное рядом'), findsNothing);
+    expect(find.text('Кафе и еда'), findsOneWidget);
+    expect(find.text('Базы отдыха'), findsOneWidget);
+    await tester.binding.setSurfaceSize(null);
+  });
+
+  testWidgets(
+      'PopularOrganizationsHome renders 1-column cards and fires callbacks',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final now = DateTime(2026, 12, 23);
+    final items = [
+      DirectoryItemModel(
+        id: 'org_1',
+        section: DirectorySection.cafe,
+        subCategory: 'Кафе',
+        title: 'Кафе «Арай»',
+        city: 'Чунджа',
+        address: 'Ул. Абая',
+        workingHours: '09:00–23:00',
+        ratingAvg: 4.8,
+        reviewsCount: 12,
+        authorId: 'u1',
+        status: 'approved',
+        createdAt: now,
+        updatedAt: now,
+      ),
+      DirectoryItemModel(
+        id: 'org_2',
+        section: DirectorySection.medicine,
+        subCategory: 'Аптека',
+        title: 'Аптека №1',
+        city: 'Чунджа',
+        is24Hours: true,
+        ratingAvg: 0.0,
+        authorId: 'u2',
+        status: 'approved',
+        createdAt: now,
+        updatedAt: now,
+      ),
+    ];
+
+    DirectoryItemModel? tapped;
+    bool viewedAll = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: PopularOrganizationsHome(
+              items: items,
+              isLoading: false,
+              lang: 'Русский',
+              onRetry: () {},
+              onAddTap: () {},
+              onItemTap: (item) => tapped = item,
+              onViewAllTap: () => viewedAll = true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Популярные организации'), findsOneWidget);
+    expect(find.text('Кафе «Арай»'), findsOneWidget);
+    expect(find.text('4.8'), findsOneWidget);
+    expect(find.text('Аптека №1'), findsOneWidget);
+    expect(find.textContaining('Круглосуточно'), findsOneWidget);
+    // Do NOT fake a star/rating when ratingAvg is 0
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Кафе «Арай»'));
+    await tester.pumpAndSettle();
+    expect(tapped?.id, 'org_1');
+
+    await tester.tap(find.text('Все'));
+    await tester.pumpAndSettle();
+    expect(viewedAll, isTrue);
+  });
+
+  testWidgets('SearchBarHome renders custom hint and fires all callbacks',
+      (tester) async {
+    final config = AppConfigProvider(useFirebase: false);
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+
+    int micTaps = 0;
+    int filterTaps = 0;
+    String? changed;
+    String? submitted;
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppConfigProvider>.value(
+        value: config,
+        child: MaterialApp(
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(16),
+              child: SearchBarHome(
+                controller: controller,
+                hintText: 'Поиск услуг и организаций...',
+                onChanged: (v) => changed = v,
+                onSubmitted: (v) => submitted = v,
+                onMicTap: () => micTaps++,
+                onFilterTap: () => filterTaps++,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Поиск услуг и организаций...'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Кафе');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+    expect(changed, 'Кафе');
+    expect(submitted, 'Кафе');
+
+    final iconButtons = find.byType(IconButton);
+    // When non-empty: close, mic, filter
+    await tester.tap(iconButtons.at(1));
+    await tester.tap(iconButtons.at(2));
+    expect(micTaps, 1);
+    expect(filterTaps, 1);
+  });
+}

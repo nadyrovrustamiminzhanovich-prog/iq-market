@@ -3,6 +3,7 @@ import 'package:iqmarket/services/translation_service.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class SearchBarHome extends StatelessWidget {
   final TextEditingController controller;
@@ -11,6 +12,7 @@ class SearchBarHome extends StatelessWidget {
   final VoidCallback onFilterTap;
   final Function(String)? onSubmitted;
   final VoidCallback? onClear;
+  final String? hintText;
 
   const SearchBarHome({
     super.key, 
@@ -20,37 +22,54 @@ class SearchBarHome extends StatelessWidget {
     required this.onFilterTap,
     this.onSubmitted,
     this.onClear,
+    this.hintText,
   });
 
   @override
   Widget build(BuildContext context) {
+    final effectiveHint = hintText ??
+        TranslationService.t(
+          'searchGlobalHint',
+          Provider.of<AppConfigProvider>(context, listen: false).language,
+        );
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      height: 50,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      height: 46,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE8EEF7)),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE4E9F2)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF1E3A8A).withValues(alpha: 0.06),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+            color: const Color(0xFF172033).withValues(alpha: 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
       child: Row(
         children: [
-          const Icon(Icons.search_rounded, color: Color(0xFF667085), size: 22),
-          const SizedBox(width: 12),
+          const Icon(
+            PhosphorIconsRegular.magnifyingGlass,
+            color: Color(0xFF94A3B8),
+            size: 20,
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: TextField(
               controller: controller,
-              style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF0F172A)),
+              style: GoogleFonts.inter(
+                fontSize: 14.5,
+                color: const Color(0xFF172033),
+              ),
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
-                hintText: TranslationService.t('searchGlobalHint', Provider.of<AppConfigProvider>(context, listen: false).language),
-                hintStyle: GoogleFonts.inter(color: const Color(0xFF94A3B8), fontSize: 14),
+                hintText: effectiveHint,
+                hintStyle: GoogleFonts.inter(
+                  color: const Color(0xFF94A3B8),
+                  fontSize: 14.5,
+                ),
                 border: InputBorder.none,
                 isDense: true,
               ),
@@ -87,17 +106,21 @@ class SearchBarHome extends StatelessWidget {
           IconButton(
             onPressed: onMicTap,
             icon: const Icon(
-              Icons.mic_none_rounded,
-              color: Color(0xFF667085),
-              size: 21,
+              PhosphorIconsRegular.microphone,
+              color: Color(0xFF172033),
+              size: 20,
             ),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           IconButton(
             onPressed: onFilterTap,
-            icon: const Icon(Icons.tune_rounded, color: Color(0xFF2864E8), size: 21),
+            icon: const Icon(
+              PhosphorIconsRegular.slidersHorizontal,
+              color: Color(0xFF172033),
+              size: 20,
+            ),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
           ),
@@ -105,6 +128,5 @@ class SearchBarHome extends StatelessWidget {
         ],
       ),
     );
-
   }
 }

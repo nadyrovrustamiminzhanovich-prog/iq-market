@@ -18,6 +18,7 @@ import 'package:iqmarket/utils/fuzzy_matcher.dart';
 import 'package:iqmarket/utils/search_normalizer.dart';
 import 'package:iqmarket/widgets/auth_gate_bottom_sheet.dart';
 import 'package:iqmarket/widgets/home/voice_search_bottom_sheet.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
@@ -170,14 +171,30 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
           item.subCategory == 'Массаж / Массажист' ||
           item.tags.contains('Массаж') ||
           item.tags.contains('Массаж / Массажист');
-    } else if (subCat == 'СТО и авто') {
+    } else if (subCat == 'Ветеринария') {
+      return item.subCategory == 'Ветеринария' ||
+          item.subCategory == 'Ветеринар' ||
+          item.tags.contains('Ветеринария') ||
+          item.tags.contains('Ветеринар');
+    } else if (subCat == 'СТО') {
       const autoSet = {
+        'СТО',
         'СТО и авто',
         'Шиномонтаж',
         'Автомойка',
       };
       return autoSet.contains(item.subCategory) ||
           item.tags.any(autoSet.contains);
+    } else if (subCat == 'Акимат') {
+      return item.subCategory == 'Акимат' ||
+          item.subCategory == 'Акимат и ЦОН' ||
+          item.tags.contains('Акимат') ||
+          item.tags.contains('Акимат и ЦОН');
+    } else if (subCat == 'ЦОН') {
+      return item.subCategory == 'ЦОН' ||
+          item.subCategory == 'Акимат и ЦОН' ||
+          item.tags.contains('ЦОН') ||
+          item.tags.contains('Акимат и ЦОН');
     } else if (subCat == 'Грузоперевозки / Спецтехника') {
       return item.subCategory == 'Грузоперевозки / Спецтехника' ||
           item.subCategory == 'Грузоперевозки' ||
@@ -392,19 +409,16 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: selected ? const Color(0xFF2864E8) : Colors.white,
+                      color: selected
+                          ? const Color(0xFF2563EB)
+                          : const Color(0xFFF2F6FE),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: selected
-                            ? const Color(0xFF2864E8)
-                            : const Color(0xFFE4E9F2),
-                      ),
                     ),
                     child: Text(
                       TranslationService.translateDirectorySubCategory('Все', lang),
                       style: GoogleFonts.inter(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                         color: selected ? Colors.white : const Color(0xFF172033),
                       ),
                     ),
@@ -426,13 +440,10 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: selected ? const Color(0xFF2864E8) : Colors.white,
+                    color: selected
+                        ? const Color(0xFF2563EB)
+                        : const Color(0xFFF2F6FE),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: selected
-                          ? const Color(0xFF2864E8)
-                          : const Color(0xFFE4E9F2),
-                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -440,14 +451,14 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
                       Icon(
                         group.icon,
                         size: 16,
-                        color: selected ? Colors.white : const Color(0xFF2864E8),
+                        color: selected ? Colors.white : const Color(0xFF2563EB),
                       ),
                       const SizedBox(width: 6),
                       Text(
                         TranslationService.t(group.titleKey, lang),
                         style: GoogleFonts.inter(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                           color: selected
                               ? Colors.white
                               : const Color(0xFF172033),
@@ -545,16 +556,20 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
     final visibleItems = _filteredItems(lang, config.favoriteDirectoryIds);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F7FC),
+      backgroundColor: const Color(0xFFF7F9FC),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
+        scrolledUnderElevation: 0,
         surfaceTintColor: Colors.white,
         leadingWidth: 44,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              size: 20, color: Color(0xFF172033)),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            size: 20,
+            color: Color(0xFF2563EB),
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         title: Align(
@@ -569,70 +584,100 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: const Color(0xFF172033),
+                letterSpacing: -0.3,
               ),
             ),
           ),
         ),
         actions: [
-          IconButton(
-            tooltip: TranslationService.t('dir_fav_only_tooltip', lang),
-            padding: const EdgeInsets.all(6),
-            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-            iconSize: 21,
-            icon: Icon(
-              _onlyFavorites
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
+          Tooltip(
+            message: TranslationService.t('dir_fav_only_tooltip', lang),
+            child: Material(
               color: _onlyFavorites
-                  ? const Color(0xFFEF4444)
-                  : const Color(0xFF667085),
-            ),
-            onPressed: () => setState(() => _onlyFavorites = !_onlyFavorites),
-          ),
-          if (UserService.currentUid != null)
-            IconButton(
-              tooltip: TranslationService.t('dir_my_submissions', lang),
-              padding: const EdgeInsets.all(6),
-              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-              iconSize: 21,
-              icon: const Icon(Icons.assignment_outlined,
-                  color: Color(0xFF667085)),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const MyDirectorySubmissionsScreen(),
+                  ? const Color(0xFFFFEBF0)
+                  : const Color(0xFFF2F6FE),
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => setState(() => _onlyFavorites = !_onlyFavorites),
+                child: SizedBox(
+                  width: 38,
+                  height: 38,
+                  child: Icon(
+                    _onlyFavorites
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    size: 19,
+                    color: _onlyFavorites
+                        ? const Color(0xFFEF4444)
+                        : const Color(0xFF172033),
                   ),
-                );
-              },
+                ),
+              ),
             ),
+          ),
+          if (UserService.currentUid != null) ...[
+            const SizedBox(width: 6),
+            Tooltip(
+              message: TranslationService.t('dir_my_submissions', lang),
+              child: Material(
+                color: const Color(0xFFF2F6FE),
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const MyDirectorySubmissionsScreen(),
+                      ),
+                    );
+                  },
+                  child: const SizedBox(
+                    width: 38,
+                    height: 38,
+                    child: Icon(
+                      Icons.assignment_outlined,
+                      size: 19,
+                      color: Color(0xFF172033),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
           Padding(
-            padding: const EdgeInsets.only(left: 2, right: 10),
+            padding: const EdgeInsets.only(left: 6, right: 14),
             child: Center(
               child: Material(
-                color: const Color(0xFF2864E8),
-                borderRadius: BorderRadius.circular(20),
+                color: const Color(0xFF2563EB),
+                borderRadius: BorderRadius.circular(12),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(12),
                   onTap: () => _openSubmit(lang),
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.add_rounded,
-                            size: 15, color: Colors.white),
-                        const SizedBox(width: 3),
-                        Text(
-                          TranslationService.t('dir_add_btn', lang),
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                  child: SizedBox(
+                    height: 38,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 11),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.add_rounded,
+                            size: 16,
                             color: Colors.white,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 3),
+                          Text(
+                            TranslationService.t('dir_add_btn', lang),
+                            style: GoogleFonts.inter(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -645,56 +690,107 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
         children: [
           Container(
             color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: Column(
               children: [
-                TextField(
-                  controller: _searchController,
-                  onChanged: (v) => setState(() => _searchQuery = v),
-                  decoration: InputDecoration(
-                    hintText: TranslationService.t('dir_search_hint', lang),
-                    hintStyle: GoogleFonts.inter(
-                      fontSize: 14,
-                      color: const Color(0xFF94A3B8),
-                    ),
-                    prefixIcon: const Icon(Icons.search_rounded,
-                        color: Color(0xFF667085)),
-                    suffixIcon: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (_searchQuery.isNotEmpty)
-                          IconButton(
-                            icon: const Icon(Icons.close_rounded, size: 18),
+                Container(
+                  height: 46,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFE4E9F2)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF172033).withValues(alpha: 0.03),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        PhosphorIconsRegular.magnifyingGlass,
+                        color: Color(0xFF94A3B8),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: _searchController,
+                          onChanged: (v) => setState(() => _searchQuery = v),
+                          style: GoogleFonts.inter(
+                            fontSize: 14.5,
+                            color: const Color(0xFF172033),
+                          ),
+                          decoration: InputDecoration(
+                            hintText: TranslationService.t(
+                              widget.section == DirectorySection.cafe
+                                  ? 'dir_search_cafe_hint'
+                                  : widget.section == DirectorySection.medicine
+                                      ? 'dir_search_med_hint'
+                                      : widget.section ==
+                                              DirectorySection.autoServices
+                                          ? 'dir_search_auto_hint'
+                                          : widget.section ==
+                                                  DirectorySection.masters
+                                              ? 'dir_search_masters_hint'
+                                              : widget.section ==
+                                                      DirectorySection.emergency
+                                                  ? 'dir_search_emerg_hint'
+                                                  : widget.section ==
+                                                          DirectorySection
+                                                              .hotSprings
+                                                      ? 'dir_search_hotsprings_hint'
+                                                      : 'dir_search_hint',
+                              lang,
+                            ),
+                            hintStyle: GoogleFonts.inter(
+                              fontSize: 14.5,
+                              color: const Color(0xFF94A3B8),
+                            ),
+                            border: InputBorder.none,
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      if (_searchQuery.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: IconButton(
+                            icon: const Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: Color(0xFF94A3B8),
+                            ),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
                             onPressed: () {
                               _searchController.clear();
                               setState(() => _searchQuery = '');
                             },
                           ),
-                        IconButton(
-                          icon: const Icon(
-                            Icons.mic_none_rounded,
-                            color: Color(0xFF2864E8),
-                            size: 21,
-                          ),
-                          onPressed: () => _listen(lang),
                         ),
-                      ],
-                    ),
-                    filled: true,
-                    fillColor: const Color(0xFFF1F5F9),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(24),
-                      borderSide: BorderSide.none,
-                    ),
+                      IconButton(
+                        icon: const Icon(
+                          PhosphorIconsRegular.microphone,
+                          color: Color(0xFF172033),
+                          size: 20,
+                        ),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        onPressed: () => _listen(lang),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 if (widget.section == DirectorySection.masters)
                   _buildMastersGroupedFilters(lang)
                 else
                   SizedBox(
-                    height: 40,
+                    height: 36,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: subCats.length,
@@ -708,24 +804,14 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
                           child: Container(
                             alignment: Alignment.center,
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 15, vertical: 6),
+                              horizontal: 15,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               color: selected
-                                  ? const Color(0xFF2864E8)
-                                  : Colors.white,
-                              borderRadius: BorderRadius.circular(22),
-                              boxShadow: selected
-                                  ? null
-                                  : [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.04),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ],
-                              border: selected
-                                  ? null
-                                  : Border.all(color: const Color(0xFFEAEFF6)),
+                                  ? const Color(0xFF2563EB)
+                                  : const Color(0xFFF2F6FE),
+                              borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
                               TranslationService.translateDirectorySubCategory(
@@ -734,7 +820,9 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
                               ),
                               style: GoogleFonts.inter(
                                 fontSize: 13,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: selected
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
                                 color: selected
                                     ? Colors.white
                                     : const Color(0xFF172033),
@@ -849,21 +937,38 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
             ),
           )
         else
-          ...visibleItems.map((item) => _DirectoryItemCard(
-                item: item,
-                lang: lang,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => DirectoryDetailScreen(
-                        item: item,
-                        initialMenuSearch: _searchQuery.trim(),
-                      ),
-                    ),
-                  );
-                },
-              )),
+          ...visibleItems.map((item) =>
+              widget.section == DirectorySection.emergency
+                  ? _EmergencyDirectoryRow(
+                      item: item,
+                      lang: lang,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => DirectoryDetailScreen(
+                              item: item,
+                              initialMenuSearch: _searchQuery.trim(),
+                            ),
+                          ),
+                        );
+                      },
+                    )
+                  : _DirectoryItemCard(
+                      item: item,
+                      lang: lang,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => DirectoryDetailScreen(
+                              item: item,
+                              initialMenuSearch: _searchQuery.trim(),
+                            ),
+                          ),
+                        );
+                      },
+                    )),
         const SizedBox(height: 8),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
@@ -1005,7 +1110,7 @@ class _DirectoryItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double thumbSize = MediaQuery.sizeOf(context).width < 360 ? 72 : 82;
+    final double thumbSize = MediaQuery.sizeOf(context).width < 360 ? 80 : 94;
     final String query2Gis = '${item.city} ${item.address} ${item.title}'.trim();
     final String subtitle = item.description.trim().isNotEmpty
         ? DirectoryActionHelpers.capitalizeFirst(item.description.trim())
@@ -1028,25 +1133,32 @@ class _DirectoryItemCard extends StatelessWidget {
         : (addressTrim.isNotEmpty
             ? DirectoryActionHelpers.capitalizeFirst(addressTrim)
             : cityTrim);
+    final openStatus = DirectoryScheduleHelpers.evaluateOpenStatus(
+      item.workingHours,
+      is24Hours: item.is24Hours,
+    );
+    final bool hasStatus = openStatus.isOpen != null;
+    final bool isOpen = openStatus.isOpen == true;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFEEF2F8)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.045),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+            color: const Color(0xFF172033).withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         child: InkWell(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(18),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -1068,7 +1180,7 @@ class _DirectoryItemCard extends StatelessWidget {
                               );
                             },
                             child: ClipRRect(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(14),
                               child: CachedNetworkImage(
                                 imageUrl: item.photos.first,
                                 width: thumbSize,
@@ -1082,7 +1194,7 @@ class _DirectoryItemCard extends StatelessWidget {
                             ),
                           )
                         : ClipRRect(
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(14),
                             child: _thumbFallback(thumbSize),
                           ),
                     const SizedBox(width: 12),
@@ -1100,79 +1212,14 @@ class _DirectoryItemCard extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.inter(
-                                    fontSize: 18,
+                                    fontSize: 17,
                                     fontWeight: FontWeight.w700,
                                     color: const Color(0xFF172033),
                                     height: 1.2,
                                   ),
                                 ),
                               ),
-                              Builder(
-                                builder: (_) {
-                                  final openStatus = DirectoryScheduleHelpers
-                                      .evaluateOpenStatus(
-                                    item.workingHours,
-                                    is24Hours: item.is24Hours,
-                                  );
-                                  if (openStatus.isOpen == null) {
-                                    return const SizedBox.shrink();
-                                  }
-                                  final bool isOpen =
-                                      openStatus.isOpen == true;
-                                  final String label = openStatus.is24Hours
-                                      ? '24/7'
-                                      : TranslationService.t(
-                                          isOpen
-                                              ? 'dir_open_now'
-                                              : 'dir_closed_now',
-                                          lang,
-                                        );
-                                  final Color fg = isOpen
-                                      ? const Color(0xFF16A879)
-                                      : const Color(0xFFE11D48);
-                                  final Color bg = isOpen
-                                      ? const Color(0xFFEAF8F1)
-                                      : const Color(0xFFFFEBF0);
-                                  return Container(
-                                    margin: const EdgeInsets.only(left: 6),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 9,
-                                      vertical: 3.5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: bg,
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        if (!openStatus.is24Hours) ...[
-                                          Container(
-                                            width: 6,
-                                            height: 6,
-                                            decoration: BoxDecoration(
-                                              color: fg,
-                                              shape: BoxShape.circle,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 4),
-                                        ],
-                                        Text(
-                                          label,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.inter(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
-                                            color: fg,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-                              const SizedBox(width: 4),
+                              const SizedBox(width: 6),
                               Builder(
                                 builder: (ctx) {
                                   final cfg = ctx.watch<AppConfigProvider>();
@@ -1191,7 +1238,7 @@ class _DirectoryItemCard extends StatelessWidget {
                                         size: 21,
                                         color: isFav
                                             ? const Color(0xFFEF4444)
-                                            : const Color(0xFF667085),
+                                            : const Color(0xFF94A3B8),
                                       ),
                                     ),
                                   );
@@ -1199,28 +1246,169 @@ class _DirectoryItemCard extends StatelessWidget {
                               ),
                             ],
                           ),
+                          if (hasStatus ||
+                              item.hasDelivery ||
+                              (!item.hasDelivery &&
+                                  !openStatus.is24Hours &&
+                                  item.ratingAvg > 0 &&
+                                  item.reviewsCount > 0)) ...[
+                            const SizedBox(height: 5),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (hasStatus)
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 7,
+                                        height: 7,
+                                        decoration: BoxDecoration(
+                                          color: isOpen
+                                              ? const Color(0xFF16A879)
+                                              : const Color(0xFFEF4444),
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Flexible(
+                                        child: Text(
+                                          TranslationService.t(
+                                            isOpen
+                                                ? 'dir_open_now'
+                                                : 'dir_closed_now',
+                                            lang,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.inter(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: const Color(0xFF172033),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                if (hasStatus && openStatus.is24Hours)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF1F5FD),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      '24/7',
+                                      maxLines: 1,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFF334155),
+                                      ),
+                                    ),
+                                  ),
+                                if (!item.hasDelivery &&
+                                    !openStatus.is24Hours &&
+                                    item.ratingAvg > 0 &&
+                                    item.reviewsCount > 0)
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.star_rounded,
+                                        size: 15,
+                                        color: Color(0xFFF5B014),
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        item.ratingAvg.toStringAsFixed(1),
+                                        style: GoogleFonts.inter(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: const Color(0xFF172033),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                if (item.hasDelivery)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF1F5FD),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      TranslationService.translateDeliveryLabel(
+                                        item.deliveryType,
+                                        lang,
+                                        compact: true,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFF334155),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                          if ((item.hasDelivery || openStatus.is24Hours) &&
+                              item.ratingAvg > 0 &&
+                              item.reviewsCount > 0) ...[
+                            const SizedBox(height: 5),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.star_rounded,
+                                  size: 15,
+                                  color: Color(0xFFF5B014),
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  item.ratingAvg.toStringAsFixed(1),
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF172033),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                           if (subtitle.isNotEmpty) ...[
                             const SizedBox(height: 4),
                             Text(
                               subtitle,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.inter(
-                                fontSize: 13.5,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w400,
-                                color: const Color(0xFF667085),
+                                color: const Color(0xFF64748B),
                                 height: 1.25,
                               ),
                             ),
                           ],
                           if (hoursText.isNotEmpty) ...[
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 5),
                             Row(
                               children: [
                                 const Icon(
                                   Icons.access_time_rounded,
-                                  size: 15,
-                                  color: Color(0xFF475467),
+                                  size: 14,
+                                  color: Color(0xFF64748B),
                                 ),
                                 const SizedBox(width: 5),
                                 Expanded(
@@ -1229,9 +1417,9 @@ class _DirectoryItemCard extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.inter(
-                                      fontSize: 13,
+                                      fontSize: 12.5,
                                       fontWeight: FontWeight.w500,
-                                      color: const Color(0xFF344054),
+                                      color: const Color(0xFF475569),
                                       height: 1.25,
                                     ),
                                   ),
@@ -1240,13 +1428,13 @@ class _DirectoryItemCard extends StatelessWidget {
                             ),
                           ],
                           if (addressText.isNotEmpty) ...[
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 3),
                             Row(
                               children: [
                                 const Icon(
                                   Icons.location_on_outlined,
-                                  size: 15,
-                                  color: Color(0xFF475467),
+                                  size: 14,
+                                  color: Color(0xFF64748B),
                                 ),
                                 const SizedBox(width: 5),
                                 Expanded(
@@ -1255,9 +1443,9 @@ class _DirectoryItemCard extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.inter(
-                                      fontSize: 13,
+                                      fontSize: 12.5,
                                       fontWeight: FontWeight.w500,
-                                      color: const Color(0xFF344054),
+                                      color: const Color(0xFF475569),
                                       height: 1.25,
                                     ),
                                   ),
@@ -1265,6 +1453,32 @@ class _DirectoryItemCard extends StatelessWidget {
                               ],
                             ),
                           ],
+                          if (item.section == DirectorySection.hotSprings)
+                            Builder(
+                              builder: (_) {
+                                final prices = item.menuItems
+                                    .where((m) => m.price > 0)
+                                    .map((m) => m.price)
+                                    .toList();
+                                if (prices.isEmpty) {
+                                  return const SizedBox.shrink();
+                                }
+                                prices.sort();
+                                return Padding(
+                                  padding: const EdgeInsets.only(top: 5),
+                                  child: Text(
+                                    '${TranslationService.t('dir_from_price_prefix', lang)} ${DirectoryActionHelpers.formatTenge(prices.first)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF172033),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
                         ],
                       ),
                     ),
@@ -1282,8 +1496,8 @@ class _DirectoryItemCard extends StatelessWidget {
                           child: _pillButton(
                             icon: Icons.chat_rounded,
                             label: TranslationService.t('dir_whatsapp', lang),
-                            bg: const Color(0xFFEAF8F1),
-                            fg: const Color(0xFF159A62),
+                            bg: const Color(0xFFE7F7EE),
+                            fg: const Color(0xFF15803D),
                             onTap: () => DirectoryActionHelpers.openWhatsApp(
                               context,
                               item.whatsapp,
@@ -1298,8 +1512,8 @@ class _DirectoryItemCard extends StatelessWidget {
                           child: _pillButton(
                             icon: Icons.call_rounded,
                             label: TranslationService.t('dir_call', lang),
-                            bg: const Color(0xFFEEF4FF),
-                            fg: const Color(0xFF2864E8),
+                            bg: const Color(0xFF2563EB),
+                            fg: Colors.white,
                             onTap: () => DirectoryActionHelpers.callPhone(
                                 context, item.phone),
                           ),
@@ -1310,9 +1524,9 @@ class _DirectoryItemCard extends StatelessWidget {
                       if (item.address.isNotEmpty || item.twoGisUrl.isNotEmpty)
                         Expanded(
                           child: _pillButton(
-                            icon: Icons.location_on_outlined,
+                            icon: Icons.location_on_rounded,
                             label: TranslationService.t('dir_2gis', lang),
-                            bg: const Color(0xFFF1F5F9),
+                            bg: const Color(0xFFF2F5FA),
                             fg: const Color(0xFF172033),
                             onTap: () => DirectoryActionHelpers.open2Gis(
                               context,
@@ -1336,19 +1550,16 @@ class _DirectoryItemCard extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: item.section.gradientColors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
+        color: const Color(0xFFF2F6FE),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE3ECFC)),
       ),
       child: Center(
         child: DirectorySectionIcon(
           section: item.section,
-          size: size * 0.5,
+          size: size * 0.45,
+          colorOverride: const Color(0xFF2563EB),
         ),
       ),
     );
@@ -1361,35 +1572,220 @@ class _DirectoryItemCard extends StatelessWidget {
     required Color fg,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(24),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 15, color: fg),
-              const SizedBox(width: 4),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    style: GoogleFonts.inter(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: fg,
+    return SizedBox(
+      height: 40,
+      child: Material(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 15, color: fg),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: fg,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Компактная строка телефонного справочника для раздела «Справочник».
+class _EmergencyDirectoryRow extends StatelessWidget {
+  final DirectoryItemModel item;
+  final String lang;
+  final VoidCallback onTap;
+
+  const _EmergencyDirectoryRow({
+    required this.item,
+    required this.lang,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final String addressTrim = item.address.trim();
+    final String hoursText = item.workingHours.trim().isNotEmpty
+        ? item.workingHours.trim()
+        : (item.is24Hours
+            ? TranslationService.translateDirectorySubCategory(
+                'Круглосуточно 24/7',
+                lang,
+              )
+            : '');
+    final String fallbackSub = TranslationService.translateDirectorySubCategory(
+      item.subCategory,
+      lang,
+    );
+    final List<String> subParts = [
+      addressTrim.isNotEmpty
+          ? DirectoryActionHelpers.capitalizeFirst(addressTrim)
+          : fallbackSub,
+      if (hoursText.isNotEmpty) hoursText,
+    ];
+    final String subLine = subParts.join(' · ');
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFEEF2F8)),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+            child: Row(
+              children: [
+                item.photos.isNotEmpty
+                    ? GestureDetector(
+                        onTap: () {
+                          AppHaptics.light();
+                          DirectoryPhotoViewer.openUrls(
+                            context,
+                            item.photos,
+                            initialIndex: 0,
+                            title: item.title,
+                          );
+                        },
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: CachedNetworkImage(
+                            imageUrl: item.photos.first,
+                            width: 56,
+                            height: 56,
+                            fit: BoxFit.cover,
+                            placeholder: (_, __) => _thumbFallback(),
+                            errorWidget: (_, __, ___) => _thumbFallback(),
+                          ),
+                        ),
+                      )
+                    : ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: _thumbFallback(),
+                      ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        DirectoryActionHelpers.capitalizeFirst(item.title),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF172033),
+                          height: 1.2,
+                        ),
+                      ),
+                      if (subLine.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          subLine,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontSize: 12.5,
+                            color: const Color(0xFF64748B),
+                            height: 1.2,
+                          ),
+                        ),
+                      ],
+                      if (item.phone.trim().isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          item.phone.trim(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF2563EB),
+                            height: 1.2,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                if (item.phone.trim().isNotEmpty)
+                  Material(
+                    color: const Color(0xFF2563EB),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => DirectoryActionHelpers.callPhone(
+                        context,
+                        item.phone,
+                      ),
+                      child: const SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Icon(
+                          Icons.call_rounded,
+                          size: 20,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 22,
+                    color: Color(0xFF94A3B8),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _thumbFallback() {
+    return Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF2F6FE),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE3ECFC)),
+      ),
+      child: Center(
+        child: DirectorySectionIcon(
+          section: item.section,
+          size: 26,
+          colorOverride: const Color(0xFF2563EB),
         ),
       ),
     );

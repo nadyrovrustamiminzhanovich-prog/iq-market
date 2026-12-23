@@ -27,6 +27,7 @@ class DirectorySubCategoryGroup {
 
 extension DirectorySectionX on DirectorySection {
   static const Set<String> legacyAutoSubCategories = {
+    'СТО',
     'СТО и авто',
     'Автоэлектрик',
     'Автострахование',
@@ -252,18 +253,18 @@ extension DirectorySectionX on DirectorySection {
           'Лаборатория',
           'Стоматология',
           'Оптика',
-          'Ветеринар',
+          'Ветеринария',
           'Массаж',
           'Другое',
         ];
       case DirectorySection.autoServices:
         return const [
           'Все',
-          'СТО и авто',
+          'СТО',
+          'Автозапчасти',
           'Автоэлектрик',
           'Автострахование',
           'Эвакуатор',
-          'Автозапчасти',
           'Другое',
         ];
       case DirectorySection.masters:
@@ -280,21 +281,18 @@ extension DirectorySectionX on DirectorySection {
       case DirectorySection.emergency:
         return const [
           'Все',
-          'Отопление и котлы',
-          'Ассенизатор / Откачка',
-          'Окна, двери, потолки',
-          'Строительство и ремонт',
-          'Стирка ковров',
-          'Интернет',
-          'Нотариус / Юрист',
-          'ГЭС / Свет',
-          'Водоканал',
-          'Газ',
-          'Экстренные',
-          'Пожарная',
-          'Акимат и ЦОН',
-          'Казпочта',
           'Больница / Регистратура',
+          'Казпочта',
+          'Акимат',
+          'ЦОН',
+          'Газ',
+          'Водоканал',
+          'ГЭС / Свет',
+          'Интернет',
+          'Ассенизатор / Откачка',
+          'Стирка ковров',
+          'Отопление и котлы',
+          'Строительство и ремонт',
           'Другое',
         ];
       case DirectorySection.hotSprings:
@@ -337,6 +335,7 @@ class DirectoryMenuItem {
   final String description;
   final String photoUrl;
   final List<String> photoUrls;
+  final String phone;
 
   const DirectoryMenuItem({
     required this.id,
@@ -346,6 +345,7 @@ class DirectoryMenuItem {
     this.description = '',
     this.photoUrl = '',
     this.photoUrls = const [],
+    this.phone = '',
   });
 
   List<String> get allPhotos {
@@ -372,6 +372,7 @@ class DirectoryMenuItem {
     String? description,
     String? photoUrl,
     List<String>? photoUrls,
+    String? phone,
   }) {
     return DirectoryMenuItem(
       id: id ?? this.id,
@@ -381,6 +382,7 @@ class DirectoryMenuItem {
       description: description ?? this.description,
       photoUrl: photoUrl ?? this.photoUrl,
       photoUrls: photoUrls ?? this.photoUrls,
+      phone: phone ?? this.phone,
     );
   }
 
@@ -394,6 +396,7 @@ class DirectoryMenuItem {
       'description': description,
       'photoUrl': photos.isNotEmpty ? photos.first : '',
       'photoUrls': photos,
+      if (phone.isNotEmpty) 'phone': phone,
     };
   }
 
@@ -425,6 +428,7 @@ class DirectoryMenuItem {
       description: map['description']?.toString() ?? '',
       photoUrl: merged.isNotEmpty ? merged.first : '',
       photoUrls: merged,
+      phone: map['phone']?.toString().trim() ?? '',
     );
   }
 }
