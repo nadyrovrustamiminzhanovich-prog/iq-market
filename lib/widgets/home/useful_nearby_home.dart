@@ -231,15 +231,15 @@ class _DirectoryGridTile extends StatelessWidget {
     final String label =
         _isTwoLine ? section.homeTitle(lang) : section.flatTitle(lang);
     final double iconSize =
-        monochromeBlue ? (isCompact ? 27 : 30) : (isCompact ? 27 : 31);
+        monochromeBlue ? (isCompact ? 38 : 44) : (isCompact ? 27 : 31);
     final double tileHeight =
-        monochromeBlue ? (isCompact ? 86 : 94) : (isCompact ? 84 : 92);
+        monochromeBlue ? (isCompact ? 90 : 96) : (isCompact ? 84 : 92);
 
     return Container(
       height: tileHeight,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        color: monochromeBlue ? const Color(0xFFF2F6FE) : null,
+        borderRadius: BorderRadius.circular(monochromeBlue ? 16 : 18),
+        color: monochromeBlue ? const Color(0xFFF5F7FA) : null,
         gradient: monochromeBlue
             ? null
             : LinearGradient(
@@ -249,16 +249,16 @@ class _DirectoryGridTile extends StatelessWidget {
               ),
         border: Border.all(
           color: monochromeBlue
-              ? const Color(0xFFE3ECFC)
+              ? const Color(0xFFEDF1F7)
               : section.borderColor.withValues(alpha: 0.25),
           width: monochromeBlue ? 1.0 : 0.8,
         ),
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(monochromeBlue ? 16 : 18),
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(monochromeBlue ? 16 : 18),
           onTap: () {
             AppHaptics.light();
             onTap();
@@ -274,8 +274,7 @@ class _DirectoryGridTile extends StatelessWidget {
                 DirectorySectionIcon(
                   section: section,
                   size: iconSize,
-                  colorOverride:
-                      monochromeBlue ? const Color(0xFF2563EB) : null,
+                  use3d: monochromeBlue ? true : false,
                 ),
                 SizedBox(height: isCompact ? 6 : 8),
                 if (_isTwoLine)

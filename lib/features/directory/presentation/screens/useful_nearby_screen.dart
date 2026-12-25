@@ -198,13 +198,13 @@ class _UsefulCategoryCard extends StatelessWidget {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: section.gradientColors.first,
+                    color: const Color(0xFFF5F7FA),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Center(
                     child: DirectorySectionIcon(
                       section: section,
-                      size: 26,
+                      size: 34,
                     ),
                   ),
                 ),

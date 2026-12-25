@@ -900,7 +900,7 @@ void main() {
     });
 
     testWidgets(
-        'DirectorySubmitScreen shows only optional free/courier delivery chips without own or none',
+        'DirectorySubmitScreen shows delivery switch with free/courier checkboxes without own or none',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -918,30 +918,34 @@ void main() {
       await tester.tap(find.text('Дополнительная'));
       await tester.pumpAndSettle();
 
-      final freeChipFinder = find.widgetWithText(ChoiceChip, 'Бесплатная доставка');
+      final freeOptFinder = find.byKey(const ValueKey('delivery_opt_free'));
       await tester.scrollUntilVisible(
-        freeChipFinder,
+        freeOptFinder,
         200,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
 
-      expect(freeChipFinder, findsOneWidget);
+      expect(freeOptFinder, findsOneWidget);
       expect(
-        find.widgetWithText(ChoiceChip, 'Через курьера (за счёт клиента)'),
+        find.byKey(const ValueKey('delivery_opt_courier')),
         findsOneWidget,
       );
+      expect(find.text('Бесплатная доставка'), findsOneWidget);
+      expect(find.text('Через курьера (за счёт клиента)'), findsOneWidget);
       expect(find.text('Своя доставка'), findsNothing);
       expect(find.text('Нет доставки'), findsNothing);
 
-      // Tap to select, tap again to deselect back to none
-      expect(tester.widget<ChoiceChip>(freeChipFinder).selected, isFalse);
-      await tester.tap(freeChipFinder);
+      final switchFinder = find.byType(Switch).first;
+      // Initially off; tapping free option enables switch & selects free
+      expect(tester.widget<Switch>(switchFinder).value, isFalse);
+      await tester.tap(freeOptFinder);
       await tester.pump();
-      expect(tester.widget<ChoiceChip>(freeChipFinder).selected, isTrue);
-      await tester.tap(freeChipFinder);
+      expect(tester.widget<Switch>(switchFinder).value, isTrue);
+      // Tap again to deselect back to none
+      await tester.tap(freeOptFinder);
       await tester.pump();
-      expect(tester.widget<ChoiceChip>(freeChipFinder).selected, isFalse);
+      expect(tester.widget<Switch>(switchFinder).value, isFalse);
     });
 
     testWidgets(
@@ -1221,8 +1225,8 @@ void main() {
       // Tap Техника -> reveals Бытовая техника and Телефоны и ПК, filters list
       await tester.tap(find.text('Техника'));
       await tester.pumpAndSettle();
-      expect(find.text('Бытовая техника'), findsOneWidget);
-      expect(find.text('Телефоны и ПК'), findsOneWidget);
+      expect(find.text('Бытовая техника'), findsWidgets);
+      expect(find.text('Телефоны и ПК'), findsWidgets);
       expect(find.text('Мастер Рустам'), findsOneWidget);
       expect(find.text('Сервис «Комфорт»'), findsOneWidget);
       expect(find.text('Айс Мастер'), findsOneWidget);
@@ -1230,7 +1234,7 @@ void main() {
       expect(find.text('Электрик Бауыржан'), findsNothing);
 
       // Tap Бытовая техника -> keeps both new & legacy fridge items
-      await tester.tap(find.text('Бытовая техника'));
+      await tester.tap(find.text('Бытовая техника').first);
       await tester.pumpAndSettle();
       expect(find.text('Мастер Рустам'), findsOneWidget);
       expect(find.text('Айс Мастер'), findsOneWidget);
@@ -1363,10 +1367,10 @@ void main() {
       final listErr = tester.takeException();
       expect(listErr, isNull,
           reason: 'Overflow on DirectoryListScreen: ${captured.join('\n')}');
-      // Button order in list matches detail screen: WhatsApp -> Позвонить
+      // Button order matches new card mockup: wide Позвонить -> WhatsApp icon -> 2GIS icon
       expect(
-        tester.getTopLeft(find.text('WhatsApp')).dx,
-        lessThan(tester.getTopLeft(find.text('Позвонить')).dx),
+        tester.getTopLeft(find.text('Позвонить')).dx,
+        lessThan(tester.getTopLeft(find.byTooltip('WhatsApp')).dx),
       );
       await tester.scrollUntilVisible(
         find.text('Проверено администратором'),
@@ -1432,7 +1436,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Телефон'), findsOneWidget);
       expect(find.text('+7 (707) 123-45-67'), findsWidgets);
-      expect(find.text('Режим работы'), findsOneWidget);
+      expect(find.text('График'), findsOneWidget);
       expect(find.text('Адрес'), findsOneWidget);
       expect(tester.takeException(), isNull,
           reason: 'Overflow on О заведении tab');
@@ -2128,18 +2132,20 @@ void main() {
       expect(find.text('Аль-Фараби, 158 • Чунджа'), findsOneWidget);
       expect(find.text('Информация'), findsOneWidget);
       expect(find.text('Отзывы (12)'), findsOneWidget);
+      final callPos = tester.getTopLeft(find.text('Позвонить'));
+      final waPos = tester.getTopLeft(find.text('WhatsApp'));
+      final gisPos = tester.getTopLeft(find.text('2GIS'));
+      expect(callPos.dy, lessThan(waPos.dy));
+      expect(waPos.dx, lessThan(gisPos.dx));
+
+      await tester.drag(find.byType(NestedScrollView), const Offset(0, -320));
+      await tester.pumpAndSettle();
       expect(
         find.text(
           'Современная стоматология с качественным лечением и доступными ценами.',
         ),
         findsOneWidget,
       );
-
-      final callPos = tester.getTopLeft(find.text('Позвонить'));
-      final waPos = tester.getTopLeft(find.text('WhatsApp'));
-      final gisPos = tester.getTopLeft(find.text('2GIS'));
-      expect(callPos.dy, lessThan(waPos.dy));
-      expect(waPos.dx, lessThan(gisPos.dx));
     });
   });
 }

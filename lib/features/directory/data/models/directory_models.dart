@@ -153,13 +153,13 @@ extension DirectorySectionX on DirectorySection {
       case DirectorySection.medicine:
         return 'assets/images/directory/medicine_3d.png';
       case DirectorySection.autoServices:
-        return 'assets/images/directory/masters_3d.png';
+        return 'assets/images/directory/auto_services_3d.png';
       case DirectorySection.masters:
         return 'assets/images/directory/masters_3d.png';
       case DirectorySection.emergency:
         return 'assets/images/directory/emergency_3d.png';
       case DirectorySection.hotSprings:
-        return 'assets/images/directory/hot_springs_3d.png';
+        return 'assets/images/directory/hotsprings_3d.png';
     }
   }
 

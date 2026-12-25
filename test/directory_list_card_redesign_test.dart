@@ -85,18 +85,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Нармина'), findsOneWidget);
-    expect(find.text('Восточная Европейская кухня'), findsOneWidget);
+    expect(find.textContaining('Кафе'), findsWidgets);
     expect(find.text('Ежедневно, 09:00 – 22:00'), findsOneWidget);
     expect(find.text('Аль-Фараби 152 • Чунджа'), findsOneWidget);
-    expect(
-      find.text(TranslationService.translateDeliveryLabel('free', 'Русский', compact: true)),
-      findsOneWidget,
-    );
+    expect(find.text('Бесплатно'), findsNothing);
     expect(find.byIcon(Icons.star_rounded), findsOneWidget);
     expect(find.text('4.9'), findsOneWidget);
-    expect(find.text('WhatsApp'), findsOneWidget);
     expect(find.text('Позвонить'), findsOneWidget);
-    expect(find.text('2GIS'), findsOneWidget);
+    expect(find.byTooltip('WhatsApp'), findsOneWidget);
+    expect(find.byTooltip('2GIS'), findsOneWidget);
     // Do NOT show clutter tags or verified checkmark
     expect(find.byIcon(Icons.verified_rounded), findsNothing);
     expect(find.text('Халяль'), findsNothing);
@@ -133,8 +130,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Appears in filter chip + subtitle fallback
-    expect(find.text('Кафе'), findsNWidgets(2));
     expect(find.text('Ежедневно, 09:00 – 21:00'), findsOneWidget);
     expect(find.byIcon(Icons.star_rounded), findsNothing);
     expect(tester.takeException(), isNull);
@@ -172,9 +167,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Нармина'), findsOneWidget);
-      expect(find.text(TranslationService.t('dir_whatsapp', lang)), findsOneWidget);
       expect(find.text(TranslationService.t('dir_call', lang)), findsOneWidget);
-      expect(find.text(TranslationService.t('dir_2gis', lang)), findsOneWidget);
+      expect(find.byTooltip(TranslationService.t('dir_whatsapp', lang)), findsOneWidget);
+      expect(find.byTooltip(TranslationService.t('dir_2gis', lang)), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
   });

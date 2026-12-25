@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iqmarket/features/directory/data/models/directory_models.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_action_helpers.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_section_icon.dart';
 import 'package:iqmarket/services/translation_service.dart';
 import 'package:iqmarket/theme/app_colors.dart';
@@ -224,18 +225,32 @@ class _PopularOrgCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String categoryText = item.subCategory.trim().isNotEmpty
-        ? item.subCategory.trim()
+        ? TranslationService.translateDirectorySubCategory(
+            item.subCategory.trim(),
+            lang,
+          )
         : item.section.flatTitle(lang);
 
-    final List<String> metaParts = [
-      if (item.city.trim().isNotEmpty && item.city != 'Все') item.city.trim(),
-      if (item.address.trim().isNotEmpty) item.address.trim(),
-      if (item.is24Hours)
-        TranslationService.t('dir_24h_short', lang)
-      else if (item.workingHours.trim().isNotEmpty)
-        item.workingHours.trim(),
-    ];
-    final String metaLine = metaParts.join(' · ');
+    final String locationPart = item.address.trim().isNotEmpty
+        ? DirectoryActionHelpers.capitalizeFirst(item.address.trim())
+        : (item.city.trim().isNotEmpty && item.city != 'Все'
+            ? item.city.trim()
+            : '');
+    final String metaLine = [
+      categoryText,
+      if (locationPart.isNotEmpty) locationPart,
+    ].join(' · ');
+
+    final openStatus = DirectoryScheduleHelpers.evaluateOpenStatus(
+      item.workingHours,
+      is24Hours: item.is24Hours,
+    );
+    final bool hasStatus = openStatus.isOpen != null;
+    final bool isOpen = openStatus.isOpen == true;
+    final bool hasRating = item.ratingAvg > 0 && item.reviewsCount > 0;
+    final bool hasPhone = item.phone.trim().isNotEmpty;
+    final bool hasWa = item.whatsapp.trim().isNotEmpty;
+
     final String? photoUrl =
         item.photos.isNotEmpty && item.photos.first.trim().isNotEmpty
             ? item.photos.first.trim()
@@ -262,14 +277,15 @@ class _PopularOrgCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(11),
+            padding: const EdgeInsets.all(10),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: SizedBox(
-                    width: 64,
-                    height: 64,
+                    width: 96,
+                    height: 84,
                     child: photoUrl != null
                         ? CachedNetworkImage(
                             imageUrl: photoUrl,
@@ -287,56 +303,82 @@ class _PopularOrgCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        item.title,
+                        DirectoryActionHelpers.capitalizeFirst(item.title),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.inter(
-                          fontSize: 15.5,
+                          fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF172033),
                           height: 1.2,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          if (item.ratingAvg > 0) ...[
-                            const Icon(
-                              Icons.star_rounded,
-                              size: 15,
-                              color: Color(0xFFF5B014),
-                            ),
-                            const SizedBox(width: 3),
-                            Text(
-                              item.ratingAvg.toStringAsFixed(1),
-                              style: GoogleFonts.inter(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFF1E293B),
+                      if (hasRating || hasStatus) ...[
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (hasRating)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.star_rounded,
+                                    size: 14,
+                                    color: Color(0xFFF5B014),
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    item.ratingAvg.toStringAsFixed(1),
+                                    style: GoogleFonts.inter(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF1E293B),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                            Text(
-                              ' · ',
-                              style: GoogleFonts.inter(
-                                fontSize: 13,
-                                color: const Color(0xFF64748B),
+                            if (hasStatus)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 6.5,
+                                    height: 6.5,
+                                    decoration: BoxDecoration(
+                                      color: isOpen
+                                          ? const Color(0xFF16A879)
+                                          : const Color(0xFFEF4444),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      TranslationService.t(
+                                        isOpen
+                                            ? 'dir_open_now'
+                                            : 'dir_closed_now',
+                                        lang,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: isOpen
+                                            ? const Color(0xFF16A879)
+                                            : const Color(0xFFEF4444),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
                           ],
-                          Flexible(
-                            child: Text(
-                              categoryText,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w400,
-                                color: const Color(0xFF64748B),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                       if (metaLine.isNotEmpty) ...[
                         const SizedBox(height: 3),
                         Text(
@@ -344,20 +386,113 @@ class _PopularOrgCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(
-                            fontSize: 12.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w400,
                             color: const Color(0xFF64748B),
                           ),
                         ),
                       ],
+                      if (hasPhone || hasWa) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            if (hasPhone)
+                              Flexible(
+                                child: SizedBox(
+                                  height: 32,
+                                  child: Material(
+                                    color: const Color(0xFFF8FAFC),
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(10),
+                                      onTap: () =>
+                                          DirectoryActionHelpers.callPhone(
+                                        context,
+                                        item.phone,
+                                      ),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: const Color(0xFFE2E8F0),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                              Icons.call_rounded,
+                                              size: 14,
+                                              color: Color(0xFF172033),
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Flexible(
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Text(
+                                                  TranslationService.t(
+                                                    'dir_call',
+                                                    lang,
+                                                  ),
+                                                  maxLines: 1,
+                                                  style: GoogleFonts.inter(
+                                                    fontSize: 12.5,
+                                                    fontWeight: FontWeight.w600,
+                                                    color:
+                                                        const Color(0xFF172033),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (hasPhone && hasWa) const SizedBox(width: 8),
+                            if (hasWa)
+                              SizedBox(
+                                width: 32,
+                                height: 32,
+                                child: Material(
+                                  color: const Color(0xFFF8FAFC),
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(10),
+                                    onTap: () =>
+                                        DirectoryActionHelpers.openWhatsApp(
+                                      context,
+                                      item.whatsapp,
+                                      title: item.title,
+                                    ),
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: const Color(0xFFE2E8F0),
+                                        ),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: const Icon(
+                                        Icons.chat_rounded,
+                                        size: 16,
+                                        color: Color(0xFF16A879),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
-                ),
-                const SizedBox(width: 6),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  size: 22,
-                  color: Color(0xFF94A3B8),
                 ),
               ],
             ),
@@ -369,12 +504,11 @@ class _PopularOrgCard extends StatelessWidget {
 
   Widget _thumbFallback() {
     return Container(
-      color: const Color(0xFFF2F6FE),
+      color: const Color(0xFFF5F7FA),
       alignment: Alignment.center,
       child: DirectorySectionIcon(
         section: item.section,
-        size: 26,
-        colorOverride: const Color(0xFF2563EB),
+        size: 40,
       ),
     );
   }

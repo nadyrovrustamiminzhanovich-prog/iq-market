@@ -3,15 +3,18 @@ import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iqmarket/data/category_data.dart';
 import 'package:iqmarket/features/directory/data/models/directory_models.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/storage_service.dart';
+import 'package:iqmarket/widgets/category_3d_icon.dart';
 import 'package:iqmarket/widgets/home/categories_home.dart';
 import 'package:iqmarket/widgets/home/home_promo_banner.dart';
 import 'package:iqmarket/widgets/home/home_tab_switcher.dart';
 import 'package:iqmarket/widgets/home/popular_organizations_home.dart';
 import 'package:iqmarket/widgets/home/search_bar_home.dart';
 import 'package:iqmarket/widgets/home/useful_nearby_home.dart';
+import 'package:iqmarket/widgets/post_ad/category_selector.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -217,6 +220,8 @@ void main() {
         title: 'Кафе «Арай»',
         city: 'Чунджа',
         address: 'Ул. Абая',
+        phone: '+77001112233',
+        whatsapp: '+77001112233',
         workingHours: '09:00–23:00',
         ratingAvg: 4.8,
         reviewsCount: 12,
@@ -245,6 +250,13 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 640),
+            textScaler: TextScaler.linear(1.10),
+          ),
+          child: child!,
+        ),
         home: Scaffold(
           body: SingleChildScrollView(
             child: PopularOrganizationsHome(
@@ -265,8 +277,10 @@ void main() {
     expect(find.text('Популярные организации'), findsOneWidget);
     expect(find.text('Кафе «Арай»'), findsOneWidget);
     expect(find.text('4.8'), findsOneWidget);
+    expect(find.text('Позвонить'), findsOneWidget);
+    expect(find.byIcon(Icons.chat_rounded), findsOneWidget);
     expect(find.text('Аптека №1'), findsOneWidget);
-    expect(find.textContaining('Круглосуточно'), findsOneWidget);
+    expect(find.text('Открыто'), findsWidgets);
     // Do NOT fake a star/rating when ratingAvg is 0
     expect(find.byIcon(Icons.star_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -278,6 +292,67 @@ void main() {
     await tester.tap(find.text('Все'));
     await tester.pumpAndSettle();
     expect(viewedAll, isTrue);
+  });
+
+  testWidgets(
+      'CategoriesHome sheet and CategorySelector show 3D icons without overflow at 320x640/1.10x',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final config = AppConfigProvider(useFirebase: false);
+    config.setLanguage('Русский');
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppConfigProvider>.value(
+        value: config,
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.10),
+            ),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: Column(
+              children: [
+                CategoriesHome(
+                  monochromeBlue: true,
+                  onCategorySelected: (_) {},
+                  onTaxiTap: () {},
+                ),
+                const SizedBox(height: 16),
+                CategorySelector(
+                  categories: CategoryData.categories,
+                  selectedCategoryId: 'Авто',
+                  onCategorySelected: (_) {},
+                  onSubCategorySelected: (_) {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Category3dIcon), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    // Open Home "Категории" sheet
+    await tester.tap(find.text('Категории'));
+    await tester.pumpAndSettle();
+    expect(find.text('Все категории'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+
+    // Open Post Ad "Все категории" sheet
+    await tester.tap(find.text('Все категории').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Авто'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('SearchBarHome renders custom hint and fires all callbacks',
@@ -300,7 +375,7 @@ void main() {
               padding: const EdgeInsets.all(16),
               child: SearchBarHome(
                 controller: controller,
-                hintText: 'Поиск услуг и организаций...',
+                hintText: 'Поиск в Полезном',
                 onChanged: (v) => changed = v,
                 onSubmitted: (v) => submitted = v,
                 onMicTap: () => micTaps++,
@@ -313,7 +388,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Поиск услуг и организаций...'), findsOneWidget);
+    expect(find.text('Поиск в Полезном'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'Кафе');
     await tester.testTextInput.receiveAction(TextInputAction.search);

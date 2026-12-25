@@ -753,17 +753,16 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                       child: Row(
                         children: [
                           Container(
-                            width: 36,
-                            height: 36,
+                            width: 40,
+                            height: 40,
                             decoration: BoxDecoration(
-                              gradient:
-                                  LinearGradient(colors: sec.gradientColors),
-                              borderRadius: BorderRadius.circular(10),
+                              color: const Color(0xFFF5F7FA),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: Center(
                               child: DirectorySectionIcon(
                                 section: sec,
-                                size: 22,
+                                size: 28,
                               ),
                             ),
                           ),
@@ -1228,7 +1227,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
               _fieldLabel(TranslationService.t('dir_category_req', lang)),
               const SizedBox(height: 6),
               _selectorTile(
-                leading: DirectorySectionIcon(section: _section, size: 22),
+                leading: DirectorySectionIcon(section: _section, size: 26),
                 text: _section.flatTitle(lang),
                 onTap: () => _showSectionPickerSheet(lang),
               ),
@@ -1949,85 +1948,118 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   }
 
   Widget _buildAdditionalTab(String lang) {
-    return ListView(
-      key: const ValueKey('dir_submit_tab_1'),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+    return Column(
       children: [
-        if (!_isShortEmergencyNumber) ...[
-          _buildCollapsiblePaymentCard(lang),
-          const SizedBox(height: 12),
-        ],
-        _buildCollapsibleScheduleCard(lang),
-        if (_hasOptionalServices) ...[
-          const SizedBox(height: 12),
-          _buildOptionalServicesCard(lang),
-        ],
-        if (_supportsDelivery) ...[
-          const SizedBox(height: 12),
-          _buildDeliveryCard(lang),
-        ],
-        if (_section == DirectorySection.hotSprings) ...[
-          const SizedBox(height: 12),
-          _buildHotSpringsTagsCard(lang),
-        ],
-        const SizedBox(height: 12),
-        _buildDescriptionCard(lang),
-        const SizedBox(height: 12),
-        _buildCollapsibleSocialAndMapCard(lang),
-        const SizedBox(height: 18),
-        SizedBox(
-          width: double.infinity,
-          height: 48,
-          child: OutlinedButton.icon(
-            onPressed: _submitting ? null : () => _openPreview(lang),
-            icon: const Icon(Icons.visibility_outlined, size: 19),
-            label: Text(
-              TranslationService.t('dir_preview_btn', lang),
-              style: GoogleFonts.inter(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            style: OutlinedButton.styleFrom(
-              backgroundColor: AppColors.primaryLight,
-              foregroundColor: AppColors.primary,
-              side: const BorderSide(color: AppColors.primaryBorder),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
+        Expanded(
+          child: ListView(
+            key: const ValueKey('dir_submit_tab_1'),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            children: [
+              if (!_isShortEmergencyNumber) ...[
+                _buildCollapsiblePaymentCard(lang),
+                const SizedBox(height: 12),
+              ],
+              _buildCollapsibleScheduleCard(lang),
+              if (_hasOptionalServices) ...[
+                const SizedBox(height: 12),
+                _buildOptionalServicesCard(lang),
+              ],
+              if (_supportsDelivery) ...[
+                const SizedBox(height: 12),
+                _buildDeliveryCard(lang),
+              ],
+              if (_section == DirectorySection.hotSprings) ...[
+                const SizedBox(height: 12),
+                _buildHotSpringsTagsCard(lang),
+              ],
+              const SizedBox(height: 12),
+              _buildDescriptionCard(lang),
+              const SizedBox(height: 12),
+              _buildCollapsibleSocialAndMapCard(lang),
+            ],
           ),
         ),
-        const SizedBox(height: 10),
-        SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: ElevatedButton(
-            onPressed: _submitting ? null : () => _submit(lang),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
+        SafeArea(
+          top: false,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: Color(0xFFEEF2F8))),
             ),
-            child: _submitting
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: Colors.white,
-                    ),
-                  )
-                : Text(
-                    _submitButtonLabel(lang),
-                    style: GoogleFonts.inter(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 4,
+                  child: SizedBox(
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      onPressed: _submitting ? null : () => _openPreview(lang),
+                      icon: const Icon(Icons.visibility_outlined, size: 18),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          TranslationService.t('dir_preview_btn', lang),
+                          maxLines: 1,
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF172033),
+                        side: const BorderSide(color: Color(0xFFD6E0EE)),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
                     ),
                   ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 6,
+                  child: SizedBox(
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: _submitting ? null : () => _submit(lang),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: _submitting
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Colors.white,
+                              ),
+                            )
+                          : FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                _submitButtonLabel(lang),
+                                maxLines: 1,
+                                style: GoogleFonts.inter(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],
@@ -2653,6 +2685,60 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   }
 
   Widget _buildDeliveryCard(String lang) {
+    final bool hasDelivery = _deliveryType != 'none';
+
+    Widget optionRow(String code, String labelKey) {
+      final bool selected = _deliveryType == code;
+      return InkWell(
+        key: ValueKey('delivery_opt_$code'),
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => setState(
+          () => _deliveryType = selected ? 'none' : code,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: selected ? const Color(0xFF2563EB) : Colors.white,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: selected
+                        ? const Color(0xFF2563EB)
+                        : const Color(0xFFCBD5E1),
+                    width: 1.5,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: selected
+                    ? const Icon(
+                        Icons.check_rounded,
+                        size: 14,
+                        color: Colors.white,
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  TranslationService.t(labelKey, lang),
+                  style: GoogleFonts.inter(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFF172033),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -2689,44 +2775,18 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                   ),
                 ),
               ),
+              Switch.adaptive(
+                value: hasDelivery,
+                activeTrackColor: AppColors.primary,
+                onChanged: (enabled) => setState(
+                  () => _deliveryType = enabled ? 'free' : 'none',
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: const [
-              ('free', 'dir_delivery_free', Icons.card_giftcard_rounded),
-              ('courier', 'dir_delivery_courier', Icons.two_wheeler_rounded),
-            ].map((opt) {
-              final code = opt.$1;
-              final labelKey = opt.$2;
-              final icon = opt.$3;
-              final selected = _deliveryType == code;
-              return ChoiceChip(
-                avatar: Icon(
-                  icon,
-                  size: 16,
-                  color: selected ? Colors.white : AppColors.subtextLight,
-                ),
-                label: Text(TranslationService.t(labelKey, lang)),
-                selected: selected,
-                selectedColor: AppColors.success,
-                backgroundColor: AppColors.bgLight,
-                labelStyle: GoogleFonts.inter(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: selected ? Colors.white : AppColors.textDark,
-                ),
-                side: BorderSide(
-                  color: selected ? AppColors.success : AppColors.borderLight,
-                ),
-                onSelected: (isSelected) => setState(
-                  () => _deliveryType = isSelected ? code : 'none',
-                ),
-              );
-            }).toList(),
-          ),
+          const SizedBox(height: 8),
+          optionRow('free', 'dir_delivery_free'),
+          optionRow('courier', 'dir_delivery_courier'),
         ],
       ),
     );

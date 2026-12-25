@@ -11,12 +11,14 @@ class DirectorySectionIcon extends StatelessWidget {
   final DirectorySection section;
   final double size;
   final Color? colorOverride;
+  final bool use3d;
 
   const DirectorySectionIcon({
     super.key,
     required this.section,
     this.size = 24,
     this.colorOverride,
+    this.use3d = true,
   });
 
   static List<Color> gradientFor(DirectorySection section) {
@@ -53,8 +55,7 @@ class DirectorySectionIcon extends StatelessWidget {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildVectorIcon() {
     final icon = iconDataFor(section);
     if (colorOverride != null) {
       return Icon(
@@ -78,5 +79,20 @@ class DirectorySectionIcon extends StatelessWidget {
         color: Colors.white,
       ),
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (use3d && colorOverride == null) {
+      return Image.asset(
+        section.assetPath,
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, __, ___) => _buildVectorIcon(),
+      );
+    }
+    return _buildVectorIcon();
   }
 }

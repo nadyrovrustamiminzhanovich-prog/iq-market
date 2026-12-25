@@ -167,6 +167,7 @@ void main() {
             builder: (context, child) => MediaQuery(
               data: MediaQueryData(
                 size: size,
+                padding: const EdgeInsets.only(top: 44),
                 textScaler: const TextScaler.linear(1.10),
               ),
               child: child!,
@@ -194,16 +195,16 @@ void main() {
       expect(find.text('Позвонить'), findsOneWidget);
       expect(find.text('WhatsApp'), findsOneWidget);
       expect(find.text('2GIS'), findsOneWidget);
-      // Menu grid
+      // Menu grid (scroll slightly on compact 320x640 with 44px status bar)
       expect(find.text('Все блюда'), findsOneWidget);
+      await tester.drag(find.byType(NestedScrollView), const Offset(0, -300));
+      await tester.pumpAndSettle();
       expect(find.text('Гуйру лагман'), findsOneWidget);
       expect(find.text('1 800 ₸'), findsOneWidget);
       expect(tester.takeException(), isNull,
           reason: 'Overflow on Menu tab at $size');
 
       // Tap dish -> opens redesigned Dish Detail Sheet
-      await tester.drag(find.byType(NestedScrollView), const Offset(0, -300));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Гуйру лагман'));
       await tester.pumpAndSettle();
 
@@ -217,7 +218,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.arrow_back_rounded).last);
       await tester.pumpAndSettle();
 
-      // Switch to About tab -> check compact contacts card
+      // Switch to About tab -> check compact contacts card & pinned header clearance
       await tester.tap(find.text('О заведении'));
       await tester.pumpAndSettle();
 
@@ -225,7 +226,18 @@ void main() {
       expect(find.text('Фотографии'), findsOneWidget);
       await tester.drag(find.byType(NestedScrollView), const Offset(0, -350));
       await tester.pumpAndSettle();
+      expect(find.byType(SliverAppBar), findsOneWidget);
+      final tabTop = tester.getTopLeft(find.byType(TabBar)).dy;
+      expect(
+        tabTop,
+        greaterThanOrEqualTo(44 + kToolbarHeight - 1),
+        reason: 'Pinned TabBar must stay below status bar + pinned SliverAppBar',
+      );
       expect(find.text('Контакты и информация'), findsOneWidget);
+      expect(find.text('График'), findsOneWidget);
+      expect(find.text('Режим работы'), findsNothing);
+      expect(find.text('Чат'), findsOneWidget);
+      expect(find.text('Справочник'), findsNothing);
       expect(find.text('Instagram: @uyut_chundzha'), findsOneWidget);
       expect(tester.takeException(), isNull,
           reason: 'Overflow on About tab at $size');
@@ -582,7 +594,108 @@ void main() {
     await tester.tap(find.text('О базе'));
     await tester.pumpAndSettle();
     expect(find.text('Фотографии'), findsOneWidget);
-    expect(find.text('(2 шт.)'), findsOneWidget);
+    expect(find.text('(2)'), findsOneWidget);
+    expect(find.text('Посмотреть все'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Unified About tab renders Photos + View all + Description + Contacts + On map cleanly across all 6 categories at 320x640/1.10x',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final now = DateTime(2026, 12, 25);
+    for (final sec in DirectorySection.values) {
+      final config = AppConfigProvider(useFirebase: false);
+      config.setLanguage('Русский');
+      final item = DirectoryItemModel(
+        id: 'unified_${sec.id}',
+        section: sec,
+        subCategory: sec.subCategories.firstWhere((c) => c != 'Все'),
+        title: 'Тест ${sec.id}',
+        description: 'Подробное описание организации для проверки макета.',
+        city: 'Чунджа',
+        address: 'ул. Аль-Фараби, 1',
+        phone: '+7 (72778) 2-11-22',
+        whatsapp: '+7 (701) 222-11-22',
+        workingHours: 'Пн–Пт, 09:00 – 18:30',
+        twoGisUrl: 'https://2gis.kz/almaty',
+        photos: const [
+          'https://example.com/1.jpg',
+          'https://example.com/2.jpg',
+          'https://example.com/3.jpg',
+        ],
+        paymentMethods: const ['Наличные', 'Kaspi QR'],
+        status: 'approved',
+        authorId: 'owner_1',
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppConfigProvider>.value(
+          value: config,
+          child: MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: const MediaQueryData(
+                size: Size(320, 640),
+                textScaler: TextScaler.linear(1.10),
+              ),
+              child: child!,
+            ),
+            home: DirectoryDetailScreen(
+              key: ValueKey('unified_detail_${sec.id}'),
+              item: item,
+              initialReviews: const [],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Switch to About tab for sections that always have 3 tabs (Cafe & HotSprings)
+      if (sec == DirectorySection.cafe) {
+        await tester.tap(find.text('О заведении'));
+        await tester.pumpAndSettle();
+      } else if (sec == DirectorySection.hotSprings) {
+        await tester.tap(find.text('О базе'));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.drag(find.byType(NestedScrollView), const Offset(0, -350));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Посмотреть все'),
+        findsOneWidget,
+        reason: 'Missing view-all photos link for $sec',
+      );
+      expect(
+        find.text('Описание'),
+        findsOneWidget,
+        reason: 'Missing description heading for $sec',
+      );
+      expect(
+        find.text('Контакты и информация'),
+        findsOneWidget,
+        reason: 'Missing contacts heading for $sec',
+      );
+      expect(
+        find.text('График'),
+        findsOneWidget,
+        reason: 'Missing short schedule label for $sec',
+      );
+      expect(
+        find.text('На карте'),
+        findsOneWidget,
+        reason: 'Missing On map action for $sec',
+      );
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'Overflow on unified About tab for $sec',
+      );
+    }
   });
 }

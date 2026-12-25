@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:iqmarket/features/directory/data/directory_service.dart';
@@ -800,20 +801,86 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
 
   @override
   Widget build(BuildContext context) {
-    final lang = Provider.of<AppConfigProvider>(context).language;
+    final config = Provider.of<AppConfigProvider>(context);
+    final lang = config.language;
+    final isFav = config.isDirectoryFavorite(_item.id);
     final accent = _item.section.accentColor;
+    final bool hasPhotos = _item.photos.isNotEmpty;
 
     return Scaffold(
       backgroundColor: Colors.white,
       body: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
-          SliverToBoxAdapter(
-            child: Column(
-              children: [
-                _buildHeroHeader(),
-                _buildSummaryCard(lang, accent),
-              ],
+          SliverAppBar(
+            pinned: true,
+            automaticallyImplyLeading: false,
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.white,
+            elevation: 0,
+            scrolledUnderElevation: 0.5,
+            systemOverlayStyle: SystemUiOverlayStyle.dark,
+            expandedHeight: hasPhotos ? 236 : 144,
+            leadingWidth: 58,
+            leading: Center(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: _circleNavBtn(
+                  Icons.arrow_back_rounded,
+                  () => Navigator.pop(context),
+                ),
+              ),
             ),
+            title: innerBoxIsScrolled
+                ? Text(
+                    DirectoryActionHelpers.capitalizeFirst(_item.title),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF172033),
+                    ),
+                  )
+                : null,
+            actions: [
+              if (_canEditItem) ...[
+                Center(
+                  child: _circleNavBtn(
+                    Icons.edit_outlined,
+                    () => _openOwnerEdit(lang),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Center(
+                child: _circleNavBtn(
+                  Icons.share_outlined,
+                  () => _shareItem(lang),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 14),
+                  child: _circleNavBtn(
+                    isFav
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    () => config.toggleDirectoryFavorite(_item.id),
+                    iconColor: isFav
+                        ? const Color(0xFFEF4444)
+                        : const Color(0xFF172033),
+                  ),
+                ),
+              ),
+            ],
+            flexibleSpace: FlexibleSpaceBar(
+              collapseMode: CollapseMode.pin,
+              background: _buildHeroHeader(),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: _buildSummaryCard(lang, accent),
           ),
           SliverPersistentHeader(
             pinned: true,
@@ -943,39 +1010,35 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
 
   Widget _buildHeroHeader() {
     final bool hasPhotos = _item.photos.isNotEmpty;
-    final double headerHeight = hasPhotos ? 256 : 168;
 
     return Stack(
+      fit: StackFit.expand,
       children: [
-        SizedBox(
-          height: headerHeight,
-          width: double.infinity,
-          child: hasPhotos
-              ? PageView.builder(
-                  itemCount: _item.photos.length,
-                  onPageChanged: (i) => setState(() => _photoIndex = i),
-                  itemBuilder: (context, index) => GestureDetector(
-                    onTap: () {
-                      AppHaptics.light();
-                      DirectoryPhotoViewer.openUrls(
-                        context,
-                        _item.photos,
-                        initialIndex: index,
-                        title: _item.title,
-                      );
-                    },
-                    child: CachedNetworkImage(
-                      imageUrl: _item.photos[index],
-                      fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(
-                        color: _item.section.gradientColors.first,
-                      ),
-                      errorWidget: (_, __, ___) => _buildPastelBanner(),
+        hasPhotos
+            ? PageView.builder(
+                itemCount: _item.photos.length,
+                onPageChanged: (i) => setState(() => _photoIndex = i),
+                itemBuilder: (context, index) => GestureDetector(
+                  onTap: () {
+                    AppHaptics.light();
+                    DirectoryPhotoViewer.openUrls(
+                      context,
+                      _item.photos,
+                      initialIndex: index,
+                      title: _item.title,
+                    );
+                  },
+                  child: CachedNetworkImage(
+                    imageUrl: _item.photos[index],
+                    fit: BoxFit.cover,
+                    placeholder: (_, __) => Container(
+                      color: _item.section.gradientColors.first,
                     ),
+                    errorWidget: (_, __, ___) => _buildPastelBanner(),
                   ),
-                )
-              : _buildPastelBanner(),
-        ),
+                ),
+              )
+            : _buildPastelBanner(),
         Positioned(
           bottom: 0,
           left: 0,
@@ -1075,45 +1138,6 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
               ),
             ),
           ),
-        Positioned(
-          top: MediaQuery.of(context).padding.top + 8,
-          left: 14,
-          right: 14,
-          child: Builder(
-            builder: (ctx) {
-              final config = ctx.watch<AppConfigProvider>();
-              final lang = config.language;
-              final isFav = config.isDirectoryFavorite(_item.id);
-              return Row(
-                children: [
-                  _circleNavBtn(
-                    Icons.arrow_back_rounded,
-                    () => Navigator.pop(ctx),
-                  ),
-                  const Spacer(),
-                  if (_canEditItem) ...[
-                    _circleNavBtn(
-                      Icons.edit_outlined,
-                      () => _openOwnerEdit(lang),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  _circleNavBtn(Icons.share_outlined, () => _shareItem(lang)),
-                  const SizedBox(width: 8),
-                  _circleNavBtn(
-                    isFav
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                    () => config.toggleDirectoryFavorite(_item.id),
-                    iconColor: isFav
-                        ? const Color(0xFFEF4444)
-                        : const Color(0xFF172033),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
       ],
     );
   }
@@ -1140,8 +1164,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
             child: Center(
               child: DirectorySectionIcon(
                 section: _item.section,
-                size: 46,
-                colorOverride: const Color(0xFF2563EB),
+                size: 56,
               ),
             ),
           ),
@@ -2832,58 +2855,49 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
     VoidCallback? onTap,
     Color? valueColor,
   }) {
-    final bool isNarrow = MediaQuery.sizeOf(context).width < 350;
     final rowContent = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6.5),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           SizedBox(
-            width: isNarrow ? 104 : 118,
-            child: Row(
-              children: [
-                Icon(icon, size: 16, color: iconColor),
-                const SizedBox(width: 7),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
-                      fontSize: 12.8,
-                      fontWeight: FontWeight.w400,
-                      color: const Color(0xFF64748B),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            width: 24,
+            child: Icon(icon, size: 20, color: iconColor),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
           Expanded(
-            child: Row(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Flexible(
-                  child: Text(
-                    value,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w500,
-                      color: valueColor ?? const Color(0xFF172033),
-                      height: 1.3,
-                    ),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w400,
+                    color: const Color(0xFF64748B),
                   ),
                 ),
-                if (trailing != null) ...[
-                  const SizedBox(width: 6),
-                  trailing,
-                ],
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: valueColor ?? const Color(0xFF172033),
+                    height: 1.3,
+                  ),
+                ),
               ],
             ),
           ),
+          if (trailing != null) ...[
+            const SizedBox(width: 10),
+            trailing,
+          ],
         ],
       ),
     );
@@ -2892,7 +2906,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         onTap: onTap,
         child: rowContent,
       ),
@@ -2911,17 +2925,17 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
           value: _item.phone,
           onTap: () => DirectoryActionHelpers.callPhone(context, _item.phone),
           trailing: InkWell(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(8),
             onTap: () => DirectoryActionHelpers.copyText(
               context,
               _item.phone,
               TranslationService.t('dir_phone_copied', lang),
             ),
             child: const Padding(
-              padding: EdgeInsets.all(2),
+              padding: EdgeInsets.all(4),
               child: Icon(
                 Icons.copy_rounded,
-                size: 16,
+                size: 19,
                 color: Color(0xFF64748B),
               ),
             ),
@@ -2942,6 +2956,11 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
             _item.whatsapp,
             title: _item.title,
           ),
+          trailing: const Icon(
+            Icons.mail_outline_rounded,
+            size: 19,
+            color: Color(0xFF64748B),
+          ),
         ),
       );
     }
@@ -2955,7 +2974,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
         _compactInfoRow(
           icon: Icons.access_time_rounded,
           iconColor: const Color(0xFF64748B),
-          label: TranslationService.t('dir_hours_label', lang),
+          label: TranslationService.t('dir_hours_short', lang),
           value: aboutStatus.is24Hours
               ? TranslationService.t('dir_open_247', lang)
               : _item.workingHours,
@@ -2976,6 +2995,14 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
             context,
             customUrl: _item.twoGisUrl,
             query: '${_item.city} ${_item.address} ${_item.title}'.trim(),
+          ),
+          trailing: Text(
+            TranslationService.t('dir_on_map', lang),
+            style: GoogleFonts.inter(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFF2563EB),
+            ),
           ),
         ),
       );
@@ -3007,6 +3034,11 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
             context,
             _item.instagramUrl,
           ),
+          trailing: const Icon(
+            Icons.north_east_rounded,
+            size: 18,
+            color: Color(0xFF64748B),
+          ),
         ),
       );
     }
@@ -3023,6 +3055,11 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
             context,
             _item.tiktokUrl,
           ),
+          trailing: const Icon(
+            Icons.north_east_rounded,
+            size: 18,
+            color: Color(0xFF64748B),
+          ),
         ),
       );
     }
@@ -3032,52 +3069,187 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
         _compactInfoRow(
           icon: Icons.chat_bubble_outline_rounded,
           iconColor: const Color(0xFF2563EB),
-          label: TranslationService.t('dir_chat_badge', lang),
+          label: TranslationService.t('chat', lang),
           value: TranslationService.t('dir_chat_btn', lang),
           valueColor: const Color(0xFF2563EB),
           onTap: () => _openInAppChat(lang),
+          trailing: const Icon(
+            Icons.chevron_right_rounded,
+            size: 20,
+            color: Color(0xFF2563EB),
+          ),
         ),
       );
     }
 
-    final bool hasIntro = _item.description.isNotEmpty || _item.photos.isNotEmpty;
-    final List<Widget> detailCards = [];
-    if (contactRows.isNotEmpty) {
-      detailCards.add(
+    final List<Widget> children = [];
+
+    if (_item.photos.isNotEmpty) {
+      children.add(
+        Row(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      TranslationService.t(
+                        _isMasters
+                            ? 'dir_about_work_photos_heading'
+                            : 'dir_about_photos_heading',
+                        lang,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF172033),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    '(${_item.photos.length})',
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF64748B),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () {
+                AppHaptics.light();
+                DirectoryPhotoViewer.openUrls(
+                  context,
+                  _item.photos,
+                  initialIndex: 0,
+                  title: _item.title,
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 17,
+                      color: Color(0xFF64748B),
+                    ),
+                    Text(
+                      TranslationService.t('dir_view_all_photos', lang),
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      children.add(const SizedBox(height: 10));
+      children.add(_buildAboutPhotoStrip());
+      children.add(const SizedBox(height: 14));
+    }
+
+    if (_item.description.isNotEmpty || contactRows.isNotEmpty) {
+      children.add(
         Container(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF4F7FD),
-            borderRadius: BorderRadius.circular(16),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFEEF2F8)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF172033).withValues(alpha: 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                TranslationService.t('dir_contacts_info_title', lang),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.inter(
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF172033),
+              if (_item.description.isNotEmpty) ...[
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.description_outlined,
+                      size: 19,
+                      color: Color(0xFF64748B),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        TranslationService.t('dir_about_desc_heading', lang),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF172033),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 8),
-              ...contactRows,
+                const SizedBox(height: 8),
+                Text(
+                  DirectoryActionHelpers.capitalizeFirst(_item.description),
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w400,
+                    height: 1.5,
+                    color: const Color(0xFF334155),
+                  ),
+                ),
+              ],
+              if (_item.description.isNotEmpty && contactRows.isNotEmpty)
+                const Divider(
+                  height: 28,
+                  thickness: 1,
+                  color: Color(0xFFEEF2F8),
+                ),
+              if (contactRows.isNotEmpty) ...[
+                Text(
+                  TranslationService.t('dir_contacts_info_title', lang),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF172033),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                ...contactRows,
+              ],
             ],
           ),
         ),
       );
-      detailCards.add(const SizedBox(height: 12));
+      children.add(const SizedBox(height: 12));
     }
+
     if (_item.paymentMethods.isNotEmpty) {
-      detailCards.add(
+      children.add(
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFFF4F7FD),
-            borderRadius: BorderRadius.circular(16),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFEEF2F8)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -3104,7 +3276,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: const Color(0xFFF5F7FA),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: const Color(0xFFE3ECFC),
@@ -3129,15 +3301,17 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
           ),
         ),
       );
-      detailCards.add(const SizedBox(height: 12));
+      children.add(const SizedBox(height: 12));
     }
+
     if (_item.tags.isNotEmpty) {
-      detailCards.add(
+      children.add(
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFFF4F7FD),
-            borderRadius: BorderRadius.circular(16),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFEEF2F8)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -3164,7 +3338,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: const Color(0xFFF2F6FE),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: const Color(0xFFE3ECFC),
@@ -3189,11 +3363,12 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
           ),
         ),
       );
-      detailCards.add(const SizedBox(height: 12));
+      children.add(const SizedBox(height: 12));
     }
+
     if (_item.authorId != UserService.currentUid &&
         !_item.id.startsWith('default_')) {
-      detailCards.add(
+      children.add(
         OutlinedButton.icon(
           onPressed: () => _openReportErrorSheet(lang),
           icon: const Icon(Icons.flag_outlined, size: 18),
@@ -3217,93 +3392,17 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
       );
     }
 
-    return ListView(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).padding.bottom + 24,
+    return ColoredBox(
+      color: const Color(0xFFF5F7FA),
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          14,
+          16,
+          MediaQuery.of(context).padding.bottom + 24,
+        ),
+        children: children,
       ),
-      children: [
-        if (hasIntro)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(
-                bottom: BorderSide(color: Color(0xFFEEF2F8)),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_item.description.isNotEmpty) ...[
-                  Text(
-                    TranslationService.t('dir_about_desc_heading', lang),
-                    style: GoogleFonts.inter(
-                      fontSize: 17.5,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF172033),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    DirectoryActionHelpers.capitalizeFirst(_item.description),
-                    style: GoogleFonts.inter(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w400,
-                      height: 1.55,
-                      color: const Color(0xFF334155),
-                    ),
-                  ),
-                ],
-                if (_item.photos.isNotEmpty) ...[
-                  if (_item.description.isNotEmpty) const SizedBox(height: 18),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          TranslationService.t(
-                            _isMasters
-                                ? 'dir_about_work_photos_heading'
-                                : 'dir_about_photos_heading',
-                            lang,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.inter(
-                            fontSize: 17.5,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF172033),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '(${_item.photos.length} ${TranslationService.t('dir_pcs_short', lang)})',
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: const Color(0xFF64748B),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  _buildAboutPhotoStrip(),
-                ],
-              ],
-            ),
-          ),
-        if (detailCards.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: detailCards,
-            ),
-          ),
-      ],
     );
   }
 

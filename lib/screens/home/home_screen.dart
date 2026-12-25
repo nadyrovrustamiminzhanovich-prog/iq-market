@@ -842,10 +842,26 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
           ] else ...[
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                 child: HomePromoBanner.usefulNearby(
                   lang: config.language,
                   onTap: () => _openDirectorySubmit(config),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+                child: Text(
+                  TranslationService.t('categories', config.language),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF172033),
+                    letterSpacing: -0.3,
+                  ),
                 ),
               ),
             ),

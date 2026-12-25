@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:iqmarket/data/category_data.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/translation_service.dart';
+import 'package:iqmarket/widgets/category_3d_icon.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class _CatPalette {
@@ -107,6 +108,7 @@ class CategoriesHome extends StatelessWidget {
             PhosphorIconsRegular.car,
             _autoPalette,
             () => onCategorySelected('Авто'),
+            categoryId: 'Авто',
             isSelected: isTransportSelected,
           ),
           SizedBox(width: gap),
@@ -116,6 +118,7 @@ class CategoriesHome extends StatelessWidget {
             PhosphorIconsRegular.basket,
             _malPalette,
             () => onCategorySelected('Малбазар'),
+            categoryId: 'Малбазар',
             isSelected: isMalBazarSelected,
           ),
           SizedBox(width: gap),
@@ -125,6 +128,7 @@ class CategoriesHome extends StatelessWidget {
             PhosphorIconsRegular.deviceMobile,
             _electroPalette,
             () => onCategorySelected('Электроника'),
+            categoryId: 'Электроника',
             isSelected: isElectroSelected,
           ),
           SizedBox(width: gap),
@@ -134,6 +138,7 @@ class CategoriesHome extends StatelessWidget {
             PhosphorIconsRegular.house,
             _rePalette,
             () => onCategorySelected('Недвижимость'),
+            categoryId: 'Недвижимость',
             isSelected: isReSelected,
           ),
           SizedBox(width: gap),
@@ -143,6 +148,7 @@ class CategoriesHome extends StatelessWidget {
             PhosphorIconsRegular.squaresFour,
             _allPalette,
             () => _showAllCategoriesSheet(context, lang),
+            categoryId: 'Категории',
             isSelected: isAllCatsSelected,
           ),
         ],
@@ -156,13 +162,66 @@ class CategoriesHome extends StatelessWidget {
     IconData icon,
     _CatPalette palette,
     VoidCallback onTap, {
+    required String categoryId,
     bool isSelected = false,
   }) {
-    final Color activeBg =
-        monochromeBlue ? const Color(0xFF2864E8) : palette.accent;
-    final Color iconColor = isSelected
-        ? Colors.white
-        : (monochromeBlue ? const Color(0xFF2563EB) : palette.accent);
+    if (monochromeBlue) {
+      final double tileSize = MediaQuery.sizeOf(context).width < 350 ? 56 : 62;
+      final double iconSize = MediaQuery.sizeOf(context).width < 350 ? 36 : 42;
+      return Expanded(
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: double.infinity,
+                height: tileSize,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? const Color(0xFFEEF4FF)
+                      : const Color(0xFFF5F7FA),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isSelected
+                        ? const Color(0xFF2563EB)
+                        : const Color(0xFFEDF1F7),
+                    width: isSelected ? 1.8 : 1.0,
+                  ),
+                ),
+                child: Category3dIcon(
+                  categoryId: categoryId,
+                  fallbackIcon: icon,
+                  size: iconSize,
+                ),
+              ),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  name,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: GoogleFonts.inter(
+                    fontSize: 11.5,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected
+                        ? const Color(0xFF2563EB)
+                        : const Color(0xFF172033),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final Color activeBg = palette.accent;
+    final Color iconColor = isSelected ? Colors.white : palette.accent;
 
     return Expanded(
       child: GestureDetector(
@@ -170,22 +229,17 @@ class CategoriesHome extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          height: monochromeBlue ? 76 : 72,
+          height: 72,
           padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
           decoration: BoxDecoration(
-            color: isSelected
-                ? activeBg
-                : (monochromeBlue ? const Color(0xFFF2F6FE) : null),
-            gradient: (isSelected || monochromeBlue)
+            color: isSelected ? activeBg : null,
+            gradient: isSelected
                 ? null
                 : LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: palette.gradient,
                   ),
-            border: monochromeBlue && !isSelected
-                ? Border.all(color: const Color(0xFFE3ECFC), width: 1)
-                : null,
             borderRadius: BorderRadius.circular(16),
             boxShadow: isSelected
                 ? [
@@ -203,7 +257,7 @@ class CategoriesHome extends StatelessWidget {
               Icon(
                 icon,
                 color: iconColor,
-                size: monochromeBlue ? 24 : 23,
+                size: 23,
               ),
               const SizedBox(height: 6),
               FittedBox(
@@ -213,7 +267,7 @@ class CategoriesHome extends StatelessWidget {
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   style: GoogleFonts.inter(
-                    fontSize: monochromeBlue ? 11.5 : 11,
+                    fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color:
                         isSelected ? Colors.white : const Color(0xFF172033),
@@ -233,6 +287,7 @@ class CategoriesHome extends StatelessWidget {
     IconData icon,
     _CatPalette palette,
     VoidCallback onTap, {
+    required String categoryId,
     bool isSelected = false,
   }) {
     return GestureDetector(
@@ -242,31 +297,25 @@ class CategoriesHome extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            padding: const EdgeInsets.all(14),
+            width: 60,
+            height: 60,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: isSelected ? palette.accent : null,
-              gradient: isSelected
-                  ? null
-                  : LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: palette.gradient,
-                    ),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: palette.accent.withValues(alpha: 0.25),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ]
-                  : null,
+              color: isSelected
+                  ? const Color(0xFFEEF4FF)
+                  : const Color(0xFFF5F7FA),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: isSelected
+                    ? const Color(0xFF2563EB)
+                    : const Color(0xFFEDF1F7),
+                width: isSelected ? 1.8 : 1.0,
+              ),
             ),
-            child: Icon(
-              icon,
-              color: isSelected ? Colors.white : palette.accent,
-              size: 26,
+            child: Category3dIcon(
+              categoryId: categoryId,
+              fallbackIcon: icon,
+              size: 38,
             ),
           ),
           const SizedBox(height: 6),
@@ -284,7 +333,7 @@ class CategoriesHome extends StatelessWidget {
                     height: 1.15,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     color: isSelected
-                        ? palette.accent
+                        ? const Color(0xFF2563EB)
                         : const Color(0xFF172033),
                   ),
                 ),
@@ -354,6 +403,7 @@ class CategoriesHome extends StatelessWidget {
                         onCategorySelected('Все');
                         Navigator.pop(context);
                       },
+                      categoryId: 'Все',
                       isSelected: selectedCategoryId == 'Все',
                     );
                   }
@@ -369,6 +419,7 @@ class CategoriesHome extends StatelessWidget {
                       onCategorySelected(cat.id);
                       Navigator.pop(context);
                     },
+                    categoryId: cat.id,
                     isSelected: selectedCategoryId == cat.id,
                   );
                 },

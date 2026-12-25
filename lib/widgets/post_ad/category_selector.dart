@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:iqmarket/data/category_data.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/translation_service.dart';
+import 'package:iqmarket/widgets/category_3d_icon.dart';
 
 class CategorySelector extends StatelessWidget {
   final List<CategoryModel> categories;
@@ -130,7 +131,11 @@ class CategorySelector extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.grid_view_rounded, color: Color(0xFF334155), size: 20),
+                      const Category3dIcon(
+                        categoryId: 'Все',
+                        fallbackIcon: Icons.grid_view_rounded,
+                        size: 20,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         TranslationService.t('all_categories_title', lang),
@@ -163,10 +168,10 @@ class CategorySelector extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          cat.icon,
-                          color: isSelected ? const Color(0xFF2864E8) : const Color(0xFF334155),
-                          size: 20,
+                        Category3dIcon(
+                          categoryId: cat.id,
+                          fallbackIcon: cat.icon,
+                          size: 22,
                         ),
                         const SizedBox(width: 8),
                         Text(
@@ -512,10 +517,19 @@ class _AllCategoriesSheetState extends State<_AllCategoriesSheet> {
         final subName = item.sub != null ? CategoryData.getSubCategoryName(item.sub!, widget.lang) : null;
         return ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          leading: CircleAvatar(
-            radius: 18,
-            backgroundColor: const Color(0xFFEEF3FD),
-            child: Icon(item.cat.icon, size: 18, color: const Color(0xFF2864E8)),
+          leading: Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5F7FA),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Category3dIcon(
+              categoryId: item.cat.id,
+              fallbackIcon: item.cat.icon,
+              size: 28,
+            ),
           ),
           title: Text(
             subName != null ? '$catName → $subName' : catName,
@@ -559,22 +573,22 @@ class _AllCategoriesSheetState extends State<_AllCategoriesSheet> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
             decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFFEEF3FD) : const Color(0xFFF8FAFC),
+              color: isSelected ? const Color(0xFFEEF4FF) : const Color(0xFFF5F7FA),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: isSelected ? const Color(0xFF2864E8) : const Color(0xFFE2E8F0),
-                width: 1.5,
+                color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFEDF1F7),
+                width: isSelected ? 1.8 : 1.0,
               ),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  cat.icon,
-                  color: isSelected ? const Color(0xFF2864E8) : const Color(0xFF667085),
-                  size: 24,
+                Category3dIcon(
+                  categoryId: cat.id,
+                  fallbackIcon: cat.icon,
+                  size: 38,
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 6),
                 Flexible(
                   child: Text(
                     CategoryData.getCategoryName(cat, widget.lang),
@@ -584,8 +598,8 @@ class _AllCategoriesSheetState extends State<_AllCategoriesSheet> {
                     style: GoogleFonts.inter(
                       fontSize: 10.5,
                       height: 1.15,
-                      fontWeight: FontWeight.w600,
-                      color: isSelected ? const Color(0xFF2864E8) : const Color(0xFF667085),
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                      color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF172033),
                     ),
                   ),
                 ),
