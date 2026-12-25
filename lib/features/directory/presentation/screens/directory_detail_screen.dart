@@ -21,6 +21,7 @@ import 'package:iqmarket/services/user_service.dart';
 import 'package:iqmarket/theme/app_colors.dart';
 import 'package:iqmarket/utils/fuzzy_matcher.dart';
 import 'package:iqmarket/widgets/auth_gate_bottom_sheet.dart';
+import 'package:iqmarket/widgets/whatsapp_icon.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -1220,8 +1221,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
         Expanded(
           child: _pastelActionButton(
             height: 44,
-            icon: Icons.chat_rounded,
-            iconColor: const Color(0xFF16A879),
+            leading: const WhatsAppIcon(size: 20),
             label: TranslationService.t('dir_whatsapp', lang),
             bg: const Color(0xFFE7F7EE),
             textColor: const Color(0xFF172033),
@@ -2578,10 +2578,8 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                               child: const SizedBox(
                                 width: 52,
                                 height: 50,
-                                child: Icon(
-                                  Icons.chat_rounded,
-                                  size: 22,
-                                  color: Color(0xFF16A879),
+                                child: Center(
+                                  child: WhatsAppIcon(size: 26),
                                 ),
                               ),
                             ),
@@ -2601,7 +2599,11 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                                     ? 'Здравствуйте! Хочу забронировать «${dish.name}» ($priceText) в «${_item.title}».'
                                     : 'Здравствуйте! Хочу уточнить по блюду «${dish.name}» ($priceText) в «${_item.title}».',
                               ),
-                              icon: const Icon(Icons.chat_rounded, size: 20),
+                              icon: const WhatsAppIcon(
+                                size: 20,
+                                color: Colors.white,
+                                handsetColor: Color(0xFF16A879),
+                              ),
                               label: Text(
                                 TranslationService.t(
                                   _isHotSprings
@@ -2847,8 +2849,9 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
   }
 
   Widget _compactInfoRow({
-    required IconData icon,
-    required Color iconColor,
+    IconData? icon,
+    Color? iconColor,
+    Widget? leading,
     required String label,
     required String value,
     Widget? trailing,
@@ -2862,7 +2865,12 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
         children: [
           SizedBox(
             width: 24,
-            child: Icon(icon, size: 20, color: iconColor),
+            child: Center(
+              child: leading ??
+                  (icon != null
+                      ? Icon(icon, size: 20, color: iconColor)
+                      : const SizedBox.shrink()),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -2947,8 +2955,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
     if (_item.whatsapp.isNotEmpty) {
       contactRows.add(
         _compactInfoRow(
-          icon: Icons.chat_rounded,
-          iconColor: const Color(0xFF16A879),
+          leading: const WhatsAppIcon(size: 20),
           label: TranslationService.t('dir_whatsapp', lang),
           value: _item.whatsapp,
           onTap: () => DirectoryActionHelpers.openWhatsApp(

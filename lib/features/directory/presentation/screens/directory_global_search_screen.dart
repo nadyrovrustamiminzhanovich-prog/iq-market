@@ -13,6 +13,7 @@ import 'package:iqmarket/theme/app_colors.dart';
 import 'package:iqmarket/utils/fuzzy_matcher.dart';
 import 'package:iqmarket/utils/search_normalizer.dart';
 import 'package:iqmarket/widgets/home/voice_search_bottom_sheet.dart';
+import 'package:iqmarket/widgets/whatsapp_icon.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
@@ -633,9 +634,9 @@ class _GlobalSearchResultCard extends StatelessWidget {
                     if (item.whatsapp.isNotEmpty)
                       Expanded(
                         child: _quickBtn(
-                          icon: Icons.chat_rounded,
+                          leading: const WhatsAppIcon(size: 17),
                           label: TranslationService.t('dir_whatsapp', lang),
-                          bg: AppColors.successLight,
+                          bg: const Color(0xFFE7F8EE),
                           fg: AppColors.success,
                           onTap: () => DirectoryActionHelpers.openWhatsApp(
                             context,
@@ -711,7 +712,8 @@ class _GlobalSearchResultCard extends StatelessWidget {
   }
 
   Widget _quickBtn({
-    required IconData icon,
+    IconData? icon,
+    Widget? leading,
     required String label,
     required Color bg,
     required Color fg,
@@ -728,7 +730,10 @@ class _GlobalSearchResultCard extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 15, color: fg),
+              if (leading != null)
+                leading
+              else if (icon != null)
+                Icon(icon, size: 15, color: fg),
               const SizedBox(width: 5),
               Flexible(
                 child: FittedBox(

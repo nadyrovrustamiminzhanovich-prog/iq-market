@@ -15,6 +15,7 @@ import 'package:iqmarket/widgets/home/popular_organizations_home.dart';
 import 'package:iqmarket/widgets/home/search_bar_home.dart';
 import 'package:iqmarket/widgets/home/useful_nearby_home.dart';
 import 'package:iqmarket/widgets/post_ad/category_selector.dart';
+import 'package:iqmarket/widgets/whatsapp_icon.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -117,6 +118,10 @@ void main() {
           isNull,
           reason: 'Overflow on HomePromoBanner width=$width lang=$lang',
         );
+        if (lang == 'Русский') {
+          expect(find.text('Разместить'), findsOneWidget);
+          expect(find.text('Разместить объявление'), findsNothing);
+        }
       }
     }
 
@@ -177,6 +182,48 @@ void main() {
           isNull,
           reason: 'Overflow on blue grids width=$width lang=$lang',
         );
+
+        final expectedTileHeight = width < 360 ? 88.0 : 94.0;
+        final catTileFinder = find.descendant(
+          of: find.byType(CategoriesHome),
+          matching: find.byType(AnimatedContainer),
+        );
+        expect(catTileFinder, findsNWidgets(5));
+        for (final el in catTileFinder.evaluate()) {
+          final box = el.widget as AnimatedContainer;
+          final dec = box.decoration as BoxDecoration;
+          expect(dec.color, const Color(0xFFF4F5F7));
+          expect(dec.borderRadius, BorderRadius.circular(16));
+          expect(dec.border, isNull);
+          expect(tester.getSize(find.byWidget(box)).height, expectedTileHeight);
+        }
+
+        final dirTileFinder = find.descendant(
+          of: find.byType(UsefulNearbyHome),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Container &&
+                w.decoration is BoxDecoration &&
+                (w.decoration as BoxDecoration).color ==
+                    const Color(0xFFF4F5F7),
+          ),
+        );
+        expect(dirTileFinder, findsNWidgets(6));
+        for (final el in dirTileFinder.evaluate()) {
+          final box = el.widget as Container;
+          final dec = box.decoration as BoxDecoration;
+          expect(dec.borderRadius, BorderRadius.circular(16));
+          expect(dec.border, isNull);
+          expect(tester.getSize(find.byWidget(box)).height, expectedTileHeight);
+        }
+
+        final allImages = find.byType(Image);
+        expect(allImages, findsNWidgets(11));
+        for (final el in allImages.evaluate()) {
+          final img = el.widget as Image;
+          expect(img.filterQuality, FilterQuality.high);
+          expect(img.fit, BoxFit.contain);
+        }
       }
     }
 
@@ -278,7 +325,7 @@ void main() {
     expect(find.text('Кафе «Арай»'), findsOneWidget);
     expect(find.text('4.8'), findsOneWidget);
     expect(find.text('Позвонить'), findsOneWidget);
-    expect(find.byIcon(Icons.chat_rounded), findsOneWidget);
+    expect(find.byType(WhatsAppIcon), findsOneWidget);
     expect(find.text('Аптека №1'), findsOneWidget);
     expect(find.text('Открыто'), findsWidgets);
     // Do NOT fake a star/rating when ratingAvg is 0

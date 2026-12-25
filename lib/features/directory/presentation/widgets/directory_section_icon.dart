@@ -89,7 +89,8 @@ class DirectorySectionIcon extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.contain,
-        filterQuality: FilterQuality.medium,
+        filterQuality: FilterQuality.high,
+        isAntiAlias: true,
         errorBuilder: (_, __, ___) => _buildVectorIcon(),
       );
     }

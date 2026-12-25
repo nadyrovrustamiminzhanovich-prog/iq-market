@@ -231,15 +231,15 @@ class _DirectoryGridTile extends StatelessWidget {
     final String label =
         _isTwoLine ? section.homeTitle(lang) : section.flatTitle(lang);
     final double iconSize =
-        monochromeBlue ? (isCompact ? 38 : 44) : (isCompact ? 27 : 31);
+        monochromeBlue ? (isCompact ? 48 : 56) : (isCompact ? 27 : 31);
     final double tileHeight =
-        monochromeBlue ? (isCompact ? 90 : 96) : (isCompact ? 84 : 92);
+        monochromeBlue ? (isCompact ? 88 : 94) : (isCompact ? 84 : 92);
 
     return Container(
       height: tileHeight,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(monochromeBlue ? 16 : 18),
-        color: monochromeBlue ? const Color(0xFFF5F7FA) : null,
+        color: monochromeBlue ? const Color(0xFFF4F5F7) : null,
         gradient: monochromeBlue
             ? null
             : LinearGradient(
@@ -247,12 +247,12 @@ class _DirectoryGridTile extends StatelessWidget {
                 end: Alignment.bottomRight,
                 colors: _tileGradientFor(section),
               ),
-        border: Border.all(
-          color: monochromeBlue
-              ? const Color(0xFFEDF1F7)
-              : section.borderColor.withValues(alpha: 0.25),
-          width: monochromeBlue ? 1.0 : 0.8,
-        ),
+        border: monochromeBlue
+            ? null
+            : Border.all(
+                color: section.borderColor.withValues(alpha: 0.25),
+                width: 0.8,
+              ),
       ),
       child: Material(
         color: Colors.transparent,
@@ -266,7 +266,7 @@ class _DirectoryGridTile extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.symmetric(
               horizontal: isCompact ? 4 : 6,
-              vertical: 6,
+              vertical: isCompact ? 5 : 6,
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -276,7 +276,7 @@ class _DirectoryGridTile extends StatelessWidget {
                   size: iconSize,
                   use3d: monochromeBlue ? true : false,
                 ),
-                SizedBox(height: isCompact ? 6 : 8),
+                const SizedBox(height: 6),
                 if (_isTwoLine)
                   Flexible(
                     child: FittedBox(

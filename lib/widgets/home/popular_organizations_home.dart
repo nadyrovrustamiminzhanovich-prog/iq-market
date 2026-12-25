@@ -6,6 +6,7 @@ import 'package:iqmarket/features/directory/presentation/widgets/directory_actio
 import 'package:iqmarket/features/directory/presentation/widgets/directory_section_icon.dart';
 import 'package:iqmarket/services/translation_service.dart';
 import 'package:iqmarket/theme/app_colors.dart';
+import 'package:iqmarket/widgets/whatsapp_icon.dart';
 import 'package:shimmer/shimmer.dart';
 
 /// Просторный одноколоночный список «Популярные организации»
@@ -457,32 +458,27 @@ class _PopularOrgCard extends StatelessWidget {
                               ),
                             if (hasPhone && hasWa) const SizedBox(width: 8),
                             if (hasWa)
-                              SizedBox(
-                                width: 32,
-                                height: 32,
-                                child: Material(
-                                  color: const Color(0xFFF8FAFC),
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: InkWell(
+                              Tooltip(
+                                message: TranslationService.t(
+                                  'dir_whatsapp',
+                                  lang,
+                                ),
+                                child: SizedBox(
+                                  width: 32,
+                                  height: 32,
+                                  child: Material(
+                                    color: const Color(0xFFE7F8EE),
                                     borderRadius: BorderRadius.circular(10),
-                                    onTap: () =>
-                                        DirectoryActionHelpers.openWhatsApp(
-                                      context,
-                                      item.whatsapp,
-                                      title: item.title,
-                                    ),
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: const Color(0xFFE2E8F0),
-                                        ),
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(10),
+                                      onTap: () =>
+                                          DirectoryActionHelpers.openWhatsApp(
+                                        context,
+                                        item.whatsapp,
+                                        title: item.title,
                                       ),
-                                      alignment: Alignment.center,
-                                      child: const Icon(
-                                        Icons.chat_rounded,
-                                        size: 16,
-                                        color: Color(0xFF16A879),
+                                      child: const Center(
+                                        child: WhatsAppIcon(size: 20),
                                       ),
                                     ),
                                   ),

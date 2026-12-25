@@ -9,6 +9,7 @@ import 'package:iqmarket/features/directory/presentation/widgets/directory_secti
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/translation_service.dart';
 import 'package:iqmarket/theme/app_colors.dart';
+import 'package:iqmarket/widgets/whatsapp_icon.dart';
 import 'package:provider/provider.dart';
 
 /// Экран предпросмотра карточки организации/услуги перед отправкой на модерацию
@@ -477,9 +478,9 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
                 if (_item.whatsapp.isNotEmpty)
                   Expanded(
                     child: _previewActionPill(
-                      icon: Icons.chat_bubble_rounded,
+                      leading: const WhatsAppIcon(size: 20),
                       label: TranslationService.t('dir_whatsapp', lang),
-                      bg: AppColors.successLight,
+                      bg: const Color(0xFFE7F8EE),
                       fg: AppColors.textDark,
                       iconColor: AppColors.success,
                       height: 48,
@@ -507,7 +508,8 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
   }
 
   Widget _previewActionPill({
-    required IconData icon,
+    IconData? icon,
+    Widget? leading,
     required String label,
     required Color bg,
     required Color fg,
@@ -525,7 +527,10 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 18, color: iconColor ?? fg),
+          if (leading != null)
+            leading
+          else if (icon != null)
+            Icon(icon, size: 18, color: iconColor ?? fg),
           const SizedBox(width: 6),
           Flexible(
             child: FittedBox(
@@ -807,9 +812,10 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
           if (_item.whatsapp.isNotEmpty) ...[
             const SizedBox(height: 10),
             _infoLine(
-              Icons.chat_rounded,
+              null,
               TranslationService.t('dir_whatsapp', lang),
               _item.whatsapp,
+              leading: const WhatsAppIcon(size: 18),
             ),
           ],
           if (_item.paymentMethods.isNotEmpty) ...[
@@ -881,11 +887,19 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
     );
   }
 
-  Widget _infoLine(IconData icon, String label, String value) {
+  Widget _infoLine(
+    IconData? icon,
+    String label,
+    String value, {
+    Widget? leading,
+  }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: AppColors.primary),
+        leading ??
+            (icon != null
+                ? Icon(icon, size: 18, color: AppColors.primary)
+                : const SizedBox(width: 18)),
         const SizedBox(width: 10),
         Expanded(
           child: Column(

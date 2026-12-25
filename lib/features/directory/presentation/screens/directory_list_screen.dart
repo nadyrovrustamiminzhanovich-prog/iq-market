@@ -18,6 +18,7 @@ import 'package:iqmarket/utils/fuzzy_matcher.dart';
 import 'package:iqmarket/utils/search_normalizer.dart';
 import 'package:iqmarket/widgets/auth_gate_bottom_sheet.dart';
 import 'package:iqmarket/widgets/home/voice_search_bottom_sheet.dart';
+import 'package:iqmarket/widgets/whatsapp_icon.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
@@ -1448,9 +1449,9 @@ class _DirectoryItemCard extends StatelessWidget {
                       else if (hasWa)
                         Expanded(
                           child: _pillButton(
-                            icon: Icons.chat_rounded,
+                            leading: const WhatsAppIcon(size: 18),
                             label: TranslationService.t('dir_whatsapp', lang),
-                            bg: const Color(0xFFEAF8F1),
+                            bg: const Color(0xFFE7F8EE),
                             fg: const Color(0xFF15803D),
                             onTap: () => DirectoryActionHelpers.openWhatsApp(
                               context,
@@ -1465,7 +1466,7 @@ class _DirectoryItemCard extends StatelessWidget {
                           message: TranslationService.t('dir_whatsapp', lang),
                           child: Material(
                             key: const ValueKey('dir_card_wa_btn'),
-                            color: const Color(0xFFEAF8F1),
+                            color: const Color(0xFFE7F8EE),
                             borderRadius: BorderRadius.circular(12),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(12),
@@ -1477,10 +1478,8 @@ class _DirectoryItemCard extends StatelessWidget {
                               child: const SizedBox(
                                 width: 42,
                                 height: 42,
-                                child: Icon(
-                                  Icons.chat_rounded,
-                                  size: 21,
-                                  color: Color(0xFF16A879),
+                                child: Center(
+                                  child: WhatsAppIcon(size: 24),
                                 ),
                               ),
                             ),
@@ -1533,7 +1532,8 @@ class _DirectoryItemCard extends StatelessWidget {
   }
 
   Widget _pillButton({
-    required IconData icon,
+    IconData? icon,
+    Widget? leading,
     required String label,
     required Color bg,
     required Color fg,
@@ -1552,7 +1552,10 @@ class _DirectoryItemCard extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 15, color: fg),
+                if (leading != null)
+                  leading
+                else if (icon != null)
+                  Icon(icon, size: 15, color: fg),
                 const SizedBox(width: 4),
                 Flexible(
                   child: FittedBox(

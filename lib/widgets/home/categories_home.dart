@@ -91,7 +91,8 @@ class CategoriesHome extends StatelessWidget {
         !['Авто', 'Малбазар', 'Электроника', 'Недвижимость']
             .contains(selectedCategoryId);
 
-    final double gap = MediaQuery.sizeOf(context).width < 350 ? 5 : 7;
+    final bool isCompact = MediaQuery.sizeOf(context).width < 360;
+    final double gap = isCompact ? 5 : 7;
 
     return Container(
       margin: embedded
@@ -166,55 +167,60 @@ class CategoriesHome extends StatelessWidget {
     bool isSelected = false,
   }) {
     if (monochromeBlue) {
-      final double tileSize = MediaQuery.sizeOf(context).width < 350 ? 56 : 62;
-      final double iconSize = MediaQuery.sizeOf(context).width < 350 ? 36 : 42;
+      final bool isCompact = MediaQuery.sizeOf(context).width < 360;
+      final double tileHeight = isCompact ? 88 : 94;
+      final double iconSize = isCompact ? 46 : 54;
       return Expanded(
         child: GestureDetector(
           onTap: onTap,
           behavior: HitTestBehavior.opaque,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: double.infinity,
-                height: tileSize,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? const Color(0xFFEEF4FF)
-                      : const Color(0xFFF5F7FA),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isSelected
-                        ? const Color(0xFF2563EB)
-                        : const Color(0xFFEDF1F7),
-                    width: isSelected ? 1.8 : 1.0,
-                  ),
-                ),
-                child: Category3dIcon(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            width: double.infinity,
+            height: tileHeight,
+            padding: EdgeInsets.symmetric(
+              horizontal: isCompact ? 2 : 3,
+              vertical: isCompact ? 5 : 6,
+            ),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? const Color(0xFFEEF4FF)
+                  : const Color(0xFFF4F5F7),
+              borderRadius: BorderRadius.circular(16),
+              border: isSelected
+                  ? Border.all(
+                      color: const Color(0xFF2563EB),
+                      width: 1.8,
+                    )
+                  : null,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Category3dIcon(
                   categoryId: categoryId,
                   fallbackIcon: icon,
                   size: iconSize,
                 ),
-              ),
-              const SizedBox(height: 6),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  name,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  style: GoogleFonts.inter(
-                    fontSize: 11.5,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected
-                        ? const Color(0xFF2563EB)
-                        : const Color(0xFF172033),
+                const SizedBox(height: 6),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    name,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    style: GoogleFonts.inter(
+                      fontSize: 11.5,
+                      height: 1.15,
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                      color: isSelected
+                          ? const Color(0xFF2563EB)
+                          : const Color(0xFF172033),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
@@ -297,25 +303,25 @@ class CategoriesHome extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 60,
-            height: 60,
+            width: 64,
+            height: 64,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: isSelected
                   ? const Color(0xFFEEF4FF)
-                  : const Color(0xFFF5F7FA),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: isSelected
-                    ? const Color(0xFF2563EB)
-                    : const Color(0xFFEDF1F7),
-                width: isSelected ? 1.8 : 1.0,
-              ),
+                  : const Color(0xFFF4F5F7),
+              borderRadius: BorderRadius.circular(16),
+              border: isSelected
+                  ? Border.all(
+                      color: const Color(0xFF2563EB),
+                      width: 1.8,
+                    )
+                  : null,
             ),
             child: Category3dIcon(
               categoryId: categoryId,
               fallbackIcon: icon,
-              size: 38,
+              size: 48,
             ),
           ),
           const SizedBox(height: 6),
