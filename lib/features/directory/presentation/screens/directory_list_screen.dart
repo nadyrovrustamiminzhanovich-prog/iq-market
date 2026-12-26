@@ -68,9 +68,6 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
     if (widget.initialItems != null) {
       _items = widget.initialItems!;
       _isLoading = false;
-      if (widget.section == DirectorySection.masters) {
-        _quickEmergencyStrip = DirectoryDefaultData.baseEmergencyItems.take(3).toList();
-      }
     } else {
       _loadData();
     }
@@ -936,8 +933,8 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
                   ? _EmergencyDirectoryRow(
                       item: item,
                       lang: lang,
-                      onTap: () {
-                        Navigator.push(
+                      onTap: () async {
+                        final changed = await Navigator.push<bool>(
                           context,
                           MaterialPageRoute(
                             builder: (_) => DirectoryDetailScreen(
@@ -946,13 +943,16 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
                             ),
                           ),
                         );
+                        if (changed == true && mounted) {
+                          _loadData(forceRefresh: true);
+                        }
                       },
                     )
                   : _DirectoryItemCard(
                       item: item,
                       lang: lang,
-                      onTap: () {
-                        Navigator.push(
+                      onTap: () async {
+                        final changed = await Navigator.push<bool>(
                           context,
                           MaterialPageRoute(
                             builder: (_) => DirectoryDetailScreen(
@@ -961,30 +961,11 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
                             ),
                           ),
                         );
+                        if (changed == true && mounted) {
+                          _loadData(forceRefresh: true);
+                        }
                       },
                     )),
-        const SizedBox(height: 8),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-          child: Row(
-            children: [
-              const Icon(Icons.check_circle_rounded,
-                  size: 14, color: Color(0xFF16A879)),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  TranslationService.t('dir_moderation_notice', lang),
-                  style: GoogleFonts.inter(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: const Color(0xFF667085),
-                    height: 1.25,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }
@@ -1438,11 +1419,13 @@ class _DirectoryItemCard extends StatelessWidget {
                           child: _pillButton(
                             icon: Icons.call_rounded,
                             label: TranslationService.t('dir_call', lang),
-                            bg: const Color(0xFF2563EB),
-                            fg: Colors.white,
-                            onTap: () => DirectoryActionHelpers.callPhone(
+                            bg: const Color(0xFFE8F1FE),
+                            fg: const Color(0xFF2563EB),
+                            borderColor: const Color(0xFFC7DCFD),
+                            onTap: () => DirectoryActionHelpers.callPhones(
                               context,
-                              item.phone,
+                              item.allPhones,
+                              lang: lang,
                             ),
                           ),
                         )
@@ -1479,7 +1462,7 @@ class _DirectoryItemCard extends StatelessWidget {
                                 width: 42,
                                 height: 42,
                                 child: Center(
-                                  child: WhatsAppIcon(size: 24),
+                                  child: WhatsAppIcon(size: 26),
                                 ),
                               ),
                             ),
@@ -1537,13 +1520,19 @@ class _DirectoryItemCard extends StatelessWidget {
     required String label,
     required Color bg,
     required Color fg,
+    Color? borderColor,
     required VoidCallback onTap,
   }) {
     return SizedBox(
       height: 42,
       child: Material(
         color: bg,
-        borderRadius: BorderRadius.circular(12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: borderColor != null
+              ? BorderSide(color: borderColor)
+              : BorderSide.none,
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
@@ -1580,71 +1569,39 @@ class _DirectoryItemCard extends StatelessWidget {
   }
 }
 
-/// Компактная иконка карты 2GIS для квадратной кнопки на карточке списка.
+/// Компактная спокойная иконка 2GIS для квадратной кнопки на карточке списка.
 class _MiniMapBadge extends StatelessWidget {
   const _MiniMapBadge();
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: SizedBox(
-        width: 42,
-        height: 42,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(color: const Color(0xFF62C14B)),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 12,
-              child: Container(color: const Color(0xFFFACC15)),
+    return Container(
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF1FE),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFD6E4FF)),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(
+            Icons.location_on_rounded,
+            size: 18,
+            color: Color(0xFF2563EB),
+          ),
+          Text(
+            '2GIS',
+            maxLines: 1,
+            style: GoogleFonts.inter(
+              fontSize: 9,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF2563EB),
+              height: 1.05,
             ),
-            Positioned(
-              left: -6,
-              top: 16,
-              right: -6,
-              height: 4,
-              child: Transform.rotate(
-                angle: -0.35,
-                child: Container(color: Colors.white.withValues(alpha: 0.90)),
-              ),
-            ),
-            Positioned(
-              left: 16,
-              top: -4,
-              bottom: -4,
-              width: 3.5,
-              child: Transform.rotate(
-                angle: 0.25,
-                child: Container(color: Colors.white.withValues(alpha: 0.85)),
-              ),
-            ),
-            Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                color: const Color(0xFF2563EB),
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 2),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.18),
-                    blurRadius: 3,
-                    offset: const Offset(0, 1),
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.location_on_rounded,
-                size: 14,
-                color: Colors.white,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1779,13 +1736,16 @@ class _EmergencyDirectoryRow extends StatelessWidget {
                 const SizedBox(width: 10),
                 if (item.phone.trim().isNotEmpty)
                   Material(
-                    color: const Color(0xFF2563EB),
-                    shape: const CircleBorder(),
+                    color: const Color(0xFFE8F1FE),
+                    shape: const CircleBorder(
+                      side: BorderSide(color: Color(0xFFC7DCFD)),
+                    ),
                     child: InkWell(
                       customBorder: const CircleBorder(),
-                      onTap: () => DirectoryActionHelpers.callPhone(
+                      onTap: () => DirectoryActionHelpers.callPhones(
                         context,
-                        item.phone,
+                        item.allPhones,
+                        lang: lang,
                       ),
                       child: const SizedBox(
                         width: 40,
@@ -1793,7 +1753,7 @@ class _EmergencyDirectoryRow extends StatelessWidget {
                         child: Icon(
                           Icons.call_rounded,
                           size: 20,
-                          color: Colors.white,
+                          color: Color(0xFF2563EB),
                         ),
                       ),
                     ),

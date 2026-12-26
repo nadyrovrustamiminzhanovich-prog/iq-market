@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:iqmarket/translations/profile_strings.dart';
 import 'package:iqmarket/services/storage_service.dart';
+import 'package:iqmarket/widgets/whatsapp_icon.dart';
 
 class AboutScreen extends StatelessWidget {
   final String lang;
@@ -478,10 +478,10 @@ class AboutScreen extends StatelessWidget {
                         await launchUrl(uri, mode: LaunchMode.externalApplication);
                       }
                     },
-                    icon: PhosphorIcon(
-                      PhosphorIcons.whatsappLogo(PhosphorIconsStyle.fill),
-                      size: 20,
+                    icon: const WhatsAppIcon(
+                      size: 22,
                       color: Colors.white,
+                      handsetColor: Color(0xFF16A879),
                     ),
                     label: Text(
                       'WhatsApp',

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:iqmarket/services/translation_service.dart';
+import 'package:iqmarket/widgets/whatsapp_icon.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -661,7 +662,11 @@ class _IqSupportScreenState extends State<IqSupportScreen>
       mainAxisSize: MainAxisSize.min,
       children: [
         _miniContactBtn(
-          icon: PhosphorIcons.whatsappLogo(PhosphorIconsStyle.fill),
+          leading: const WhatsAppIcon(
+            size: 18,
+            color: Colors.white,
+            handsetColor: Color(0xFF16A879),
+          ),
           color: const Color(0xFF16A879),
           label: 'WhatsApp',
           onTap: _openWhatsApp,
@@ -678,7 +683,8 @@ class _IqSupportScreenState extends State<IqSupportScreen>
   }
 
   Widget _miniContactBtn({
-    required IconData icon,
+    IconData? icon,
+    Widget? leading,
     required Color color,
     required String label,
     required VoidCallback onTap,
@@ -701,7 +707,7 @@ class _IqSupportScreenState extends State<IqSupportScreen>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: Colors.white, size: 16),
+            leading ?? Icon(icon!, color: Colors.white, size: 16),
             const SizedBox(width: 6),
             Text(
               label,
@@ -820,7 +826,7 @@ class _IqSupportScreenState extends State<IqSupportScreen>
                   ),
                   child: Row(
                     children: [
-                      Icon(PhosphorIcons.whatsappLogo(PhosphorIconsStyle.fill), color: const Color(0xFF16A879), size: 13),
+                      const WhatsAppIcon(size: 16),
                       const SizedBox(width: 4),
                       Text('WhatsApp', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF16A879))),
                     ],

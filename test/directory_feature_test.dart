@@ -1372,21 +1372,7 @@ void main() {
         tester.getTopLeft(find.text('Позвонить')).dx,
         lessThan(tester.getTopLeft(find.byTooltip('WhatsApp')).dx),
       );
-      await tester.scrollUntilVisible(
-        find.text('Проверено администратором'),
-        200,
-        scrollable: find
-            .byWidgetPredicate(
-              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-            )
-            .first,
-      );
-      await tester.pumpAndSettle();
-      final moderationText = tester.widget<Text>(
-        find.text('Проверено администратором'),
-      );
-      expect(moderationText.maxLines, isNull);
-      expect(moderationText.overflow, isNull);
+      expect(find.text('Проверено администратором'), findsNothing);
 
       final origDetailErr = FlutterError.onError;
       final detailCaptured = <String>[];
@@ -2133,9 +2119,9 @@ void main() {
       expect(find.text('Информация'), findsOneWidget);
       expect(find.text('Отзывы (12)'), findsOneWidget);
       final callPos = tester.getTopLeft(find.text('Позвонить'));
-      final waPos = tester.getTopLeft(find.text('WhatsApp'));
-      final gisPos = tester.getTopLeft(find.text('2GIS'));
-      expect(callPos.dy, lessThan(waPos.dy));
+      final waPos = tester.getTopLeft(find.byTooltip('WhatsApp'));
+      final gisPos = tester.getTopLeft(find.byTooltip('2GIS'));
+      expect(callPos.dx, lessThan(waPos.dx));
       expect(waPos.dx, lessThan(gisPos.dx));
 
       await tester.drag(find.byType(NestedScrollView), const Offset(0, -320));

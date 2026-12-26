@@ -193,12 +193,12 @@ void main() {
       expect(find.text('(32)'), findsOneWidget);
       expect(find.text('Гагарина 15 • Чунджа'), findsOneWidget);
       expect(find.text('Позвонить'), findsOneWidget);
-      expect(find.text('WhatsApp'), findsOneWidget);
+      expect(find.byTooltip('WhatsApp'), findsOneWidget);
       expect(find.text('2GIS'), findsOneWidget);
       // Menu grid (scroll slightly on compact 320x640 with 44px status bar)
-      expect(find.text('Все блюда'), findsOneWidget);
       await tester.drag(find.byType(NestedScrollView), const Offset(0, -300));
       await tester.pumpAndSettle();
+      expect(find.text('Все блюда'), findsOneWidget);
       expect(find.text('Гуйру лагман'), findsOneWidget);
       expect(find.text('1 800 ₸'), findsOneWidget);
       expect(tester.takeException(), isNull,
@@ -236,9 +236,12 @@ void main() {
       expect(find.text('Контакты и информация'), findsOneWidget);
       expect(find.text('График'), findsOneWidget);
       expect(find.text('Режим работы'), findsNothing);
-      expect(find.text('Чат'), findsOneWidget);
+      expect(find.text('Чат'), findsNothing);
       expect(find.text('Справочник'), findsNothing);
-      expect(find.text('Instagram: @uyut_chundzha'), findsOneWidget);
+      await tester.drag(find.byType(ListView).last, const Offset(0, -350));
+      await tester.pumpAndSettle();
+      expect(find.text('Мы в соцсетях'), findsOneWidget);
+      expect(find.text('@uyut_chundzha'), findsOneWidget);
       expect(tester.takeException(), isNull,
           reason: 'Overflow on About tab at $size');
     }
@@ -600,13 +603,14 @@ void main() {
   });
 
   testWidgets(
-      'Unified About tab renders Photos + View all + Description + Contacts + On map cleanly across all 6 categories at 320x640/1.10x',
+      'Unified About tab renders Photos + View all + Description + Contacts + On map cleanly across all 5 tabbed categories at 320x640/1.10x',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(320, 640));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     final now = DateTime(2026, 12, 25);
-    for (final sec in DirectorySection.values) {
+    for (final sec in DirectorySection.values
+        .where((s) => s != DirectorySection.emergency)) {
       final config = AppConfigProvider(useFirebase: false);
       config.setLanguage('Русский');
       final item = DirectoryItemModel(
@@ -697,5 +701,227 @@ void main() {
         reason: 'Overflow on unified About tab for $sec',
       );
     }
+  });
+
+  testWidgets(
+      'Emergency Organization DirectoryDetailScreen matches single-scroll design without overflow at 320x640/1.10x and 390x844',
+      (tester) async {
+    final now = DateTime(2026, 12, 26);
+    final akimat = DirectoryItemModel(
+      id: 'emerg_akimat_1',
+      section: DirectorySection.emergency,
+      subCategory: 'Акимат',
+      title: 'Акимат Уйгурского района',
+      description:
+          'Местный исполнительный орган Уйгурского района Алматинской области. Координация коммунальных служб, благоустройство, социальные вопросы, приём граждан.',
+      city: 'Чунджа',
+      address: 'ул. Аль-Фараби, 1',
+      phone: '+7 (72778) 2-11-22',
+      whatsapp: '+7 (701) 222-11-22',
+      workingHours:
+          'Пн–Пт 09:00 – 18:30 • Обед 13:00 – 14:30\nСб–Вс: выходной',
+      twoGisUrl: 'https://2gis.kz/almaty',
+      instagramUrl: '@akimat_uigur',
+      tiktokUrl: '@akimat_uigur',
+      photos: const [
+        'https://example.com/akimat1.jpg',
+        'https://example.com/akimat2.jpg',
+        'https://example.com/akimat3.jpg',
+      ],
+      status: 'approved',
+      authorId: 'admin_1',
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    for (final entry in const [
+      (size: Size(320, 640), scale: 1.10),
+      (size: Size(390, 844), scale: 1.0),
+    ]) {
+      await tester.binding.setSurfaceSize(entry.size);
+      final config = AppConfigProvider(useFirebase: false);
+      config.setLanguage('Русский');
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppConfigProvider>.value(
+          value: config,
+          child: MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQueryData(
+                size: entry.size,
+                padding: const EdgeInsets.only(top: 44),
+                textScaler: TextScaler.linear(entry.scale),
+              ),
+              child: child!,
+            ),
+            home: DirectoryDetailScreen(
+              key: ValueKey('org_${entry.size.width}'),
+              item: akimat,
+              initialReviews: const [],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TabBar), findsNothing);
+      expect(find.text('Организация'), findsOneWidget);
+      expect(find.text('1 из 3'), findsOneWidget);
+      expect(find.text('Акимат Уйгурского района'), findsOneWidget);
+      expect(find.text('Позвонить'), findsOneWidget);
+      expect(find.byTooltip('WhatsApp'), findsOneWidget);
+      expect(find.text('2GIS'), findsOneWidget);
+      expect(find.text('Фотографии (3)'), findsOneWidget);
+      expect(find.text('Все фото'), findsOneWidget);
+
+      await tester.drag(
+        find.byType(CustomScrollView),
+        const Offset(0, -450),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Описание'), findsOneWidget);
+      expect(find.text('Контакты и график'), findsOneWidget);
+      expect(find.text('На карте'), findsOneWidget);
+      expect(find.text('Мы в соцсетях'), findsOneWidget);
+      expect(find.text('@akimat_uigur'), findsNWidgets(2));
+      await tester.drag(
+        find.byType(CustomScrollView),
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Пожаловаться'), findsOneWidget);
+      expect(find.text('Сообщить об ошибке'), findsNothing);
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'Overflow on Organization screen at ${entry.size}',
+      );
+    }
+
+    // No-photo 24/7 emergency item (built-in 101-112 defaults removed)
+    expect(DirectoryDefaultData.baseEmergencyItems, isEmpty);
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    final config = AppConfigProvider(useFirebase: false);
+    config.setLanguage('Русский');
+    final ambulance = DirectoryItemModel(
+      id: 'org_247_test',
+      section: DirectorySection.emergency,
+      subCategory: 'Экстренные',
+      title: 'Дежурная служба',
+      city: 'Чунджа',
+      phone: '+7 (72778) 2-11-22',
+      workingHours: '24/7',
+      is24Hours: true,
+      status: 'approved',
+      authorId: 'admin',
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppConfigProvider>.value(
+        value: config,
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              padding: EdgeInsets.only(top: 44),
+              textScaler: TextScaler.linear(1.10),
+            ),
+            child: child!,
+          ),
+          home: DirectoryDetailScreen(
+            key: const ValueKey('org_default_103'),
+            item: ambulance,
+            initialReviews: const [],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TabBar), findsNothing);
+    expect(find.text('Организация'), findsOneWidget);
+    expect(find.text('Открыто · 24/7'), findsOneWidget);
+    expect(find.text('Позвонить'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.binding.setSurfaceSize(null);
+  });
+
+  testWidgets(
+      'DirectoryDetailScreen exposes Пожаловаться in top menu and bottom card with complaint and error modes at 320x640/1.10x',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final config = AppConfigProvider(useFirebase: false);
+    config.setLanguage('Русский');
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppConfigProvider>.value(
+        value: config,
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              padding: EdgeInsets.only(top: 44),
+              textScaler: TextScaler.linear(1.10),
+            ),
+            child: child!,
+          ),
+          home: DirectoryDetailScreen(
+            item: _uyutCafe(),
+            initialReviews: const [],
+            currentUserIdOverride: 'viewer_1',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Top ⋮ menu is visible immediately on Menu tab
+    expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Пожаловаться'), findsOneWidget);
+    expect(find.text('Сообщить об ошибке'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    // Open complaint sheet
+    await tester.tap(find.text('Пожаловаться'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Пожаловаться на организацию'), findsOneWidget);
+    expect(find.text('Мошенничество / обман'), findsOneWidget);
+    expect(find.text('Плохое качество / обслуживание'), findsOneWidget);
+    expect(find.text('Отправить жалобу'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Switch to Error mode inside the sheet
+    await tester.tap(find.text('Ошибка в данных'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Сообщить об ошибке'), findsOneWidget);
+    expect(find.text('Заведение закрылось'), findsOneWidget);
+    expect(find.text('Отправить администратору'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Dismiss sheet
+    Navigator.of(tester.element(find.text('Заведение закрылось'))).pop();
+    await tester.pumpAndSettle();
+
+    // Switch to About tab and verify bottom actions card
+    await tester.tap(find.text('О заведении'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(NestedScrollView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -800));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Пожаловаться'), findsOneWidget);
+    expect(find.text('Сообщить об ошибке'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

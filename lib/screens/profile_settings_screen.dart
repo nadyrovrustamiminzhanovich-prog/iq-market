@@ -292,9 +292,17 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
       String? finalPhotoUrl = widget.profileImagePath?.startsWith('http') == true ? widget.profileImagePath : null;
 
       if (_newImage != null) {
-        final File? compressed = await FileService.compressImage(_newImage!);
+        final File compressed = await FileService.compressForPreset(
+          _newImage!,
+          ImageCompressionPreset.avatar,
+        );
         final uid = FirebaseAuth.instance.currentUser?.uid ?? 'unknown';
-        final String? uploadedUrl = await FileService.uploadFile(compressed ?? _newImage!, 'avatars/$uid');
+        String? uploadedUrl;
+        try {
+          uploadedUrl = await FileService.uploadFile(compressed, 'avatars/$uid');
+        } finally {
+          await FileService.deleteTempFileIfDifferent(compressed, _newImage!);
+        }
         if (uploadedUrl != null) {
           finalPhotoUrl = uploadedUrl;
           if (widget.profileImagePath != null && widget.profileImagePath!.startsWith('http')) {
@@ -890,7 +898,12 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                 try {
                   final prefs = await SharedPreferences.getInstance();
                   await prefs.setString('lost_picker_profile', 'avatar');
-                  final pickedFile = await _picker.pickImage(source: ImageSource.camera, imageQuality: 70);
+                  final pickedFile = await _picker.pickImage(
+                    source: ImageSource.camera,
+                    imageQuality: 90,
+                    maxWidth: 1024,
+                    maxHeight: 1024,
+                  );
                   if (pickedFile != null && mounted) {
                     setState(() => _newImage = File(pickedFile.path));
                   }
@@ -916,7 +929,12 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                 try {
                   final prefs = await SharedPreferences.getInstance();
                   await prefs.setString('lost_picker_profile', 'avatar');
-                  final pickedFile = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
+                  final pickedFile = await _picker.pickImage(
+                    source: ImageSource.gallery,
+                    imageQuality: 90,
+                    maxWidth: 1024,
+                    maxHeight: 1024,
+                  );
                   if (pickedFile != null && mounted) {
                     setState(() => _newImage = File(pickedFile.path));
                   }

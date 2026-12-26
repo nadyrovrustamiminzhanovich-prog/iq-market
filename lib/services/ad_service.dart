@@ -4,9 +4,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
-import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:video_compress/video_compress.dart';
 import 'package:iqmarket/models/ad_model.dart';
 import 'package:iqmarket/models/ad_viewer_model.dart';
@@ -84,29 +81,28 @@ class AdService {
       }
     }
 
-    // 1. Сжатие фото перед проверкой ИИ и загрузкой! (Сеньор-оптимизация 10x)
-    List<File> compressedImages = [];
-    final tempDir = await getTemporaryDirectory();
-    
-    for (int i = 0; i < images.length; i++) {
-      if (onStatusUpdate != null) onStatusUpdate('Сжатие фото ${i + 1}/${images.length}...');
-      final file = images[i];
-      final targetPath = p.join(tempDir.path, 'comp_${DateTime.now().millisecondsSinceEpoch}_$i.jpg');
-      
-      try {
-        final compressed = await FlutterImageCompress.compressAndGetFile(
-          file.absolute.path, targetPath, quality: 80, minWidth: 1080, minHeight: 1080, autoCorrectionAngle: true
-        );
-        if (compressed != null) {
-          compressedImages.add(File(compressed.path));
-        } else {
-          compressedImages.add(file); // fallback to original
+    // 1. Умное адаптивное сжатие фото перед проверкой ИИ и загрузкой!
+    final List<File> compressedImages = [];
+    final List<File> tempFilesToCleanup = [];
+
+    try {
+      for (int i = 0; i < images.length; i++) {
+        if (onStatusUpdate != null) onStatusUpdate('Сжатие фото ${i + 1}/${images.length}...');
+        final file = images[i];
+        try {
+          final compressed = await FileService.compressForPreset(
+            file,
+            ImageCompressionPreset.adPhoto,
+          );
+          compressedImages.add(compressed);
+          if (compressed.path != file.path) {
+            tempFilesToCleanup.add(compressed);
+          }
+        } catch (e) {
+          debugPrint('[AdService] Image compression error: $e');
+          compressedImages.add(file); // fallback
         }
-      } catch (e) {
-        debugPrint('[AdService] Image compression error: $e');
-        compressedImages.add(file); // fallback
       }
-    }
 
     // ─────────────────────────────────────────────────────────────
     // 2. ИИ-Модерация (уже на сжатых фото)
@@ -302,7 +298,14 @@ class AdService {
               quality: 75,
               position: 100, // 100ms is safer than -1 which often fails
             );
-            final thumbnailUrl = await FileService.uploadFile(thumbnailFile, 'ads/$_userId/images');
+            final compressedThumb = await FileService.compressForPreset(
+              thumbnailFile,
+              ImageCompressionPreset.adPhoto,
+            );
+            if (compressedThumb.path != thumbnailFile.path) {
+              tempFilesToCleanup.add(compressedThumb);
+            }
+            final thumbnailUrl = await FileService.uploadFile(compressedThumb, 'ads/$_userId/images');
             if (thumbnailUrl != null) {
               imageUrls.add(thumbnailUrl);
               newlyUploadedUrls.add(thumbnailUrl);
@@ -593,6 +596,15 @@ class AdService {
         }
       }
       rethrow;
+    }
+    } finally {
+      for (final temp in tempFilesToCleanup) {
+        try {
+          if (await temp.exists()) await temp.delete();
+        } catch (e) {
+          debugPrint('[AdService] Failed to delete temp compressed file ${temp.path}: $e');
+        }
+      }
     }
   }
 

@@ -376,15 +376,21 @@ class _DirectoryGlobalSearchScreenState
                                   item: item,
                                   lang: lang,
                                   matchingDishes: _matchingDishes(item),
-                                  onTap: () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => DirectoryDetailScreen(
-                                        item: item,
-                                        initialMenuSearch: _searchQuery.trim(),
+                                  onTap: () async {
+                                    final changed = await Navigator.push<bool>(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => DirectoryDetailScreen(
+                                          item: item,
+                                          initialMenuSearch:
+                                              _searchQuery.trim(),
+                                        ),
                                       ),
-                                    ),
-                                  ),
+                                    );
+                                    if (changed == true && mounted) {
+                                      _loadAll(forceRefresh: true);
+                                    }
+                                  },
                                 );
                               },
                             ),
@@ -450,7 +456,6 @@ class _GlobalSearchResultCard extends StatelessWidget {
       item.workingHours,
       is24Hours: item.is24Hours,
     );
-    final isVerifiedApproved = item.isVerified && item.status == 'approved';
 
     return Material(
       color: Colors.white,
@@ -519,14 +524,6 @@ class _GlobalSearchResultCard extends StatelessWidget {
                                       ),
                                     ),
                                   ),
-                                  if (isVerifiedApproved) ...[
-                                    const SizedBox(width: 4),
-                                    const Icon(
-                                      Icons.verified_rounded,
-                                      size: 16,
-                                      color: AppColors.primary,
-                                    ),
-                                  ],
                                 ],
                               ),
                             ),

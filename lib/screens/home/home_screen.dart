@@ -871,26 +871,36 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
                 showHeader: false,
                 monochromeBlue: true,
                 singleLineTitles: true,
-                onSectionTap: (section) => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => DirectoryListScreen(
-                      section: section,
-                      initialCity: config.city,
+                onSectionTap: (section) async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => DirectoryListScreen(
+                        section: section,
+                        initialCity: config.city,
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                  if (mounted) {
+                    _loadDirectoryItems(config.city, forceRefresh: true);
+                  }
+                },
                 onAddTap: () => _openDirectorySubmit(config),
-                onSearchTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => DirectoryGlobalSearchScreen(
-                      initialCity: config.city,
-                      initialItems:
-                          _directoryItems.isNotEmpty ? _directoryItems : null,
+                onSearchTap: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => DirectoryGlobalSearchScreen(
+                        initialCity: config.city,
+                        initialItems:
+                            _directoryItems.isNotEmpty ? _directoryItems : null,
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                  if (mounted) {
+                    _loadDirectoryItems(config.city, forceRefresh: true);
+                  }
+                },
               ),
             ),
             SliverToBoxAdapter(
@@ -903,22 +913,32 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
                 onRetry: () =>
                     _loadDirectoryItems(config.city, forceRefresh: true),
                 onAddTap: () => _openDirectorySubmit(config),
-                onViewAllTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => DirectoryGlobalSearchScreen(
-                      initialCity: config.city,
-                      initialItems:
-                          _directoryItems.isNotEmpty ? _directoryItems : null,
+                onViewAllTap: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => DirectoryGlobalSearchScreen(
+                        initialCity: config.city,
+                        initialItems:
+                            _directoryItems.isNotEmpty ? _directoryItems : null,
+                      ),
                     ),
-                  ),
-                ),
-                onItemTap: (item) => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => DirectoryDetailScreen(item: item),
-                  ),
-                ),
+                  );
+                  if (mounted) {
+                    _loadDirectoryItems(config.city, forceRefresh: true);
+                  }
+                },
+                onItemTap: (item) async {
+                  final changed = await Navigator.push<bool>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => DirectoryDetailScreen(item: item),
+                    ),
+                  );
+                  if (changed == true && mounted) {
+                    _loadDirectoryItems(config.city, forceRefresh: true);
+                  }
+                },
               ),
             ),
             const SliverPadding(padding: EdgeInsets.only(bottom: 100)),

@@ -562,7 +562,12 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('lost_picker_driver_wizard', slot);
-      final f = await _picker.pickImage(source: source, imageQuality: 88);
+      final f = await _picker.pickImage(
+        source: source,
+        imageQuality: 90,
+        maxWidth: 1800,
+        maxHeight: 1800,
+      );
       if (f != null && mounted) {
         setState(() {
           switch (slot) {
@@ -596,20 +601,22 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
         : _carC.text.trim();
     final docId = '${provider.firstName}_${_plateC.text.trim()}_${DateTime.now().millisecondsSinceEpoch}';
 
+    File? compTechF;
+    File? compCarFront;
     try {
       if (mounted) setState(() { _analyzing = true; _aiMsg = 'Сжимаем фотографии... 📸'; });
       
       final results = await Future.wait([
-        FileService.compressImage(_techF!),
-        FileService.compressImage(_carFront!),
+        FileService.compressForPreset(_techF!, ImageCompressionPreset.document),
+        FileService.compressForPreset(_carFront!, ImageCompressionPreset.document),
       ]);
-      final compTechF = results[0];
-      final compCarFront = results[1];
+      compTechF = results[0];
+      compCarFront = results[1];
 
       // Upload files
       if (mounted) setState(() => _aiMsg = 'Загружаем техпаспорт (1/2) 📄');
       final techFUrl = await FileService.uploadFile(
-        compTechF ?? _techF!,
+        compTechF,
         'driver_documents/$uid/tech_front',
         onProgress: (p, a) {
           if (mounted) setState(() => _aiMsg = 'Загружаем техпаспорт (1/2) 📄 — ${(p * 100).toInt()}%');
@@ -618,7 +625,7 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
 
       if (mounted) setState(() => _aiMsg = 'Загружаем фото авто (2/2) 🚘');
       final carFrontUrl = await FileService.uploadFile(
-        compCarFront ?? _carFront!,
+        compCarFront,
         'driver_documents/$uid/car_front',
         onProgress: (p, a) {
           if (mounted) setState(() => _aiMsg = 'Загружаем фото авто (2/2) 🚘 — ${(p * 100).toInt()}%');
@@ -635,8 +642,8 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
       gemini.init(provider.curLang);
 
       final aiResult = await gemini.analyzeDriverDocuments(
-        techPassport: compTechF ?? _techF!,
-        carFront: compCarFront ?? _carFront!,
+        techPassport: compTechF,
+        carFront: compCarFront,
         driverName: '${provider.firstName} ${provider.lastName}',
         plate: _plateC.text.trim().toUpperCase(),
         carModel: carFullModel,
@@ -754,6 +761,13 @@ class _DriverOnboardingWizardState extends State<DriverOnboardingWizard>
             behavior: SnackBarBehavior.floating,
           ),
         );
+      }
+    } finally {
+      if (_techF != null) {
+        await FileService.deleteTempFileIfDifferent(compTechF, _techF!);
+      }
+      if (_carFront != null) {
+        await FileService.deleteTempFileIfDifferent(compCarFront, _carFront!);
       }
     }
   }

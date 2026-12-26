@@ -440,6 +440,11 @@ class DirectoryItemModel {
     'Банковская карта',
   ];
 
+  /// Глобальный флаг встроенного чата в «Полезное рядом».
+  /// Временно выключен (основные каналы — звонок и WhatsApp);
+  /// чтобы вернуть чат везде, переключите в `true`.
+  static const bool directoryChatEnabled = false;
+
   final String id;
   final DirectorySection section;
   final String subCategory;
@@ -448,7 +453,22 @@ class DirectoryItemModel {
   final String city;
   final String address;
   final String phone;
+  final List<String> extraPhones;
   final String whatsapp;
+
+  List<String> get allPhones {
+    final result = <String>[];
+    void addUnique(String raw) {
+      final t = raw.trim();
+      if (t.isNotEmpty && !result.contains(t)) result.add(t);
+    }
+
+    addUnique(phone);
+    for (final p in extraPhones) {
+      addUnique(p);
+    }
+    return result;
+  }
   final String workingHours;
   final bool is24Hours;
   final String deliveryType; // 'none' | 'courier' | 'free'
@@ -487,6 +507,7 @@ class DirectoryItemModel {
     required this.city,
     this.address = '',
     this.phone = '',
+    this.extraPhones = const [],
     this.whatsapp = '',
     this.workingHours = '',
     this.is24Hours = false,
@@ -520,6 +541,7 @@ class DirectoryItemModel {
     String? city,
     String? address,
     String? phone,
+    List<String>? extraPhones,
     String? whatsapp,
     String? workingHours,
     bool? is24Hours,
@@ -552,6 +574,7 @@ class DirectoryItemModel {
       city: city ?? this.city,
       address: address ?? this.address,
       phone: phone ?? this.phone,
+      extraPhones: extraPhones ?? this.extraPhones,
       whatsapp: whatsapp ?? this.whatsapp,
       workingHours: workingHours ?? this.workingHours,
       is24Hours: is24Hours ?? this.is24Hours,
@@ -586,6 +609,7 @@ class DirectoryItemModel {
       'city': city,
       'address': address,
       'phone': phone,
+      'extraPhones': extraPhones,
       'whatsapp': whatsapp,
       'workingHours': workingHours,
       'is24Hours': is24Hours,
@@ -625,6 +649,7 @@ class DirectoryItemModel {
       'city': city,
       'address': address,
       'phone': phone,
+      'extraPhones': extraPhones,
       'whatsapp': whatsapp,
       'workingHours': workingHours,
       'is24Hours': is24Hours,
@@ -682,6 +707,13 @@ class DirectoryItemModel {
       city: map['city']?.toString() ?? 'Чунджа',
       address: map['address']?.toString() ?? '',
       phone: map['phone']?.toString() ?? '',
+      extraPhones: (map['extraPhones'] is List)
+          ? (map['extraPhones'] as List)
+              .map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty)
+              .take(4)
+              .toList()
+          : const [],
       whatsapp: map['whatsapp']?.toString() ?? '',
       workingHours: map['workingHours']?.toString() ?? '',
       is24Hours: map['is24Hours'] == true,
@@ -836,89 +868,5 @@ class DirectoryReviewModel {
 /// Стандартные экстренные номера РК (используются только как фолбэк,
 /// если админ ещё не добавил локальные номера Чунджи в Firestore).
 class DirectoryDefaultData {
-  static List<DirectoryItemModel> get baseEmergencyItems {
-    final now = DateTime(2026, 1, 1);
-    return [
-      DirectoryItemModel(
-        id: 'default_103',
-        section: DirectorySection.emergency,
-        subCategory: 'Экстренные',
-        title: 'Скорая помощь — 103',
-        description: 'Круглосуточная экстренная медицинская помощь',
-        city: 'Все',
-        phone: '103',
-        workingHours: '24/7',
-        is24Hours: true,
-        status: 'approved',
-        authorId: 'system',
-        isVerified: true,
-        createdAt: now,
-        updatedAt: now,
-      ),
-      DirectoryItemModel(
-        id: 'default_101',
-        section: DirectorySection.emergency,
-        subCategory: 'Пожарная',
-        title: 'Пожарная служба — 101',
-        description: 'Противопожарная служба и ЧС',
-        city: 'Все',
-        phone: '101',
-        workingHours: '24/7',
-        is24Hours: true,
-        status: 'approved',
-        authorId: 'system',
-        isVerified: true,
-        createdAt: now,
-        updatedAt: now,
-      ),
-      DirectoryItemModel(
-        id: 'default_102',
-        section: DirectorySection.emergency,
-        subCategory: 'Экстренные',
-        title: 'Полиция — 102',
-        description: 'Дежурная часть полиции',
-        city: 'Все',
-        phone: '102',
-        workingHours: '24/7',
-        is24Hours: true,
-        status: 'approved',
-        authorId: 'system',
-        isVerified: true,
-        createdAt: now,
-        updatedAt: now,
-      ),
-      DirectoryItemModel(
-        id: 'default_104',
-        section: DirectorySection.emergency,
-        subCategory: 'Газ',
-        title: 'Аварийная газовая служба — 104',
-        description: 'При запахе газа и аварийных ситуациях',
-        city: 'Все',
-        phone: '104',
-        workingHours: '24/7',
-        is24Hours: true,
-        status: 'approved',
-        authorId: 'system',
-        isVerified: true,
-        createdAt: now,
-        updatedAt: now,
-      ),
-      DirectoryItemModel(
-        id: 'default_112',
-        section: DirectorySection.emergency,
-        subCategory: 'Экстренные',
-        title: 'Единый номер спасения — 112',
-        description: 'Служба экстренного реагирования (бесплатно)',
-        city: 'Все',
-        phone: '112',
-        workingHours: '24/7',
-        is24Hours: true,
-        status: 'approved',
-        authorId: 'system',
-        isVerified: true,
-        createdAt: now,
-        updatedAt: now,
-      ),
-    ];
-  }
+  static List<DirectoryItemModel> get baseEmergencyItems => const [];
 }

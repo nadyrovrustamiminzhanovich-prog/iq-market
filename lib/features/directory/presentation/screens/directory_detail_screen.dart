@@ -72,9 +72,14 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
   String? get _effectiveUid =>
       widget.currentUserIdOverride ?? UserService.currentUid;
 
+  bool? _isAdminFromServer;
+  bool _didMutateItem = false;
+  bool _isDeleting = false;
+
   bool get _isAdmin =>
       _effectiveUid != null &&
-      StorageService.getString('account_type') == 'admin';
+      (_isAdminFromServer == true ||
+          StorageService.getString('account_type') == 'admin');
 
   bool get _isOwner =>
       _item.authorId.isNotEmpty &&
@@ -83,6 +88,9 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
 
   bool get _canEditItem =>
       (_isOwner || _isAdmin) && !_item.id.startsWith('default_');
+
+  bool get _canReport =>
+      _item.authorId != _effectiveUid && !_item.id.startsWith('default_');
 
   String _dishFavoriteKey(DirectoryMenuItem dish) =>
       '${_item.id}:${dish.id.isNotEmpty ? dish.id : dish.name}';
@@ -122,6 +130,26 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
     }
     _tabController = TabController(length: _hasCatalog ? 3 : 2, vsync: this);
     _tabController.addListener(_handleTabChange);
+    if (_effectiveUid != null &&
+        StorageService.getString('account_type') != 'admin') {
+      _syncAdminRoleFromServer();
+    }
+  }
+
+  Future<void> _syncAdminRoleFromServer() async {
+    final uid = _effectiveUid;
+    if (uid == null) return;
+    try {
+      final user = await UserService.getUserById(uid);
+      if (user?.accountType == 'admin') {
+        await StorageService.setString('account_type', 'admin');
+        if (mounted) {
+          setState(() => _isAdminFromServer = true);
+        }
+      }
+    } catch (e) {
+      debugPrint('[DirectoryDetailScreen] _syncAdminRoleFromServer error: $e');
+    }
   }
 
   void _handleTabChange() {
@@ -185,8 +213,8 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
       '${_item.title} (${_item.city})',
       if (_item.address.isNotEmpty)
         '${TranslationService.t('dir_share_address', lang)}: ${_item.address}',
-      if (_item.phone.isNotEmpty)
-        '${TranslationService.t('dir_share_phone', lang)}: ${_item.phone}',
+      if (_item.allPhones.isNotEmpty)
+        '${TranslationService.t('dir_share_phone', lang)}: ${_item.allPhones.join(', ')}',
       if (_item.workingHours.isNotEmpty)
         '${TranslationService.t('dir_share_hours', lang)}: ${_item.workingHours}',
       TranslationService.t('dir_share_found_in', lang),
@@ -200,6 +228,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
   }
 
   bool get _canShowChatButton =>
+      DirectoryItemModel.directoryChatEnabled &&
       _item.status == 'approved' &&
       _item.allowChat &&
       !_item.id.startsWith('default_') &&
@@ -252,6 +281,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
       ),
     );
     if (edited == true && mounted) {
+      _didMutateItem = true;
       final fresh = await DirectoryService.getItemById(
         _item.id,
         forceServer: true,
@@ -264,8 +294,88 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
     }
   }
 
-  Future<void> _openReportErrorSheet(String lang) async {
-    final uid = UserService.currentUid;
+  Future<void> _handleAdminDelete(String lang) async {
+    if (_isDeleting || !_isAdmin || _item.id.startsWith('default_')) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(
+          'Удалить организацию?',
+          style: GoogleFonts.inter(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF172033),
+          ),
+        ),
+        content: Text(
+          '«${_item.title}» будет удалена без возможности восстановления.',
+          style: GoogleFonts.inter(
+            fontSize: 14,
+            color: const Color(0xFF475569),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              'Отмена',
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF64748B),
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: Text(
+              'Удалить',
+              style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _isDeleting = true);
+    try {
+      await DirectoryService.deleteItem(_item.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Организация удалена'),
+          backgroundColor: Color(0xFF16A879),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isDeleting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Не удалось удалить: $e'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> _openReportErrorSheet(
+    String lang, {
+    bool initialComplaint = false,
+  }) async {
+    final uid = _effectiveUid;
     if (uid == null) {
       await AuthGateBottomSheet.show(
         context,
@@ -274,7 +384,14 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
       return;
     }
 
-    const List<String> reasonKeys = [
+    const List<String> complaintReasonKeys = [
+      'dir_complaint_fraud',
+      'dir_complaint_quality',
+      'dir_complaint_rude',
+      'dir_complaint_fake',
+      'dir_complaint_other',
+    ];
+    const List<String> errorReasonKeys = [
       'dir_err_no_answer',
       'dir_err_closed',
       'dir_err_wrong_info',
@@ -282,11 +399,13 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
       'dir_err_other',
     ];
 
-    String selectedKey = reasonKeys.first;
+    bool isComplaint = initialComplaint;
+    String selectedKey =
+        (isComplaint ? complaintReasonKeys : errorReasonKeys).first;
     final commentCtrl = TextEditingController();
     bool sending = false;
 
-    final sent = await showModalBottomSheet<bool>(
+    final submittedComplaint = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -294,194 +413,368 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            16,
-            20,
-            MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(10),
+        builder: (ctx, setSheetState) {
+          final reasonKeys =
+              isComplaint ? complaintReasonKeys : errorReasonKeys;
+          final Color accent = isComplaint
+              ? const Color(0xFFDC2626)
+              : const Color(0xFF2864E8);
+          final Color accentSoft = isComplaint
+              ? const Color(0xFFFEF2F2)
+              : const Color(0xFFEEF3FD);
+
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              16,
+              20,
+              MediaQuery.of(ctx).viewInsets.bottom + 24,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  TranslationService.t('dir_report_error_title', lang),
-                  style: GoogleFonts.inter(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF172033),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  TranslationService.t('dir_report_error_sub', lang),
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    color: const Color(0xFF667085),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ...reasonKeys.map((key) {
-                  final label = TranslationService.t(key, lang);
-                  final active = selectedKey == key;
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => setSheetState(() => selectedKey = key),
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 6),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: active
-                            ? const Color(0xFFEEF3FD)
-                            : const Color(0xFFF4F7FC),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: active
-                              ? const Color(0xFF2864E8)
-                              : const Color(0xFFE4E9F2),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            active
-                                ? Icons.radio_button_checked_rounded
-                                : Icons.radio_button_off_rounded,
-                            size: 19,
-                            color: active
-                                ? const Color(0xFF2864E8)
-                                : const Color(0xFF94A3B8),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              label,
-                              style: GoogleFonts.inter(
-                                fontSize: 13.5,
-                                fontWeight:
-                                    active ? FontWeight.w700 : FontWeight.w500,
-                                color: const Color(0xFF172033),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(9),
+                            onTap: sending
+                                ? null
+                                : () {
+                                    if (!isComplaint) {
+                                      setSheetState(() {
+                                        isComplaint = true;
+                                        selectedKey = complaintReasonKeys.first;
+                                      });
+                                    }
+                                  },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 8,
+                                horizontal: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isComplaint
+                                    ? Colors.white
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(9),
+                                boxShadow: isComplaint
+                                    ? [
+                                        BoxShadow(
+                                          color: Colors.black
+                                              .withValues(alpha: 0.06),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 1),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              child: Center(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    TranslationService.t(
+                                      'dir_report_tab_complaint',
+                                      lang,
+                                    ),
+                                    maxLines: 1,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 13,
+                                      fontWeight: isComplaint
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: isComplaint
+                                          ? const Color(0xFFDC2626)
+                                          : const Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: commentCtrl,
-                  maxLines: 2,
-                  maxLength: 300,
-                  textCapitalization: TextCapitalization.sentences,
-                  inputFormatters: const [CapitalizeFirstLetterFormatter()],
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: const Color(0xFF172033),
-                  ),
-                  decoration: InputDecoration(
-                    hintText:
-                        TranslationService.t('dir_report_comment_hint', lang),
-                    hintStyle: GoogleFonts.inter(
-                      fontSize: 13.5,
-                      color: const Color(0xFF94A3B8),
-                    ),
-                    filled: true,
-                    fillColor: const Color(0xFFF4F7FC),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: Color(0xFFE4E9F2)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: Color(0xFFE4E9F2)),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: sending
-                        ? null
-                        : () async {
-                            setSheetState(() => sending = true);
-                            try {
-                              await DirectoryService.reportItemError(
-                                item: _item,
-                                reporterUid: uid,
-                                reason: TranslationService.t(selectedKey, 'Русский'),
-                                comment: DirectoryActionHelpers.capitalizeFirst(
-                                  commentCtrl.text,
-                                ),
-                              );
-                              if (ctx.mounted) Navigator.pop(ctx, true);
-                            } catch (e) {
-                              setSheetState(() => sending = false);
-                              if (ctx.mounted) {
-                                ScaffoldMessenger.of(ctx).showSnackBar(
-                                  SnackBar(
-                                    content: Text('${TranslationService.t('dir_err_prefix', lang)}$e'),
-                                    backgroundColor: Colors.redAccent,
+                        ),
+                        Expanded(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(9),
+                            onTap: sending
+                                ? null
+                                : () {
+                                    if (isComplaint) {
+                                      setSheetState(() {
+                                        isComplaint = false;
+                                        selectedKey = errorReasonKeys.first;
+                                      });
+                                    }
+                                  },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 8,
+                                horizontal: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: !isComplaint
+                                    ? Colors.white
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(9),
+                                boxShadow: !isComplaint
+                                    ? [
+                                        BoxShadow(
+                                          color: Colors.black
+                                              .withValues(alpha: 0.06),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 1),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              child: Center(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    TranslationService.t(
+                                      'dir_report_tab_error',
+                                      lang,
+                                    ),
+                                    maxLines: 1,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 13,
+                                      fontWeight: !isComplaint
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: !isComplaint
+                                          ? const Color(0xFF2864E8)
+                                          : const Color(0xFF64748B),
+                                    ),
                                   ),
-                                );
-                              }
-                            }
-                          },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2864E8),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: sending
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(
-                            TranslationService.t('dir_report_send_btn', lang),
-                            style: GoogleFonts.inter(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
                           ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 14),
+                  Text(
+                    TranslationService.t(
+                      isComplaint
+                          ? 'dir_complain_title'
+                          : 'dir_report_error_title',
+                      lang,
+                    ),
+                    style: GoogleFonts.inter(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF172033),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    TranslationService.t(
+                      isComplaint ? 'dir_complain_sub' : 'dir_report_error_sub',
+                      lang,
+                    ),
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      color: const Color(0xFF667085),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ...reasonKeys.map((key) {
+                    final label = TranslationService.t(key, lang);
+                    final active = selectedKey == key;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => setSheetState(() => selectedKey = key),
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color:
+                              active ? accentSoft : const Color(0xFFF4F7FC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color:
+                                active ? accent : const Color(0xFFE4E9F2),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              active
+                                  ? Icons.radio_button_checked_rounded
+                                  : Icons.radio_button_off_rounded,
+                              size: 19,
+                              color:
+                                  active ? accent : const Color(0xFF94A3B8),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                label,
+                                style: GoogleFonts.inter(
+                                  fontSize: 13.5,
+                                  fontWeight: active
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: const Color(0xFF172033),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: commentCtrl,
+                    maxLines: 2,
+                    maxLength: 300,
+                    textCapitalization: TextCapitalization.sentences,
+                    inputFormatters: const [CapitalizeFirstLetterFormatter()],
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF172033),
+                    ),
+                    decoration: InputDecoration(
+                      hintText: TranslationService.t(
+                        isComplaint
+                            ? 'dir_complaint_comment_hint'
+                            : 'dir_report_comment_hint',
+                        lang,
+                      ),
+                      hintStyle: GoogleFonts.inter(
+                        fontSize: 13.5,
+                        color: const Color(0xFF94A3B8),
+                      ),
+                      filled: true,
+                      fillColor: const Color(0xFFF4F7FC),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide:
+                            const BorderSide(color: Color(0xFFE4E9F2)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide:
+                            const BorderSide(color: Color(0xFFE4E9F2)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: sending
+                          ? null
+                          : () async {
+                              setSheetState(() => sending = true);
+                              try {
+                                await DirectoryService.reportItemError(
+                                  item: _item,
+                                  reporterUid: uid,
+                                  reason: TranslationService.t(
+                                    selectedKey,
+                                    'Русский',
+                                  ),
+                                  comment:
+                                      DirectoryActionHelpers.capitalizeFirst(
+                                    commentCtrl.text,
+                                  ),
+                                  isComplaint: isComplaint,
+                                );
+                                if (ctx.mounted) {
+                                  Navigator.pop(ctx, isComplaint);
+                                }
+                              } catch (e) {
+                                setSheetState(() => sending = false);
+                                if (ctx.mounted) {
+                                  ScaffoldMessenger.of(ctx).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        '${TranslationService.t('dir_err_prefix', lang)}$e',
+                                      ),
+                                      backgroundColor: Colors.redAccent,
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accent,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: sending
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              TranslationService.t(
+                                isComplaint
+                                    ? 'dir_complaint_send_btn'
+                                    : 'dir_report_send_btn',
+                                lang,
+                              ),
+                              style: GoogleFonts.inter(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
 
-    if (sent == true && mounted) {
+    if (submittedComplaint != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(TranslationService.t('dir_report_sent_ok', lang)),
+          content: Text(
+            TranslationService.t(
+              submittedComplaint
+                  ? 'dir_complaint_sent_ok'
+                  : 'dir_report_sent_ok',
+              lang,
+            ),
+          ),
           backgroundColor: const Color(0xFF16A879),
           behavior: SnackBarBehavior.floating,
         ),
@@ -670,6 +963,9 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                               if (remaining == 1) {
                                 final file = await picker.pickImage(
                                   source: ImageSource.gallery,
+                                  maxWidth: 1440,
+                                  maxHeight: 1440,
+                                  imageQuality: 90,
                                 );
                                 if (file != null) {
                                   setSheetState(
@@ -678,6 +974,9 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                                 }
                               } else {
                                 final files = await picker.pickMultiImage(
+                                  maxWidth: 1440,
+                                  maxHeight: 1440,
+                                  imageQuality: 90,
                                   limit: remaining,
                                 );
                                 if (files.isNotEmpty) {
@@ -805,10 +1104,18 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
     final config = Provider.of<AppConfigProvider>(context);
     final lang = config.language;
     final isFav = config.isDirectoryFavorite(_item.id);
+    if (_isEmergency) {
+      return _buildOrganizationScaffold(context, config, lang, isFav);
+    }
     final accent = _item.section.accentColor;
     final bool hasPhotos = _item.photos.isNotEmpty;
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) Navigator.pop(context, _didMutateItem);
+      },
+      child: Scaffold(
       backgroundColor: Colors.white,
       body: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
@@ -827,7 +1134,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                 padding: const EdgeInsets.only(left: 10),
                 child: _circleNavBtn(
                   Icons.arrow_back_rounded,
-                  () => Navigator.pop(context),
+                  () => Navigator.pop(context, _didMutateItem),
                 ),
               ),
             ),
@@ -851,7 +1158,17 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                     () => _openOwnerEdit(lang),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
+              ],
+              if (_isAdmin && !_item.id.startsWith('default_')) ...[
+                Center(
+                  child: _circleNavBtn(
+                    Icons.delete_outline_rounded,
+                    _isDeleting ? () {} : () => _handleAdminDelete(lang),
+                    iconColor: const Color(0xFFDC2626),
+                  ),
+                ),
+                const SizedBox(width: 6),
               ],
               Center(
                 child: _circleNavBtn(
@@ -859,10 +1176,10 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                   () => _shareItem(lang),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Center(
                 child: Padding(
-                  padding: const EdgeInsets.only(right: 14),
+                  padding: EdgeInsets.only(right: _canReport ? 0 : 10),
                   child: _circleNavBtn(
                     isFav
                         ? Icons.favorite_rounded
@@ -874,6 +1191,15 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                   ),
                 ),
               ),
+              if (_canReport) ...[
+                const SizedBox(width: 6),
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: _buildMoreReportMenu(lang),
+                  ),
+                ),
+              ],
             ],
             flexibleSpace: FlexibleSpaceBar(
               collapseMode: CollapseMode.pin,
@@ -1005,6 +1331,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
             ],
           ],
         ),
+      ),
       ),
     );
   }
@@ -1192,6 +1519,1514 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
     );
   }
 
+  Widget _buildMoreReportMenu(String lang) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.92),
+      shape: const CircleBorder(),
+      elevation: 2,
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        width: 40,
+        height: 40,
+        child: PopupMenuButton<String>(
+          padding: EdgeInsets.zero,
+          color: Colors.white,
+          constraints: const BoxConstraints(minWidth: 180, maxWidth: 240),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          icon: const Icon(
+            Icons.more_vert_rounded,
+            size: 19,
+            color: Color(0xFF172033),
+          ),
+          onSelected: (value) {
+            if (value == 'complaint') {
+              _openReportErrorSheet(lang, initialComplaint: true);
+            }
+          },
+          itemBuilder: (_) => [
+            PopupMenuItem<String>(
+              value: 'complaint',
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.flag_outlined,
+                    size: 19,
+                    color: Color(0xFFDC2626),
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      TranslationService.t('dir_complain_btn', lang),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFFDC2626),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReportActionsCard(String lang) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFEEF2F8)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => _openReportErrorSheet(lang, initialComplaint: true),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.flag_outlined,
+                  size: 19,
+                  color: Color(0xFFDC2626),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    TranslationService.t('dir_complain_btn', lang),
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFFDC2626),
+                    ),
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 19,
+                  color: Color(0xFFDC2626),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSocialsCard(
+    String lang, {
+    EdgeInsetsGeometry margin = EdgeInsets.zero,
+  }) {
+    final hasInstagram = _item.instagramUrl.trim().isNotEmpty;
+    final hasTikTok = _item.tiktokUrl.trim().isNotEmpty;
+    return _orgCard(
+      margin: margin,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            TranslationService.t('dir_we_in_socials', lang),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.inter(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF172033),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (hasInstagram && hasTikTok)
+            Row(
+              children: [
+                Expanded(
+                  child: _orgSocialLink(
+                    icon: const _InstagramBrandIcon(size: 20),
+                    handle: _formatSocialHandle(_item.instagramUrl),
+                    onTap: () => DirectoryActionHelpers.openInstagram(
+                      context,
+                      _item.instagramUrl,
+                    ),
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 22,
+                  margin: const EdgeInsets.symmetric(horizontal: 10),
+                  color: const Color(0xFFE4E9F2),
+                ),
+                Expanded(
+                  child: _orgSocialLink(
+                    icon: const _TikTokBrandIcon(size: 20),
+                    handle: _formatSocialHandle(_item.tiktokUrl),
+                    onTap: () => DirectoryActionHelpers.openTikTok(
+                      context,
+                      _item.tiktokUrl,
+                    ),
+                  ),
+                ),
+              ],
+            )
+          else if (hasInstagram)
+            _orgSocialLink(
+              icon: const _InstagramBrandIcon(size: 20),
+              handle: _formatSocialHandle(_item.instagramUrl),
+              onTap: () => DirectoryActionHelpers.openInstagram(
+                context,
+                _item.instagramUrl,
+              ),
+            )
+          else
+            _orgSocialLink(
+              icon: const _TikTokBrandIcon(size: 20),
+              handle: _formatSocialHandle(_item.tiktokUrl),
+              onTap: () => DirectoryActionHelpers.openTikTok(
+                context,
+                _item.tiktokUrl,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _orgCircleNavBtn(
+    IconData icon,
+    VoidCallback onTap, {
+    Color? iconColor,
+    double iconSize = 19,
+  }) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.88),
+      shape: const CircleBorder(),
+      elevation: 1.5,
+      shadowColor: const Color(0xFF172033).withValues(alpha: 0.16),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 38,
+          height: 38,
+          child: Icon(
+            icon,
+            size: iconSize,
+            color: iconColor ?? const Color(0xFF172033),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOrganizationScaffold(
+    BuildContext context,
+    AppConfigProvider config,
+    String lang,
+    bool isFav,
+  ) {
+    final bool hasPhotos = _item.photos.isNotEmpty;
+    final double topPad = MediaQuery.paddingOf(context).top;
+    final double bottomPad = MediaQuery.paddingOf(context).bottom;
+    final bool isNarrow = MediaQuery.sizeOf(context).width < 340;
+    final String phone = _item.phone.trim();
+    final String whatsapp = _item.whatsapp.trim();
+    final bool has2Gis = _item.address.isNotEmpty || _item.twoGisUrl.isNotEmpty;
+    final String query2Gis =
+        '${_item.city} ${_item.address} ${_item.title}'.trim();
+
+    final openStatus = (_item.is24Hours || _item.workingHours.isNotEmpty)
+        ? DirectoryScheduleHelpers.evaluateOpenStatus(
+            _item.workingHours,
+            is24Hours: _item.is24Hours,
+          )
+        : null;
+    final bool hasStatus = openStatus != null && openStatus.isOpen != null;
+    final bool isOpen = openStatus?.isOpen == true;
+    final Color statusFg =
+        isOpen ? const Color(0xFF16A879) : const Color(0xFFEF4444);
+    final String statusText;
+    if (!hasStatus) {
+      statusText = '';
+    } else if (openStatus.is24Hours) {
+      statusText = '${TranslationService.t('dir_open_now', lang)} · 24/7';
+    } else if (isOpen && openStatus.closesAt != null) {
+      statusText =
+          '${TranslationService.t('dir_open_now', lang)} · ${TranslationService.t('dir_open_until', lang).replaceAll('{time}', openStatus.closesAt!)}';
+    } else if (isOpen) {
+      statusText = TranslationService.t('dir_open_now', lang);
+    } else if (!isOpen && openStatus.opensAt != null) {
+      statusText =
+          '${TranslationService.t('dir_closed_now', lang)} · ${TranslationService.t('dir_closed_opens_at', lang).replaceAll('{time}', openStatus.opensAt!)}';
+    } else {
+      statusText = TranslationService.t('dir_closed_now', lang);
+    }
+
+    final List<Widget> actionButtons = [];
+    if (phone.isNotEmpty) {
+      actionButtons.add(
+        Expanded(
+          child: SizedBox(
+            height: 46,
+            child: ElevatedButton(
+              onPressed: () => DirectoryActionHelpers.callPhones(
+                context,
+                _item.allPhones,
+                lang: lang,
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE8F1FE),
+                foregroundColor: const Color(0xFF2563EB),
+                side: const BorderSide(color: Color(0xFFC7DCFD)),
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.call_rounded,
+                    size: 18,
+                    color: Color(0xFF2563EB),
+                  ),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        TranslationService.t('dir_call', lang),
+                        maxLines: 1,
+                        style: GoogleFonts.inter(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      if (whatsapp.isNotEmpty) {
+        actionButtons.add(
+          Tooltip(
+            message: TranslationService.t('dir_whatsapp', lang),
+            child: SizedBox(
+              width: 48,
+              height: 46,
+              child: Material(
+                color: const Color(0xFFE7F7EE),
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => DirectoryActionHelpers.openWhatsApp(
+                    context,
+                    whatsapp,
+                    title: _item.title,
+                  ),
+                  child: const Center(
+                    child: WhatsAppIcon(size: 24),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+      if (has2Gis) {
+        actionButtons.add(
+          Tooltip(
+            message: TranslationService.t('dir_2gis', lang),
+            child: SizedBox(
+              width: 52,
+              height: 46,
+              child: Material(
+                color: const Color(0xFFEAF1FE),
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => DirectoryActionHelpers.open2Gis(
+                    context,
+                    customUrl: _item.twoGisUrl,
+                    query: query2Gis,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.location_on_rounded,
+                        size: 19,
+                        color: Color(0xFF2563EB),
+                      ),
+                      Text(
+                        TranslationService.t('dir_2gis', lang),
+                        maxLines: 1,
+                        style: GoogleFonts.inter(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF2563EB),
+                          height: 1.1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+    } else {
+      if (whatsapp.isNotEmpty) {
+        actionButtons.add(
+          Expanded(
+            child: _orgActionButton(
+              leading: const WhatsAppIcon(size: 18),
+              label: TranslationService.t('dir_whatsapp', lang),
+              bg: const Color(0xFFE7F7EE),
+              textColor: const Color(0xFF16A879),
+              onTap: () => DirectoryActionHelpers.openWhatsApp(
+                context,
+                whatsapp,
+                title: _item.title,
+              ),
+            ),
+          ),
+        );
+      }
+      if (has2Gis) {
+        actionButtons.add(
+          Expanded(
+            child: _orgActionButton(
+              icon: Icons.location_on_outlined,
+              iconSize: 18,
+              label: TranslationService.t('dir_2gis', lang),
+              bg: const Color(0xFFEAF1FE),
+              textColor: const Color(0xFF1E40AF),
+              iconColor: const Color(0xFF2563EB),
+              onTap: () => DirectoryActionHelpers.open2Gis(
+                context,
+                customUrl: _item.twoGisUrl,
+                query: query2Gis,
+              ),
+            ),
+          ),
+        );
+      }
+    }
+
+    final List<Widget> joinedActionButtons = [];
+    for (int i = 0; i < actionButtons.length; i++) {
+      if (i > 0) joinedActionButtons.add(const SizedBox(width: 8));
+      joinedActionButtons.add(actionButtons[i]);
+    }
+
+    final List<Widget> contactRows = [];
+    final phones = _item.allPhones;
+    for (int i = 0; i < phones.length; i++) {
+      final number = phones[i];
+      contactRows.add(
+        _orgInlineInfoRow(
+          icon: Icons.call_outlined,
+          iconColor: const Color(0xFF64748B),
+          label: i == 0
+              ? TranslationService.t('dir_phone_short', lang)
+              : '${TranslationService.t('dir_phone_short', lang)} ${i + 1}',
+          value: number,
+          onTap: () => DirectoryActionHelpers.callPhone(context, number),
+          trailing: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => DirectoryActionHelpers.copyText(
+              context,
+              number,
+              TranslationService.t('dir_phone_copied', lang),
+            ),
+            child: const Padding(
+              padding: EdgeInsets.all(4),
+              child: Icon(
+                Icons.copy_rounded,
+                size: 19,
+                color: Color(0xFF64748B),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    if (whatsapp.isNotEmpty) {
+      contactRows.add(
+        _orgInlineInfoRow(
+          leading: const WhatsAppIcon(size: 19),
+          label: TranslationService.t('dir_whatsapp', lang),
+          value: _item.whatsapp,
+          onTap: () => DirectoryActionHelpers.openWhatsApp(
+            context,
+            _item.whatsapp,
+            title: _item.title,
+          ),
+          trailing: const Padding(
+            padding: EdgeInsets.all(4),
+            child: Icon(
+              Icons.mail_outline_rounded,
+              size: 19,
+              color: Color(0xFF64748B),
+            ),
+          ),
+        ),
+      );
+    }
+    if (_item.workingHours.isNotEmpty || _item.is24Hours) {
+      final aboutStatus = DirectoryScheduleHelpers.evaluateOpenStatus(
+        _item.workingHours,
+        is24Hours: _item.is24Hours,
+      );
+      contactRows.add(
+        _orgInlineInfoRow(
+          icon: Icons.access_time_rounded,
+          iconColor: const Color(0xFF64748B),
+          label: TranslationService.t('dir_hours_label', lang),
+          value: aboutStatus.is24Hours
+              ? TranslationService.t('dir_open_247', lang)
+              : _item.workingHours,
+        ),
+      );
+    }
+    if (has2Gis) {
+      contactRows.add(
+        _orgInlineInfoRow(
+          icon: Icons.location_on_outlined,
+          iconColor: const Color(0xFF64748B),
+          label: TranslationService.t('dir_address_short', lang),
+          value: _item.address.isNotEmpty
+              ? '${_item.city}, ${DirectoryActionHelpers.capitalizeFirst(_item.address)}'
+              : TranslationService.t('dir_open_2gis_link', lang),
+          onTap: () => DirectoryActionHelpers.open2Gis(
+            context,
+            customUrl: _item.twoGisUrl,
+            query: query2Gis,
+          ),
+          trailing: Text(
+            TranslationService.t('dir_on_map', lang),
+            style: GoogleFonts.inter(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFF2563EB),
+            ),
+          ),
+        ),
+      );
+    }
+    if (_canShowChatButton) {
+      contactRows.add(
+        _orgInlineInfoRow(
+          icon: Icons.chat_bubble_outline_rounded,
+          iconColor: const Color(0xFF2563EB),
+          label: TranslationService.t('chat', lang),
+          value: TranslationService.t('dir_chat_btn', lang),
+          valueColor: const Color(0xFF2563EB),
+          onTap: () => _openInAppChat(lang),
+          trailing: const Icon(
+            Icons.chevron_right_rounded,
+            size: 20,
+            color: Color(0xFF2563EB),
+          ),
+        ),
+      );
+    }
+
+    final bool hasInstagram = _item.instagramUrl.trim().isNotEmpty;
+    final bool hasTikTok = _item.tiktokUrl.trim().isNotEmpty;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) Navigator.pop(context, _didMutateItem);
+      },
+      child: Scaffold(
+      backgroundColor: const Color(0xFFF4F7FC),
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            pinned: true,
+            automaticallyImplyLeading: false,
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.white,
+            elevation: 0,
+            scrolledUnderElevation: 0.5,
+            systemOverlayStyle:
+                hasPhotos ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+            expandedHeight: hasPhotos ? 248 : 164,
+            leadingWidth: 56,
+            leading: Center(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: _orgCircleNavBtn(
+                  Icons.chevron_left_rounded,
+                  () => Navigator.pop(context, _didMutateItem),
+                  iconSize: 24,
+                ),
+              ),
+            ),
+            actions: [
+              if (_canEditItem) ...[
+                Center(
+                  child: _orgCircleNavBtn(
+                    Icons.edit_outlined,
+                    () => _openOwnerEdit(lang),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              if (_isAdmin && !_item.id.startsWith('default_')) ...[
+                Center(
+                  child: _orgCircleNavBtn(
+                    Icons.delete_outline_rounded,
+                    _isDeleting ? () {} : () => _handleAdminDelete(lang),
+                    iconColor: const Color(0xFFDC2626),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Center(
+                child: _orgCircleNavBtn(
+                  Icons.share_outlined,
+                  () => _shareItem(lang),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 14),
+                  child: _orgCircleNavBtn(
+                    isFav
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    () => config.toggleDirectoryFavorite(_item.id),
+                    iconColor: isFav
+                        ? const Color(0xFFEF4444)
+                        : const Color(0xFF172033),
+                  ),
+                ),
+              ),
+            ],
+            flexibleSpace: LayoutBuilder(
+              builder: (context, constraints) {
+                final bool isCollapsed =
+                    constraints.biggest.height <= topPad + kToolbarHeight + 18;
+                return ColoredBox(
+                  color: isCollapsed ? Colors.white : const Color(0xFFF4F7FC),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      FlexibleSpaceBar(
+                        collapseMode: CollapseMode.pin,
+                        background: _buildOrgHeroBackground(lang, topPad),
+                      ),
+                      Positioned(
+                        top: topPad,
+                        left: isCollapsed ? 58 : 0,
+                        right: isCollapsed
+                            ? (_isAdmin ? 196 : (_canEditItem ? 148 : 104))
+                            : 0,
+                        height: kToolbarHeight,
+                        child: IgnorePointer(
+                          child: Center(
+                            child: isCollapsed
+                                ? Text(
+                                    DirectoryActionHelpers.capitalizeFirst(
+                                      _item.title,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF172033),
+                                    ),
+                                  )
+                                : Text(
+                                    TranslationService.t(
+                                      'dir_org_header',
+                                      lang,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w600,
+                                      color: hasPhotos
+                                          ? Colors.white
+                                          : const Color(0xFF172033),
+                                      shadows: hasPhotos
+                                          ? [
+                                              Shadow(
+                                                color: Colors.black
+                                                    .withValues(alpha: 0.45),
+                                                blurRadius: 8,
+                                              ),
+                                            ]
+                                          : null,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _orgCard(
+                  margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          DirectoryActionHelpers.capitalizeFirst(_item.title),
+                          style: GoogleFonts.inter(
+                            fontSize: isNarrow ? 19.5 : 21,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF172033),
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                      if (hasStatus) ...[
+                        const SizedBox(width: 10),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 5),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  color: statusFg,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                statusText,
+                                maxLines: 1,
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: const Color(0xFF64748B),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (joinedActionButtons.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: Row(children: joinedActionButtons),
+                  ),
+                if (hasPhotos) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${TranslationService.t('dir_about_photos_heading', lang)} (${_item.photos.length})',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF172033),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () {
+                            AppHaptics.light();
+                            DirectoryPhotoViewer.openUrls(
+                              context,
+                              _item.photos,
+                              initialIndex: 0,
+                              title: _item.title,
+                            );
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 2,
+                              vertical: 3,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 17,
+                                  color: Color(0xFF2563EB),
+                                ),
+                                Text(
+                                  TranslationService.t(
+                                    'dir_all_photos_short',
+                                    lang,
+                                  ),
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF2563EB),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _buildOrgPhotoStrip(),
+                  ),
+                ],
+                if (_item.description.trim().isNotEmpty)
+                  _orgCard(
+                    margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.description_outlined,
+                              size: 19,
+                              color: Color(0xFF64748B),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                TranslationService.t(
+                                  'dir_about_desc_heading',
+                                  lang,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.inter(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF172033),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          DirectoryActionHelpers.capitalizeFirst(
+                            _item.description,
+                          ),
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w400,
+                            height: 1.45,
+                            color: const Color(0xFF334155),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (contactRows.isNotEmpty)
+                  _orgCard(
+                    margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          TranslationService.t(
+                            'dir_contacts_and_schedule',
+                            lang,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF172033),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        ...contactRows,
+                      ],
+                    ),
+                  ),
+                if (_item.menuItems.isNotEmpty)
+                  _orgCard(
+                    margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          TranslationService.t('dir_contacts_tab', lang),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF172033),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        for (int i = 0; i < _item.menuItems.length; i++) ...[
+                          if (i > 0)
+                            const Divider(
+                              height: 16,
+                              thickness: 1,
+                              color: Color(0xFFEEF2F8),
+                            ),
+                          _buildOrgDepartmentRow(_item.menuItems[i], lang),
+                        ],
+                      ],
+                    ),
+                  ),
+                if (hasInstagram || hasTikTok)
+                  _buildSocialsCard(
+                    lang,
+                    margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  ),
+                if (_item.paymentMethods.isNotEmpty)
+                  _orgCard(
+                    margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          TranslationService.t('dir_payment_label', lang),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF172033),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: _item.paymentMethods
+                              .map(
+                                (method) => Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 11,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF5F7FA),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: const Color(0xFFE3ECFC),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    TranslationService
+                                        .translateDirectorySubCategory(
+                                      method,
+                                      lang,
+                                    ),
+                                    style: GoogleFonts.inter(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF172033),
+                                    ),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (_item.tags.isNotEmpty)
+                  _orgCard(
+                    margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          TranslationService.t('dir_services_tags_title', lang),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF172033),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: _item.tags
+                              .map(
+                                (tag) => Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 11,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF2F6FE),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: const Color(0xFFE3ECFC),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    TranslationService
+                                        .translateDirectorySubCategory(
+                                      tag,
+                                      lang,
+                                    ),
+                                    style: GoogleFonts.inter(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF2563EB),
+                                    ),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (_canReport)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: _buildReportActionsCard(lang),
+                  ),
+                SizedBox(height: bottomPad + 24),
+              ],
+            ),
+          ),
+        ],
+      ),
+      ),
+    );
+  }
+
+  Widget _buildOrgHeroBackground(String lang, double topPad) {
+    final bool hasPhotos = _item.photos.isNotEmpty;
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          hasPhotos
+              ? PageView.builder(
+                  itemCount: _item.photos.length,
+                  onPageChanged: (i) => setState(() => _photoIndex = i),
+                  itemBuilder: (context, index) => GestureDetector(
+                    onTap: () {
+                      AppHaptics.light();
+                      DirectoryPhotoViewer.openUrls(
+                        context,
+                        _item.photos,
+                        initialIndex: index,
+                        title: _item.title,
+                      );
+                    },
+                    child: CachedNetworkImage(
+                      imageUrl: _item.photos[index],
+                      fit: BoxFit.cover,
+                      placeholder: (_, __) => Container(
+                        color: _item.section.gradientColors.first,
+                      ),
+                      errorWidget: (_, __, ___) => _buildPastelBanner(),
+                    ),
+                  ),
+                )
+              : _buildPastelBanner(),
+          if (hasPhotos) ...[
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: topPad + 76,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.42),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              height: 54,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.34),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (hasPhotos && _item.photos.length > 1)
+            Positioned(
+              bottom: 14,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(_item.photos.length, (i) {
+                    final active = i == _photoIndex;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: active ? 24 : 6,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: active
+                            ? Colors.white
+                            : Colors.white.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+            ),
+          if (hasPhotos)
+            Positioned(
+              bottom: 10,
+              right: 14,
+              child: GestureDetector(
+                onTap: () {
+                  AppHaptics.light();
+                  DirectoryPhotoViewer.openUrls(
+                    context,
+                    _item.photos,
+                    initialIndex: _photoIndex,
+                    title: _item.title,
+                  );
+                },
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: _item.photos.length > 1 ? 10 : 7,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: _item.photos.length > 1
+                      ? Text(
+                          '${_photoIndex + 1} ${TranslationService.t('dir_photo_of', lang)} ${_item.photos.length}',
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.fullscreen_rounded,
+                          size: 16,
+                          color: Colors.white,
+                        ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _orgCard({
+    required EdgeInsetsGeometry margin,
+    required EdgeInsetsGeometry padding,
+    required Widget child,
+  }) {
+    return Container(
+      margin: margin,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFEEF2F8)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF172033).withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
+  Widget _orgActionButton({
+    IconData? icon,
+    double iconSize = 18,
+    Widget? leading,
+    required String label,
+    required Color bg,
+    Color? iconColor,
+    required Color textColor,
+    required VoidCallback onTap,
+  }) {
+    return SizedBox(
+      height: 44,
+      child: Material(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (leading != null)
+                  leading
+                else if (icon != null)
+                  Icon(icon, size: iconSize, color: iconColor ?? textColor),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: GoogleFonts.inter(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: textColor,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOrgPhotoStrip() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double tileWidth =
+            ((constraints.maxWidth - 16) / 3).floorToDouble().clamp(0.0, 200.0);
+        final double tileHeight = tileWidth.clamp(84.0, 112.0);
+        Widget buildTile(int index) {
+          return GestureDetector(
+            onTap: () {
+              AppHaptics.light();
+              DirectoryPhotoViewer.openUrls(
+                context,
+                _item.photos,
+                initialIndex: index,
+                title: _item.title,
+              );
+            },
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                width: tileWidth,
+                height: tileHeight,
+                child: CachedNetworkImage(
+                  imageUrl: _item.photos[index],
+                  fit: BoxFit.cover,
+                  placeholder: (_, __) => Container(
+                    color: AppColors.bgLight,
+                  ),
+                  errorWidget: (_, __, ___) => Container(
+                    color: AppColors.bgLight,
+                    child: const Icon(
+                      Icons.image_outlined,
+                      size: 22,
+                      color: AppColors.subtextDark,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+
+        if (_item.photos.length <= 3) {
+          return Row(
+            children: [
+              for (int i = 0; i < _item.photos.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                buildTile(i),
+              ],
+            ],
+          );
+        }
+
+        return SizedBox(
+          height: tileHeight,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: _item.photos.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, index) => buildTile(index),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _orgInlineInfoRow({
+    IconData? icon,
+    Color? iconColor,
+    Widget? leading,
+    required String label,
+    required String value,
+    Widget? trailing,
+    VoidCallback? onTap,
+    Color? valueColor,
+  }) {
+    final rowContent = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: SizedBox(
+              width: 22,
+              child: Center(
+                child: leading ??
+                    (icon != null
+                        ? Icon(icon, size: 19, color: iconColor)
+                        : const SizedBox.shrink()),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '$label: ',
+                    style: GoogleFonts.inter(
+                      fontSize: 13.8,
+                      fontWeight: FontWeight.w400,
+                      color: const Color(0xFF64748B),
+                      height: 1.4,
+                    ),
+                  ),
+                  TextSpan(
+                    text: value,
+                    style: GoogleFonts.inter(
+                      fontSize: 13.8,
+                      fontWeight: FontWeight.w600,
+                      color: valueColor ?? const Color(0xFF172033),
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (trailing != null) ...[
+            const SizedBox(width: 10),
+            trailing,
+          ],
+        ],
+      ),
+    );
+
+    if (onTap == null) return rowContent;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: rowContent,
+      ),
+    );
+  }
+
+  Widget _buildOrgDepartmentRow(DirectoryMenuItem dish, String lang) {
+    final String deptPhone = dish.phone.trim();
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => _openDishDetailSheet(dish, lang),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      DirectoryActionHelpers.capitalizeFirst(dish.name),
+                      style: GoogleFonts.inter(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF172033),
+                        height: 1.25,
+                      ),
+                    ),
+                    if (_hasDistinctDishDescription(dish)) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        DirectoryActionHelpers.capitalizeFirst(
+                          dish.description,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          color: const Color(0xFF64748B),
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (deptPhone.isNotEmpty) ...[
+                const SizedBox(width: 10),
+                GestureDetector(
+                  onTap: () =>
+                      DirectoryActionHelpers.callPhone(context, deptPhone),
+                  child: Text(
+                    deptPhone,
+                    style: GoogleFonts.inter(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF2563EB),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _orgSocialLink({
+    required Widget icon,
+    required String handle,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              icon,
+              const SizedBox(width: 7),
+              Flexible(
+                child: Text(
+                  handle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF172033),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.north_east_rounded,
+                size: 15,
+                color: Color(0xFF64748B),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _formatSocialHandle(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return trimmed;
+    final extracted = DirectoryActionHelpers.extractHttpUrl(trimmed);
+    if (extracted != null) {
+      final uri = Uri.tryParse(extracted);
+      if (uri != null) {
+        final segments =
+            uri.pathSegments.where((s) => s.trim().isNotEmpty).toList();
+        if (segments.isNotEmpty) {
+          final last = segments.last.trim();
+          return last.startsWith('@') ? last : '@$last';
+        }
+      }
+    }
+    final clean = trimmed.replaceAll(' ', '');
+    return clean.startsWith('@') ? clean : '@$clean';
+  }
+
   Widget _buildSummaryCard(String lang, Color accent) {
     final String phone = _item.phone.trim();
     final String whatsapp = _item.whatsapp.trim();
@@ -1277,100 +3112,44 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                   ),
                 ),
               ),
-              if (hasStatus || _item.hasDelivery) ...[
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    alignment: WrapAlignment.end,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (hasStatus)
-                        GestureDetector(
-                          onTap: () => _tabController.animateTo(_aboutTabIndex),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: BoxDecoration(
-                                    color: statusFg,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 5),
-                                Flexible(
-                                  child: Text(
-                                    statusLabel,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: const Color(0xFF172033),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      if (hasStatus && openStatus.is24Hours)
+              if (hasStatus) ...[
+                const SizedBox(width: 10),
+                GestureDetector(
+                  onTap: () => _tabController.animateTo(_aboutTabIndex),
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
+                          width: 7,
+                          height: 7,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5FD),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            '24/7',
-                            maxLines: 1,
-                            style: GoogleFonts.inter(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF334155),
-                            ),
+                            color: statusFg,
+                            shape: BoxShape.circle,
                           ),
                         ),
-                      if (_item.hasDelivery)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5FD),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            TranslationService.translateDeliveryLabel(
-                              _item.deliveryType,
-                              lang,
-                              compact: true,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF334155),
-                            ),
+                        const SizedBox(width: 5),
+                        Text(
+                          statusLabel,
+                          maxLines: 1,
+                          style: GoogleFonts.inter(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: const Color(0xFF64748B),
                           ),
                         ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],
             ],
           ),
-          if (_item.subCategory.isNotEmpty || _item.reviewsCount > 0) ...[
+          if (_item.subCategory.isNotEmpty ||
+              _item.reviewsCount > 0 ||
+              (hasStatus && openStatus.is24Hours) ||
+              _item.hasDelivery) ...[
             const SizedBox(height: 6),
             Wrap(
               spacing: 6,
@@ -1427,6 +3206,51 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                       ),
                     ],
                   ),
+                if (hasStatus && openStatus.is24Hours)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5FD),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '24/7',
+                      maxLines: 1,
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF334155),
+                      ),
+                    ),
+                  ),
+                if (_item.hasDelivery)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5FD),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      TranslationService.translateDeliveryLabel(
+                        _item.deliveryType,
+                        lang,
+                        compact: true,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF334155),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ],
@@ -1460,48 +3284,125 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
           ],
           if (phone.isNotEmpty) ...[
             const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                onPressed: () => DirectoryActionHelpers.callPhone(context, phone),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563EB),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 46,
+                    child: ElevatedButton(
+                      onPressed: () => DirectoryActionHelpers.callPhones(
+                        context,
+                        _item.allPhones,
+                        lang: lang,
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFE8F1FE),
+                        foregroundColor: const Color(0xFF2563EB),
+                        side: const BorderSide(color: Color(0xFFC7DCFD)),
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.call_rounded,
+                            size: 18,
+                            color: Color(0xFF2563EB),
+                          ),
+                          const SizedBox(width: 7),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                TranslationService.t('dir_call', lang),
+                                maxLines: 1,
+                                style: GoogleFonts.inter(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.call_rounded,
-                      size: 19,
-                      color: Colors.white,
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          TranslationService.t('dir_call', lang),
-                          maxLines: 1,
-                          style: GoogleFonts.inter(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w600,
+                if (whatsapp.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  Tooltip(
+                    message: TranslationService.t('dir_whatsapp', lang),
+                    child: SizedBox(
+                      width: 48,
+                      height: 46,
+                      child: Material(
+                        color: const Color(0xFFE7F7EE),
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => DirectoryActionHelpers.openWhatsApp(
+                            context,
+                            whatsapp,
+                            title: _item.title,
+                          ),
+                          child: const Center(
+                            child: WhatsAppIcon(size: 24),
                           ),
                         ),
                       ),
                     ),
-                  ],
-                ),
-              ),
+                  ),
+                ],
+                if (has2Gis) ...[
+                  const SizedBox(width: 8),
+                  Tooltip(
+                    message: TranslationService.t('dir_2gis', lang),
+                    child: SizedBox(
+                      width: 52,
+                      height: 46,
+                      child: Material(
+                        color: const Color(0xFFEAF1FE),
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => DirectoryActionHelpers.open2Gis(
+                            context,
+                            customUrl: _item.twoGisUrl,
+                            query: query2Gis,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.location_on_rounded,
+                                size: 19,
+                                color: Color(0xFF2563EB),
+                              ),
+                              Text(
+                                TranslationService.t('dir_2gis', lang),
+                                maxLines: 1,
+                                style: GoogleFonts.inter(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF2563EB),
+                                  height: 1.1,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
-          ],
-          if (joinedSecondaryActions.isNotEmpty) ...[
-            SizedBox(height: phone.isNotEmpty ? 10 : 14),
+          ] else if (joinedSecondaryActions.isNotEmpty) ...[
+            const SizedBox(height: 14),
             Row(children: joinedSecondaryActions),
           ],
         ],
@@ -2741,6 +4642,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
       }
 
       if (!mounted) return;
+      _didMutateItem = true;
       setState(() => _item = updatedItem);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -2924,19 +4826,23 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
   Widget _buildAboutTab(String lang) {
     final List<Widget> contactRows = [];
 
-    if (_item.phone.isNotEmpty) {
+    final phones = _item.allPhones;
+    for (int i = 0; i < phones.length; i++) {
+      final number = phones[i];
       contactRows.add(
         _compactInfoRow(
           icon: Icons.call_outlined,
           iconColor: const Color(0xFF64748B),
-          label: TranslationService.t('dir_phone_short', lang),
-          value: _item.phone,
-          onTap: () => DirectoryActionHelpers.callPhone(context, _item.phone),
+          label: i == 0
+              ? TranslationService.t('dir_phone_short', lang)
+              : '${TranslationService.t('dir_phone_short', lang)} ${i + 1}',
+          value: number,
+          onTap: () => DirectoryActionHelpers.callPhone(context, number),
           trailing: InkWell(
             borderRadius: BorderRadius.circular(8),
             onTap: () => DirectoryActionHelpers.copyText(
               context,
-              _item.phone,
+              number,
               TranslationService.t('dir_phone_copied', lang),
             ),
             child: const Padding(
@@ -3024,48 +4930,6 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
           value: TranslationService.translateDeliveryLabel(
             _item.deliveryType,
             lang,
-          ),
-        ),
-      );
-    }
-
-    if (_item.instagramUrl.isNotEmpty) {
-      contactRows.add(
-        _compactInfoRow(
-          icon: Icons.camera_alt_outlined,
-          iconColor: const Color(0xFF64748B),
-          label: TranslationService.t('dir_socials_short', lang),
-          value: 'Instagram: ${_item.instagramUrl}',
-          valueColor: const Color(0xFF172033),
-          onTap: () => DirectoryActionHelpers.openInstagram(
-            context,
-            _item.instagramUrl,
-          ),
-          trailing: const Icon(
-            Icons.north_east_rounded,
-            size: 18,
-            color: Color(0xFF64748B),
-          ),
-        ),
-      );
-    }
-
-    if (_item.tiktokUrl.isNotEmpty) {
-      contactRows.add(
-        _compactInfoRow(
-          icon: Icons.music_note_rounded,
-          iconColor: const Color(0xFF64748B),
-          label: TranslationService.t('dir_socials_short', lang),
-          value: 'TikTok: ${_item.tiktokUrl}',
-          valueColor: const Color(0xFF172033),
-          onTap: () => DirectoryActionHelpers.openTikTok(
-            context,
-            _item.tiktokUrl,
-          ),
-          trailing: const Icon(
-            Icons.north_east_rounded,
-            size: 18,
-            color: Color(0xFF64748B),
           ),
         ),
       );
@@ -3249,6 +5113,12 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
       children.add(const SizedBox(height: 12));
     }
 
+    if (_item.instagramUrl.trim().isNotEmpty ||
+        _item.tiktokUrl.trim().isNotEmpty) {
+      children.add(_buildSocialsCard(lang));
+      children.add(const SizedBox(height: 12));
+    }
+
     if (_item.paymentMethods.isNotEmpty) {
       children.add(
         Container(
@@ -3373,30 +5243,8 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
       children.add(const SizedBox(height: 12));
     }
 
-    if (_item.authorId != UserService.currentUid &&
-        !_item.id.startsWith('default_')) {
-      children.add(
-        OutlinedButton.icon(
-          onPressed: () => _openReportErrorSheet(lang),
-          icon: const Icon(Icons.flag_outlined, size: 18),
-          label: Text(
-            TranslationService.t('dir_report_error_btn', lang),
-            style: GoogleFonts.inter(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xFF667085),
-            backgroundColor: Colors.white,
-            side: const BorderSide(color: Color(0xFFE4E9F2)),
-            padding: const EdgeInsets.symmetric(vertical: 13),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ),
-        ),
-      );
+    if (_canReport) {
+      children.add(_buildReportActionsCard(lang));
     }
 
     return ColoredBox(
@@ -4162,4 +6010,130 @@ class _DishPhotoCarouselState extends State<_DishPhotoCarousel> {
       ),
     );
   }
+}
+
+class _InstagramBrandIcon extends StatelessWidget {
+  final double size;
+
+  const _InstagramBrandIcon({this.size = 20});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: _InstagramBrandPainter()),
+    );
+  }
+}
+
+class _InstagramBrandPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final rect = Rect.fromLTWH(s * 0.08, s * 0.08, s * 0.84, s * 0.84);
+    final shader = const LinearGradient(
+      begin: Alignment.bottomLeft,
+      end: Alignment.topRight,
+      colors: [
+        Color(0xFFFEDA75),
+        Color(0xFFFA7E1E),
+        Color(0xFFD62976),
+        Color(0xFF962FBF),
+        Color(0xFF4F5BD5),
+      ],
+    ).createShader(rect);
+
+    final strokePaint = Paint()
+      ..shader = shader
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s * 0.11
+      ..isAntiAlias = true;
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(s * 0.24)),
+      strokePaint,
+    );
+
+    canvas.drawCircle(
+      Offset(s * 0.5, s * 0.5),
+      s * 0.19,
+      strokePaint,
+    );
+
+    final dotPaint = Paint()
+      ..shader = shader
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+
+    canvas.drawCircle(
+      Offset(s * 0.72, s * 0.28),
+      s * 0.065,
+      dotPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _TikTokBrandIcon extends StatelessWidget {
+  final double size;
+
+  const _TikTokBrandIcon({this.size = 20});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: _TikTokBrandPainter()),
+    );
+  }
+}
+
+class _TikTokBrandPainter extends CustomPainter {
+  void _drawNote(Canvas canvas, Size size, Color color, Offset offset) {
+    final s = size.width;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+
+    canvas.save();
+    canvas.translate(offset.dx, offset.dy);
+
+    final stemPath = Path()
+      ..moveTo(s * 0.52, s * 0.12)
+      ..lineTo(s * 0.65, s * 0.12)
+      ..cubicTo(s * 0.66, s * 0.26, s * 0.75, s * 0.34, s * 0.88, s * 0.35)
+      ..lineTo(s * 0.88, s * 0.48)
+      ..cubicTo(s * 0.78, s * 0.48, s * 0.70, s * 0.44, s * 0.64, s * 0.39)
+      ..lineTo(s * 0.64, s * 0.66)
+      ..cubicTo(s * 0.64, s * 0.81, s * 0.52, s * 0.91, s * 0.38, s * 0.91)
+      ..cubicTo(s * 0.24, s * 0.91, s * 0.14, s * 0.80, s * 0.14, s * 0.66)
+      ..cubicTo(s * 0.14, s * 0.52, s * 0.25, s * 0.42, s * 0.40, s * 0.42)
+      ..lineTo(s * 0.43, s * 0.42)
+      ..lineTo(s * 0.43, s * 0.55)
+      ..lineTo(s * 0.40, s * 0.55)
+      ..cubicTo(s * 0.33, s * 0.55, s * 0.27, s * 0.60, s * 0.27, s * 0.66)
+      ..cubicTo(s * 0.27, s * 0.73, s * 0.32, s * 0.78, s * 0.38, s * 0.78)
+      ..cubicTo(s * 0.45, s * 0.78, s * 0.51, s * 0.73, s * 0.51, s * 0.65)
+      ..lineTo(s * 0.52, s * 0.12)
+      ..close();
+
+    canvas.drawPath(stemPath, paint);
+    canvas.restore();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shift = size.width * 0.045;
+    _drawNote(canvas, size, const Color(0xFF25F4EE), Offset(-shift, -shift * 0.5));
+    _drawNote(canvas, size, const Color(0xFFFE2C55), Offset(shift, shift * 0.5));
+    _drawNote(canvas, size, const Color(0xFF111827), Offset.zero);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

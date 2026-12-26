@@ -27,7 +27,9 @@ class ChatMediaPicker {
     List<XFile> files;
     try {
       files = await picker.pickMultiImage(
-        imageQuality: 70,
+        imageQuality: 90,
+        maxWidth: 1440,
+        maxHeight: 1440,
         limit: ChatLimitsConfig.maxPhotosPerBatch,
       );
     } catch (e) {
@@ -142,9 +144,10 @@ class ChatMediaPicker {
     required void Function(String msgId, String path, String chatId) onUpload,
   }) async {
     try {
-      File uploadFile = File(sourcePath);
-      final compressed = await FileService.compressImage(File(sourcePath));
-      if (compressed != null) uploadFile = compressed;
+      final uploadFile = await FileService.compressForPreset(
+        File(sourcePath),
+        ImageCompressionPreset.chatPhoto,
+      );
       onUpload(msgId, uploadFile.path, chatId);
     } catch (e) {
       debugPrint('[CHAT_SCREEN] Error in background photo compress: $e');

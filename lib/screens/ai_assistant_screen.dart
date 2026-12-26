@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:iqmarket/widgets/whatsapp_icon.dart';
 
 import 'product_details_screen.dart';
 import '../services/azure_tts_service.dart';
@@ -925,7 +926,11 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(PhosphorIcons.whatsappLogo(PhosphorIconsStyle.fill), color: Colors.white, size: 16),
+                  const WhatsAppIcon(
+                    size: 18,
+                    color: Colors.white,
+                    handsetColor: Color(0xFF25D366),
+                  ),
                   const SizedBox(width: 6),
                   const Text('WhatsApp', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
                 ],

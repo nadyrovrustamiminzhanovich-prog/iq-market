@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:iqmarket/theme/taxi_theme.dart';
 import 'package:iqmarket/providers/taxi_provider.dart';
 import 'package:iqmarket/features/taxi/presentation/widgets/ui/kazakhstan_license_plate.dart';
+import 'package:iqmarket/widgets/whatsapp_icon.dart';
 import 'taxi_history_rating_sheet.dart';
 
 void showTaxiHistoryDetailsSheet(BuildContext context, Map<String, dynamic> trip, TaxiProvider provider, TaxiTheme t) {
@@ -516,7 +517,7 @@ void showTaxiHistoryDetailsSheet(BuildContext context, Map<String, dynamic> trip
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      icon: const Icon(Icons.chat_bubble_rounded, color: Color(0xFF25D366), size: 18),
+                      icon: const WhatsAppIcon(size: 20),
                       label: Text(
                         'Написать в WhatsApp',
                         style: GoogleFonts.inter(

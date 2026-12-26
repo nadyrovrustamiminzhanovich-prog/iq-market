@@ -334,7 +334,7 @@ void main() {
 
     expect(find.text('Добавить услугу'), findsOneWidget);
     expect(find.text('Название услуги / приёма *'), findsOneWidget);
-    expect(find.text('Приём врача'), findsOneWidget);
+    expect(find.text('Приём врача'), findsNothing);
     expect(find.text('Сохранить услугу'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -478,7 +478,7 @@ void main() {
   });
 
   testWidgets(
-      'Emergency submit shows tailored labels and adds department contact with phone at 320px/1.10x',
+      'Emergency submit hides short number checkbox and department contacts, shows extra phone + and socials at 320px/1.10x',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(320, 640));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -512,33 +512,34 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Название организации / службы *'), findsOneWidget);
+    expect(
+      find.text('Короткий экстренный номер (101, 103, 112)'),
+      findsNothing,
+    );
+    expect(find.byIcon(Icons.add_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.text('Дополнительная'));
     await tester.pumpAndSettle();
 
-    final addContactBtn = find.text('Добавить номер / отдел');
-    await tester.ensureVisible(addContactBtn);
-    await tester.pumpAndSettle();
-    await tester.tap(addContactBtn);
-    await tester.pumpAndSettle();
-
-    final sheetFields = find.descendant(
-      of: find.byType(BottomSheet),
-      matching: find.byType(TextField),
+    expect(find.text('Добавить номер / отдел'), findsNothing);
+    final socialsCard = find.text('Соцсети и 2GIS');
+    await tester.scrollUntilVisible(
+      socialsCard,
+      200,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
     );
-    await tester.ensureVisible(sheetFields.at(0));
-    await tester.enterText(sheetFields.at(0), 'Общий отдел / Приёмная граждан');
-    await tester.ensureVisible(sheetFields.at(1));
-    await tester.enterText(sheetFields.at(1), '+7 (72778) 2-15-40');
-
-    await tester.tap(find.text('Сохранить контакт'));
+    await tester.pumpAndSettle();
+    await tester.tap(socialsCard);
     await tester.pumpAndSettle();
 
-    expect(find.text('Добавить контакт'), findsNothing);
-    expect(find.text('Общий отдел / Приёмная граждан'), findsOneWidget);
-    expect(find.textContaining('+7 (72778) 2-15-40'), findsOneWidget);
-    expect(find.textContaining('По договорённости'), findsNothing);
+    expect(find.text('Instagram'), findsOneWidget);
+    expect(find.text('TikTok'), findsOneWidget);
+    expect(find.textContaining('2GIS'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -575,7 +576,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Название зоны отдыха *'), findsOneWidget);
-    expect(find.text('Адрес / Километраж'), findsOneWidget);
+    expect(find.text('Адрес'), findsOneWidget);
+    expect(find.text('Адрес / Километраж'), findsNothing);
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.text('Дополнительная'));

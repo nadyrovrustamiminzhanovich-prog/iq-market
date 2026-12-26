@@ -282,19 +282,66 @@ class _PopularOrgCard extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: SizedBox(
-                    width: 96,
-                    height: 84,
-                    child: photoUrl != null
-                        ? CachedNetworkImage(
-                            imageUrl: photoUrl,
-                            fit: BoxFit.cover,
-                            placeholder: (_, __) => _thumbFallback(),
-                            errorWidget: (_, __, ___) => _thumbFallback(),
-                          )
-                        : _thumbFallback(),
+                SizedBox(
+                  width: 96,
+                  height: 84,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: photoUrl != null
+                              ? CachedNetworkImage(
+                                  imageUrl: photoUrl,
+                                  fit: BoxFit.cover,
+                                  placeholder: (_, __) => _thumbFallback(),
+                                  errorWidget: (_, __, ___) => _thumbFallback(),
+                                )
+                              : _thumbFallback(),
+                        ),
+                      ),
+                      if (hasRating)
+                        Positioned(
+                          top: 5,
+                          left: 5,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5.5,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.94),
+                              borderRadius: BorderRadius.circular(10),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.12),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.star_rounded,
+                                  size: 12,
+                                  color: Color(0xFFF5B014),
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  item.ratingAvg.toStringAsFixed(1),
+                                  style: GoogleFonts.inter(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF172033),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -314,69 +361,39 @@ class _PopularOrgCard extends StatelessWidget {
                           height: 1.2,
                         ),
                       ),
-                      if (hasRating || hasStatus) ...[
+                      if (hasStatus) ...[
                         const SizedBox(height: 4),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 2,
-                          crossAxisAlignment: WrapCrossAlignment.center,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (hasRating)
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.star_rounded,
-                                    size: 14,
-                                    color: Color(0xFFF5B014),
-                                  ),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    item.ratingAvg.toStringAsFixed(1),
-                                    style: GoogleFonts.inter(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: const Color(0xFF1E293B),
-                                    ),
-                                  ),
-                                ],
+                            Container(
+                              width: 6.5,
+                              height: 6.5,
+                              decoration: BoxDecoration(
+                                color: isOpen
+                                    ? const Color(0xFF16A879)
+                                    : const Color(0xFFEF4444),
+                                shape: BoxShape.circle,
                               ),
-                            if (hasStatus)
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 6.5,
-                                    height: 6.5,
-                                    decoration: BoxDecoration(
-                                      color: isOpen
-                                          ? const Color(0xFF16A879)
-                                          : const Color(0xFFEF4444),
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Flexible(
-                                    child: Text(
-                                      TranslationService.t(
-                                        isOpen
-                                            ? 'dir_open_now'
-                                            : 'dir_closed_now',
-                                        lang,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.inter(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w500,
-                                        color: isOpen
-                                            ? const Color(0xFF16A879)
-                                            : const Color(0xFFEF4444),
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                TranslationService.t(
+                                  isOpen ? 'dir_open_now' : 'dir_closed_now',
+                                  lang,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.inter(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: isOpen
+                                      ? const Color(0xFF16A879)
+                                      : const Color(0xFFEF4444),
+                                ),
                               ),
+                            ),
                           ],
                         ),
                       ],
@@ -402,14 +419,15 @@ class _PopularOrgCard extends StatelessWidget {
                                 child: SizedBox(
                                   height: 32,
                                   child: Material(
-                                    color: const Color(0xFFF8FAFC),
+                                    color: const Color(0xFFE8F1FE),
                                     borderRadius: BorderRadius.circular(10),
                                     child: InkWell(
                                       borderRadius: BorderRadius.circular(10),
                                       onTap: () =>
-                                          DirectoryActionHelpers.callPhone(
+                                          DirectoryActionHelpers.callPhones(
                                         context,
-                                        item.phone,
+                                        item.allPhones,
+                                        lang: lang,
                                       ),
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(
@@ -419,7 +437,7 @@ class _PopularOrgCard extends StatelessWidget {
                                           borderRadius:
                                               BorderRadius.circular(10),
                                           border: Border.all(
-                                            color: const Color(0xFFE2E8F0),
+                                            color: const Color(0xFFC7DCFD),
                                           ),
                                         ),
                                         child: Row(
@@ -428,7 +446,7 @@ class _PopularOrgCard extends StatelessWidget {
                                             const Icon(
                                               Icons.call_rounded,
                                               size: 14,
-                                              color: Color(0xFF172033),
+                                              color: Color(0xFF2563EB),
                                             ),
                                             const SizedBox(width: 5),
                                             Flexible(
@@ -444,7 +462,7 @@ class _PopularOrgCard extends StatelessWidget {
                                                     fontSize: 12.5,
                                                     fontWeight: FontWeight.w600,
                                                     color:
-                                                        const Color(0xFF172033),
+                                                        const Color(0xFF2563EB),
                                                   ),
                                                 ),
                                               ),
@@ -478,7 +496,7 @@ class _PopularOrgCard extends StatelessWidget {
                                         title: item.title,
                                       ),
                                       child: const Center(
-                                        child: WhatsAppIcon(size: 20),
+                                        child: WhatsAppIcon(size: 24),
                                       ),
                                     ),
                                   ),

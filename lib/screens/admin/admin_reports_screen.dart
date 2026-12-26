@@ -130,26 +130,34 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                       children: [
                         Row(
                           children: [
-                            _typeBadge(data['type'] ?? 'other'),
-                            if (isUnread) ...[
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEF4444),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  'НОВОЕ',
-                                  style: GoogleFonts.inter(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Flexible(
+                                    child: _typeBadge(data['type'] ?? 'other'),
                                   ),
-                                ),
+                                  if (isUnread) ...[
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFEF4444),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        'НОВОЕ',
+                                        style: GoogleFonts.inter(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
-                            ],
-                            const Spacer(),
+                            ),
+                            const SizedBox(width: 8),
                             Text(DateFormat('dd.MM HH:mm').format(timestamp), style: const TextStyle(fontSize: 12, color: Colors.grey)),
                           ],
                         ),
@@ -234,16 +242,47 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   Widget _typeBadge(String type) {
     Color color = Colors.grey;
     String label = 'Другое';
-    
-    if (type == 'fraud') { color = Colors.red; label = 'Мошенничество'; }
-    else if (type == 'wrong_price') { color = Colors.orange; label = 'Неверная цена'; }
-    else if (type == 'sold') { color = Colors.blue; label = 'Продано'; }
-    else if (type == 'prohibited') { color = Colors.red; label = 'Запрещено'; }
+    final trimmed = type.trim();
+
+    if (trimmed == 'fraud') {
+      color = Colors.red;
+      label = 'Мошенничество';
+    } else if (trimmed == 'wrong_price') {
+      color = Colors.orange;
+      label = 'Неверная цена';
+    } else if (trimmed == 'sold') {
+      color = Colors.blue;
+      label = 'Продано';
+    } else if (trimmed == 'prohibited') {
+      color = Colors.red;
+      label = 'Запрещено';
+    } else if (trimmed.isNotEmpty && trimmed != 'other') {
+      label = trimmed;
+      final lower = trimmed.toLowerCase();
+      final isSevere = lower.contains('мошенн') ||
+          lower.contains('обман') ||
+          lower.contains('грубост') ||
+          lower.contains('хамств') ||
+          lower.contains('фейк') ||
+          lower.contains('спам') ||
+          lower.contains('запрещ') ||
+          lower.contains('качество') ||
+          lower.contains('обслужив');
+      color = isSevere ? Colors.red : Colors.orange;
+    }
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
-      child: Text(label, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.bold)),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.bold),
+      ),
     );
   }
 
@@ -322,26 +361,37 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                   ),
                   const SizedBox(height: 8),
                   if (adTitle != null) ...[
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.shopping_bag_outlined, color: Color(0xFF2864E8), size: 20),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Объявление',
-                                style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 14, color: const Color(0xFF1E293B)),
-                              ),
-                            ],
+                    Builder(
+                      builder: (context) {
+                        final bool isDirTarget =
+                            data['targetType'] == 'directory' ||
+                                (adId is String && adId.startsWith('dir_'));
+                        return Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
                           ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    isDirTarget
+                                        ? Icons.storefront_rounded
+                                        : Icons.shopping_bag_outlined,
+                                    color: const Color(0xFF2864E8),
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    isDirTarget ? 'Справочник' : 'Объявление',
+                                    style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 14, color: const Color(0xFF1E293B)),
+                                  ),
+                                ],
+                              ),
                           const SizedBox(height: 8),
                           Text(
                             adTitle,
@@ -425,6 +475,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                           ],
                         ],
                       ),
+                    );
+                      },
                     ),
                   ] else if (reportedUserName != null) ...[
                     Container(

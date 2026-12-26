@@ -357,9 +357,9 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
                   _buildCategorySpecs(),
                   const SizedBox(height: 30),
                   _buildFormFields(),
-                  const SizedBox(height: 30),
+                  const SizedBox(height: 16),
                   _buildOptions(),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 24),
                   _buildActionButtons(),
                   const SizedBox(height: 40),
                 ],
@@ -503,72 +503,110 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
     );
   }
 
+  Widget _buildToggleTile({
+    required String label,
+    required IconData icon,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: isSelected ? const Color(0xFFE8F1FE) : Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: isSelected
+                    ? const Color(0xFF2563EB)
+                    : const Color(0xFFE2E8F0),
+                width: isSelected ? 1.4 : 1.2,
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 18,
+                  color: isSelected
+                      ? const Color(0xFF2563EB)
+                      : const Color(0xFF64748B),
+                ),
+                const SizedBox(width: 7),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: GoogleFonts.inter(
+                        fontSize: 13.5,
+                        fontWeight:
+                            isSelected ? FontWeight.w600 : FontWeight.w500,
+                        color: isSelected
+                            ? const Color(0xFF2563EB)
+                            : const Color(0xFF334155),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildConditionSelector() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        TranslationService.t('condition', widget.lang), 
-        style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 15, color: const Color(0xFF0F172A)),
+        TranslationService.t('condition', widget.lang),
+        style: GoogleFonts.inter(
+          fontWeight: FontWeight.w700,
+          fontSize: 15,
+          color: const Color(0xFF0F172A),
+        ),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 10),
       Row(children: [
-        _conditionBtn('Новый'), const SizedBox(width: 12), _conditionBtn('Б/у'),
+        _conditionBtn('Новый'),
+        const SizedBox(width: 10),
+        _conditionBtn('Б/у'),
       ]),
     ],
   );
 
   Widget _conditionBtn(String label) {
-    bool isSelected = _condition == label;
-    String displayLabel = label == 'Новый' 
-        ? TranslationService.t('cond_new', widget.lang) 
+    final bool isSelected = _condition == label;
+    final String displayLabel = label == 'Новый'
+        ? TranslationService.t('cond_new', widget.lang)
         : TranslationService.t('cond_used', widget.lang);
+    final IconData icon = label == 'Новый'
+        ? Icons.auto_awesome_rounded
+        : Icons.history_rounded;
 
-    final IconData icon = label == 'Новый' 
-        ? Icons.auto_awesome_rounded 
-        : Icons.watch_later_outlined;
-
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          HapticFeedback.selectionClick();
-          setState(() {
-            _condition = _condition == label ? null : label;
-            _saveDraft(immediate: true);
-          });
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          height: 70,
-          decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFFEEF3FD) : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isSelected ? const Color(0xFF2864E8) : const Color(0xFFF1F5F9), 
-              width: 1.5,
-            ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                color: isSelected ? const Color(0xFF2864E8) : const Color(0xFF667085),
-                size: 20,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                displayLabel, 
-                style: GoogleFonts.inter(
-                  color: isSelected ? const Color(0xFF2864E8) : const Color(0xFF667085), 
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500, 
-                  fontSize: 14,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return _buildToggleTile(
+      label: displayLabel,
+      icon: icon,
+      isSelected: isSelected,
+      onTap: () {
+        setState(() {
+          _condition = _condition == label ? null : label;
+          _saveDraft(immediate: true);
+        });
+      },
     );
   }
 
@@ -674,24 +712,25 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
     );
   }
 
-  Widget _buildOptions() => Column(children: [
-    PostAdOptionSwitch(
-      label: TranslationService.t('bargain_switch', widget.lang), 
-      value: _bargainAvailable, 
-      onChanged: (v) => setState(() { _bargainAvailable = v; _saveDraft(immediate: true); }),
+  Widget _buildOptions() => Row(children: [
+    _buildToggleTile(
+      label: TranslationService.t('bargain_switch', widget.lang),
       icon: Icons.local_offer_outlined,
+      isSelected: _bargainAvailable,
+      onTap: () => setState(() {
+        _bargainAvailable = !_bargainAvailable;
+        _saveDraft(immediate: true);
+      }),
     ),
-    PostAdOptionSwitch(
-      label: TranslationService.t('exchange_switch', widget.lang), 
-      value: _canExchange, 
-      onChanged: (v) => setState(() { _canExchange = v; _saveDraft(immediate: true); }),
-      icon: Icons.swap_horiz_rounded,
-    ),
-    PostAdOptionSwitch(
-      label: TranslationService.t('delivery_switch', widget.lang), 
-      value: _hasDelivery, 
-      onChanged: (v) => setState(() { _hasDelivery = v; _saveDraft(immediate: true); }),
+    const SizedBox(width: 10),
+    _buildToggleTile(
+      label: TranslationService.t('delivery_switch', widget.lang),
       icon: Icons.local_shipping_outlined,
+      isSelected: _hasDelivery,
+      onTap: () => setState(() {
+        _hasDelivery = !_hasDelivery;
+        _saveDraft(immediate: true);
+      }),
     ),
   ]);
 
@@ -844,16 +883,16 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
         if (remainingSlots == 1) {
           final XFile? single = await _picker.pickImage(
             source: ImageSource.gallery,
-            imageQuality: 75,
-            maxWidth: 1280,
-            maxHeight: 1280,
+            imageQuality: 90,
+            maxWidth: 1600,
+            maxHeight: 1600,
           );
           picked = single == null ? <XFile>[] : <XFile>[single];
         } else {
           picked = await _picker.pickMultiImage(
-            imageQuality: 75,
-            maxWidth: 1280,
-            maxHeight: 1280,
+            imageQuality: 90,
+            maxWidth: 1600,
+            maxHeight: 1600,
             limit: remainingSlots,
           );
         }

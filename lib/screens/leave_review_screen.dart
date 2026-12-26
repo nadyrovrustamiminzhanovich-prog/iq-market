@@ -62,12 +62,16 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> {
       if (remaining == 1) {
         final XFile? single = await ImagePicker().pickImage(
           source: ImageSource.gallery,
-          imageQuality: 85,
+          imageQuality: 90,
+          maxWidth: 1440,
+          maxHeight: 1440,
         );
         picked = single == null ? <XFile>[] : <XFile>[single];
       } else {
         picked = await ImagePicker().pickMultiImage(
-          imageQuality: 85,
+          imageQuality: 90,
+          maxWidth: 1440,
+          maxHeight: 1440,
           limit: remaining,
         );
       }
@@ -253,32 +257,30 @@ class _LeaveReviewScreenState extends State<LeaveReviewScreen> {
     final List<String> urls = [];
 
     for (int i = 0; i < images.length; i++) {
-      // Сжатие перед отправкой. Фото отзыва пользователь разглядывает так же,
-      // как фото объявления, поэтому и качество то же (galleryPhotoQuality).
-      // По умолчанию compressImage жмёт заметно сильнее — 45/1024, это нормально
-      // для чата и аватарки, но на фото отзыва давало видимые JPEG-артефакты.
+      // Умное адаптивное JPEG-сжатие под отзывы без заметной потери качества.
       File fileToUpload = images[i];
-      final compressed = await FileService.compressImage(
-        images[i],
-        quality: FileService.galleryPhotoQuality,
-        minWidth: FileService.galleryPhotoMinSize,
-        minHeight: FileService.galleryPhotoMinSize,
-      );
-      if (compressed != null) fileToUpload = compressed;
+      try {
+        fileToUpload = await FileService.compressForPreset(
+          images[i],
+          ImageCompressionPreset.reviewPhoto,
+        );
 
-      final url = await FileService.uploadFile(
-        fileToUpload,
-        'reviews/$uid',
-        onProgress: (progress, attempt) {
-          if (mounted) {
-            setState(() {
-              // Общий прогресс = (завершённые + текущий) / всего
-              _uploadProgress = (i + progress) / images.length;
-            });
-          }
-        },
-      );
-      if (url != null) urls.add(url);
+        final url = await FileService.uploadFile(
+          fileToUpload,
+          'reviews/$uid',
+          onProgress: (progress, attempt) {
+            if (mounted) {
+              setState(() {
+                // Общий прогресс = (завершённые + текущий) / всего
+                _uploadProgress = (i + progress) / images.length;
+              });
+            }
+          },
+        );
+        if (url != null) urls.add(url);
+      } finally {
+        await FileService.deleteTempFileIfDifferent(fileToUpload, images[i]);
+      }
     }
 
     return urls;

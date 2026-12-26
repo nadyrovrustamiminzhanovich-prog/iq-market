@@ -52,7 +52,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   bool _expandPayment = false;
   bool _expandSchedule = false;
   bool _expandSocialAndMap = false;
-  bool _isShortEmergencyNumber = false;
+  static const bool _isShortEmergencyNumber = false;
   bool _sameWhatsApp = true;
   bool _submitting = false;
   bool _pickingPhotos = false;
@@ -81,6 +81,10 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   final _tagsController = TextEditingController();
   final _descController = TextEditingController();
 
+  static const int _maxPhones = 5;
+  final List<TextEditingController> _extraPhoneControllers = [];
+  final List<MaskTextInputFormatter> _extraPhoneMasks = [];
+
   final List<String> _existingPhotoUrls = [];
   final List<File> _newPhotoFiles = [];
   final List<_MenuDraft> _menuDrafts = [];
@@ -95,7 +99,6 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       _section == DirectorySection.medicine ||
       _section == DirectorySection.autoServices ||
       _section == DirectorySection.masters ||
-      _section == DirectorySection.emergency ||
       _section == DirectorySection.hotSprings;
   bool get _supportsMenuItems => _hasCatalog || _hasOptionalServices;
 
@@ -145,16 +148,21 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
           : 'none';
       _allowChat = existing.allowChat;
       _titleController.text = existing.title;
-      final existingDigits = existing.phone.replaceAll(RegExp(r'\D'), '');
-      if (existing.section == DirectorySection.emergency &&
-          existingDigits.isNotEmpty &&
-          existingDigits.length <= 5) {
-        _isShortEmergencyNumber = true;
-        _phoneController.text = existing.phone;
-      } else {
-        final localPhone = _extractLocalKzDigits(existing.phone);
-        _phoneController.text =
-            localPhone.isNotEmpty ? _phoneMask.maskText(localPhone) : '';
+      final localPhone = _extractLocalKzDigits(existing.phone);
+      _phoneController.text =
+          localPhone.isNotEmpty ? _phoneMask.maskText(localPhone) : '';
+      for (final extra in existing.extraPhones.take(_maxPhones - 1)) {
+        final localExtra = _extractLocalKzDigits(extra);
+        if (localExtra.isNotEmpty) {
+          final mask = MaskTextInputFormatter(
+            mask: '(###) ###-##-##',
+            filter: {'#': RegExp(r'[0-9]')},
+          );
+          _extraPhoneMasks.add(mask);
+          _extraPhoneControllers.add(
+            TextEditingController(text: mask.maskText(localExtra)),
+          );
+        }
       }
       final localWa = _extractLocalKzDigits(existing.whatsapp);
       _whatsappController.text =
@@ -348,10 +356,52 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
     return '+7 ${text.trim()}';
   }
 
+  void _addExtraPhoneField() {
+    if (_extraPhoneControllers.length >= _maxPhones - 1) return;
+    setState(() {
+      _extraPhoneMasks.add(
+        MaskTextInputFormatter(
+          mask: '(###) ###-##-##',
+          filter: {'#': RegExp(r'[0-9]')},
+        ),
+      );
+      _extraPhoneControllers.add(TextEditingController());
+    });
+  }
+
+  void _removeExtraPhoneField(int index) {
+    if (index < 0 || index >= _extraPhoneControllers.length) return;
+    final ctrl = _extraPhoneControllers[index];
+    setState(() {
+      _extraPhoneControllers.removeAt(index);
+      _extraPhoneMasks.removeAt(index);
+    });
+    ctrl.dispose();
+  }
+
+  List<String> _collectExtraPhones(String primaryPhone) {
+    final result = <String>[];
+    for (final ctrl in _extraPhoneControllers) {
+      final digits = ctrl.text.replaceAll(RegExp(r'\D'), '');
+      if (digits.length != 10) continue;
+      final formatted = _assembleKzPhone(ctrl.text);
+      if (formatted.isNotEmpty &&
+          formatted != primaryPhone &&
+          !result.contains(formatted)) {
+        result.add(formatted);
+        if (result.length >= _maxPhones - 1) break;
+      }
+    }
+    return result;
+  }
+
   @override
   void dispose() {
     _titleController.dispose();
     _phoneController.dispose();
+    for (final ctrl in _extraPhoneControllers) {
+      ctrl.dispose();
+    }
     _whatsappController.dispose();
     _addressController.dispose();
     _hoursController.dispose();
@@ -376,13 +426,23 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
     _pickingPhotos = true;
     try {
       if (remaining == 1) {
-        final single = await _picker.pickImage(source: ImageSource.gallery);
+        final single = await _picker.pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 1600,
+          maxHeight: 1600,
+          imageQuality: 90,
+        );
         if (single != null && mounted) {
           setState(() => _newPhotoFiles.add(File(single.path)));
         }
         return;
       }
-      final picked = await _picker.pickMultiImage(limit: remaining);
+      final picked = await _picker.pickMultiImage(
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 90,
+        limit: remaining,
+      );
       if (picked.isNotEmpty && mounted) {
         setState(() {
           for (final x in picked.take(remaining)) {
@@ -535,11 +595,15 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
           address:
               DirectoryActionHelpers.capitalizeFirst(_addressController.text),
           phone: phone,
+          extraPhones: _collectExtraPhones(phone),
           whatsapp: whatsapp,
           workingHours: _is24Hours ? '24/7' : _hoursController.text.trim(),
           is24Hours: _is24Hours,
           deliveryType: _supportsDelivery ? _deliveryType : 'none',
-          allowChat: _isShortEmergencyNumber ? false : _allowChat,
+          allowChat: DirectoryItemModel.directoryChatEnabled &&
+                  !_isShortEmergencyNumber
+              ? _allowChat
+              : false,
           twoGisUrl: _twoGisController.text.trim(),
           instagramUrl: _instagramController.text.trim(),
           tiktokUrl: _tiktokController.text.trim(),
@@ -572,11 +636,15 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
           address:
               DirectoryActionHelpers.capitalizeFirst(_addressController.text),
           phone: phone,
+          extraPhones: _collectExtraPhones(phone),
           whatsapp: whatsapp,
           workingHours: _is24Hours ? '24/7' : _hoursController.text.trim(),
           is24Hours: _is24Hours,
           deliveryType: _supportsDelivery ? _deliveryType : 'none',
-          allowChat: _isShortEmergencyNumber ? false : _allowChat,
+          allowChat: DirectoryItemModel.directoryChatEnabled &&
+                  !_isShortEmergencyNumber
+              ? _allowChat
+              : false,
           twoGisUrl: _twoGisController.text.trim(),
           instagramUrl: _instagramController.text.trim(),
           tiktokUrl: _tiktokController.text.trim(),
@@ -683,9 +751,6 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       _subCategory = _defaultSubCategory(sec);
       if (!_supportsDelivery) {
         _deliveryType = 'none';
-      }
-      if (sec != DirectorySection.emergency) {
-        _isShortEmergencyNumber = false;
       }
     });
   }
@@ -1374,8 +1439,6 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                             switch (_section) {
                               DirectorySection.masters =>
                                 'dir_address_master_short',
-                              DirectorySection.hotSprings =>
-                                'dir_address_hotsprings_short',
                               _ => 'dir_address_short',
                             },
                             lang,
@@ -1415,66 +1478,132 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
               // 5. Телефон *
               _fieldLabel(TranslationService.t('dir_phone_req', lang)),
               const SizedBox(height: 6),
-              if (_section == DirectorySection.emergency)
-                CheckboxListTile(
-                  dense: true,
-                  visualDensity: VisualDensity.compact,
-                  contentPadding: EdgeInsets.zero,
-                  value: _isShortEmergencyNumber,
-                  onChanged: (v) {
-                    setState(() {
-                      _isShortEmergencyNumber = v ?? false;
-                      _phoneController.clear();
-                      if (_isShortEmergencyNumber) _sameWhatsApp = false;
-                    });
-                  },
-                  title: Text(
-                    TranslationService.t('dir_short_emerg_cb', lang),
-                    style: GoogleFonts.inter(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      inputFormatters: _isShortEmergencyNumber
+                          ? [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(6),
+                            ]
+                          : [
+                              _KzLeadingDigitStripper(),
+                              _phoneMask,
+                            ],
+                      style: GoogleFonts.inter(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textDark,
+                      ),
+                      decoration: _isShortEmergencyNumber
+                          ? _softInputDeco(
+                              hint: TranslationService.t(
+                                'dir_short_num_hint',
+                                lang,
+                              ),
+                              prefixIcon: const Icon(
+                                Icons.call_outlined,
+                                size: 19,
+                                color: AppColors.primary,
+                              ),
+                            )
+                          : _softKzPhoneDeco(),
+                      validator: (v) {
+                        final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                        if (_isShortEmergencyNumber) {
+                          return digits.length < 3
+                              ? TranslationService.t('dir_short_num_err', lang)
+                              : null;
+                        }
+                        return digits.length != 10
+                            ? TranslationService.t('dir_phone_10_err', lang)
+                            : null;
+                      },
                     ),
                   ),
-                ),
-              TextFormField(
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                inputFormatters: _isShortEmergencyNumber
-                    ? [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(6),
-                      ]
-                    : [
-                        _KzLeadingDigitStripper(),
-                        _phoneMask,
-                      ],
-                style: GoogleFonts.inter(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textDark,
-                ),
-                decoration: _isShortEmergencyNumber
-                    ? _softInputDeco(
-                        hint: TranslationService.t('dir_short_num_hint', lang),
-                        prefixIcon: const Icon(
-                          Icons.call_outlined,
-                          size: 19,
-                          color: AppColors.primary,
+                  if (!_isShortEmergencyNumber &&
+                      _extraPhoneControllers.length < _maxPhones - 1) ...[
+                    const SizedBox(width: 8),
+                    Tooltip(
+                      message: TranslationService.t('dir_add_btn', lang),
+                      child: SizedBox(
+                        width: 48,
+                        height: 50,
+                        child: Material(
+                          color: const Color(0xFFE8F1FE),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: const BorderSide(color: Color(0xFFC7DCFD)),
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: _addExtraPhoneField,
+                            child: const Icon(
+                              Icons.add_rounded,
+                              color: Color(0xFF2563EB),
+                              size: 22,
+                            ),
+                          ),
                         ),
-                      )
-                    : _softKzPhoneDeco(),
-                validator: (v) {
-                  final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
-                  if (_isShortEmergencyNumber) {
-                    return digits.length < 3
-                        ? TranslationService.t('dir_short_num_err', lang)
-                        : null;
-                  }
-                  return digits.length != 10
-                      ? TranslationService.t('dir_phone_10_err', lang)
-                      : null;
-                },
+                      ),
+                    ),
+                  ],
+                ],
               ),
+              for (int i = 0; i < _extraPhoneControllers.length; i++) ...[
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _extraPhoneControllers[i],
+                        keyboardType: TextInputType.phone,
+                        inputFormatters: [
+                          _KzLeadingDigitStripper(),
+                          _extraPhoneMasks[i],
+                        ],
+                        style: GoogleFonts.inter(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textDark,
+                        ),
+                        decoration: _softKzPhoneDeco(),
+                        validator: (v) {
+                          final digits =
+                              (v ?? '').replaceAll(RegExp(r'\D'), '');
+                          if (digits.isEmpty) return null;
+                          return digits.length != 10
+                              ? TranslationService.t('dir_phone_10_err', lang)
+                              : null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 48,
+                      height: 50,
+                      child: Material(
+                        color: const Color(0xFFFEE2E2),
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => _removeExtraPhoneField(i),
+                          child: const Icon(
+                            Icons.close_rounded,
+                            color: Color(0xFFDC2626),
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               if (!_isShortEmergencyNumber)
                 CheckboxListTile(
                   dense: true,
@@ -2632,7 +2761,9 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                           Text(
                             _section == DirectorySection.emergency
                                 ? '${TranslationService.translateDirectorySubCategory(d.item.category, lang)}${d.item.phone.isNotEmpty ? ' • ${d.item.phone}' : ''}'
-                                : '${TranslationService.translateDirectorySubCategory(d.item.category, lang)} • ${_formatDraftPrice(d.item.price, lang)}',
+                                : d.item.category.trim().isEmpty
+                                    ? _formatDraftPrice(d.item.price, lang)
+                                    : '${TranslationService.translateDirectorySubCategory(d.item.category, lang)} • ${_formatDraftPrice(d.item.price, lang)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.inter(
@@ -3095,7 +3226,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                       ),
                     ),
                   ),
-                  if (!_isShortEmergencyNumber) ...[
+                  if (DirectoryItemModel.directoryChatEnabled &&
+                      !_isShortEmergencyNumber) ...[
                     const SizedBox(height: 10),
                     Row(
                       children: [
@@ -3251,11 +3383,15 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       city: _city,
       address: DirectoryActionHelpers.capitalizeFirst(_addressController.text),
       phone: phone,
+      extraPhones: _collectExtraPhones(phone),
       whatsapp: whatsapp,
       workingHours: _is24Hours ? '24/7' : _hoursController.text.trim(),
       is24Hours: _is24Hours,
       deliveryType: _supportsDelivery ? _deliveryType : 'none',
-      allowChat: _isShortEmergencyNumber ? false : _allowChat,
+      allowChat: DirectoryItemModel.directoryChatEnabled &&
+                  !_isShortEmergencyNumber
+              ? _allowChat
+              : false,
       twoGisUrl: _twoGisController.text.trim(),
       instagramUrl:
           _isShortEmergencyNumber ? '' : _instagramController.text.trim(),

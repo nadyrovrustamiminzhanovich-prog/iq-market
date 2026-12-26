@@ -147,6 +147,13 @@ class ChatUploadManager {
         storageRef: snapshot.ref,
         storagePathForLogging: 'chat_media/$chatId',
       );
+      if (attached && path.contains('_iqcomp_')) {
+        try {
+          await File(path).delete();
+        } catch (e) {
+          debugPrint('[ChatUploadManager] Could not delete temp image file $path: $e');
+        }
+      }
       onComplete(attached);
     }).catchError((e, stack) {
       onError(e, stack);

@@ -76,12 +76,6 @@ class DirectoryService {
       return true;
     }).toList();
 
-    // Если в разделе экстренных номеров пока нет записей в Firestore — отдаём
-    // базовые номера 101/102/103/104/112 как мгновенный фолбэк.
-    if (section == DirectorySection.emergency && filtered.isEmpty) {
-      return DirectoryDefaultData.baseEmergencyItems;
-    }
-
     filtered.sort((a, b) {
       if (a.isVerified != b.isVerified) return a.isVerified ? -1 : 1;
       final ratingCmp = b.ratingAvg.compareTo(a.ratingAvg);
@@ -140,9 +134,6 @@ class DirectoryService {
       if (localItems.isNotEmpty) {
         return _filterApproved(localItems, section: section, city: city);
       }
-      if (section == DirectorySection.emergency) {
-        return DirectoryDefaultData.baseEmergencyItems;
-      }
       rethrow;
     }
   }
@@ -177,32 +168,21 @@ class DirectoryService {
     String uid, {
     bool isMenuPhoto = false,
   }) async {
+    File target = file;
     try {
-      final firstPass = await FileService.compressImage(
+      target = await FileService.compressForPreset(
         file,
-        quality: isMenuPhoto ? 58 : 62,
-        minWidth: isMenuPhoto ? 720 : 960,
-        minHeight: isMenuPhoto ? 720 : 960,
+        isMenuPhoto
+            ? ImageCompressionPreset.directoryMenu
+            : ImageCompressionPreset.directoryPhoto,
       );
-      File target = firstPass ?? file;
-      final maxBytes = isMenuPhoto ? 160 * 1024 : 220 * 1024;
-      final currentBytes = await target.length();
-      if (currentBytes > maxBytes) {
-        final secondPass = await FileService.compressImage(
-          file,
-          quality: 45,
-          minWidth: isMenuPhoto ? 640 : 800,
-          minHeight: isMenuPhoto ? 640 : 800,
-        );
-        if (secondPass != null && await secondPass.length() < currentBytes) {
-          target = secondPass;
-        }
-      }
       final folder = isMenuPhoto ? 'directory/$uid/menu' : 'directory/$uid';
       return await FileService.uploadFile(target, folder);
     } catch (e) {
       debugPrint('[DirectoryService] uploadDirectoryPhoto error: $e');
       return null;
+    } finally {
+      await FileService.deleteTempFileIfDifferent(target, file);
     }
   }
 
@@ -302,16 +282,18 @@ class DirectoryService {
     }
   }
 
-  /// Сообщение об ошибке в карточке справочника — попадает в `reports`,
+  /// Сообщение об ошибке или жалоба на карточку справочника — попадает в `reports`,
   /// в Админ-панель («Жалобы») и в Telegram админу через `onNewReport`.
   static Future<void> reportItemError({
     required DirectoryItemModel item,
     required String reporterUid,
     required String reason,
     String comment = '',
+    bool isComplaint = false,
   }) async {
     await _db.collection('reports').add({
       'targetType': 'directory',
+      'reportKind': isComplaint ? 'complaint' : 'error',
       'directoryItemId': item.id,
       'adId': 'dir_${item.id}',
       'adTitle': '[Справочник] ${item.title}',
@@ -330,10 +312,6 @@ class DirectoryService {
   static Future<List<DirectoryItemModel>> getItemsByIds(List<String> ids) async {
     if (ids.isEmpty) return const [];
     final Map<String, DirectoryItemModel> byId = {};
-
-    for (final def in DirectoryDefaultData.baseEmergencyItems) {
-      byId[def.id] = def;
-    }
 
     try {
       final approved = await getApprovedItems();
@@ -477,31 +455,18 @@ class DirectoryService {
 
   /// Загрузка фото к отзыву (до 3 фото, двухпроходное JPEG-сжатие).
   static Future<String?> uploadReviewPhoto(File file, String uid) async {
+    File target = file;
     try {
-      final firstPass = await FileService.compressImage(
+      target = await FileService.compressForPreset(
         file,
-        quality: 58,
-        minWidth: 720,
-        minHeight: 720,
+        ImageCompressionPreset.reviewPhoto,
       );
-      File target = firstPass ?? file;
-      const maxBytes = 160 * 1024;
-      final currentBytes = await target.length();
-      if (currentBytes > maxBytes) {
-        final secondPass = await FileService.compressImage(
-          file,
-          quality: 45,
-          minWidth: 640,
-          minHeight: 640,
-        );
-        if (secondPass != null && await secondPass.length() < currentBytes) {
-          target = secondPass;
-        }
-      }
       return await FileService.uploadFile(target, 'directory/$uid/reviews');
     } catch (e) {
       debugPrint('[DirectoryService] uploadReviewPhoto error: $e');
       return null;
+    } finally {
+      await FileService.deleteTempFileIfDifferent(target, file);
     }
   }
 

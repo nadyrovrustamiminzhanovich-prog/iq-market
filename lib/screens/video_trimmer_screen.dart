@@ -32,6 +32,7 @@ class _VideoTrimmerScreenState extends State<VideoTrimmerScreen> {
   double _endFraction = 1.0;    // 0.0 - 1.0
   
   static const int _maxDurationSec = 20;
+  static const int _targetVideoSizeBytes = 5 * 1024 * 1024;
   static const int _maxVideoSizeBytes = 15 * 1024 * 1024;
   // Минимальная длина фрагмента задана в абсолютном времени, а не долей от
   // ролика. Раньше нижняя граница была «_endFraction - 0.05», т.е. 5% длины:
@@ -104,16 +105,12 @@ class _VideoTrimmerScreenState extends State<VideoTrimmerScreen> {
     for (int i = 0; i < _thumbnailCount; i++) {
       try {
         final position = (_totalDuration.inMilliseconds * i / _thumbnailCount).toInt();
-        final file = await VideoCompress.getFileThumbnail(
+        final bytes = await VideoCompress.getByteThumbnail(
           widget.videoFile.path,
-          quality: 30,
+          quality: 25,
           position: position,
         );
-        if (mounted && file.existsSync()) {
-          thumbs.add(await file.readAsBytes());
-        } else {
-          thumbs.add(null);
-        }
+        thumbs.add(mounted ? bytes : null);
       } catch (e) {
         thumbs.add(null);
       }
@@ -216,29 +213,59 @@ class _VideoTrimmerScreenState extends State<VideoTrimmerScreen> {
       final int durationArg =
           Platform.isAndroid ? _androidTrimEndSec(startSec, clipSec) : clipSec;
 
+      final int origSize = await widget.videoFile.length();
       var info = await VideoCompress.compressVideo(
         widget.videoFile.path,
         quality: VideoQuality.Res640x480Quality,
         startTime: needsTrim ? startSec : null,
         duration: needsTrim ? durationArg : null,
+        includeAudio: true,
         deleteOrigin: false,
       );
 
       if (info?.file != null) {
         var activeInfo = info!;
         int outSize = await activeInfo.file!.length();
-        if (outSize > _maxVideoSizeBytes) {
+        if (outSize > _targetVideoSizeBytes) {
           final lowInfo = await VideoCompress.compressVideo(
             widget.videoFile.path,
             quality: VideoQuality.LowQuality,
             startTime: needsTrim ? startSec : null,
             duration: needsTrim ? durationArg : null,
+            includeAudio: true,
             deleteOrigin: false,
           );
           if (lowInfo?.file != null) {
-            activeInfo = lowInfo!;
-            outSize = await activeInfo.file!.length();
+            final lowSize = await lowInfo!.file!.length();
+            if (lowSize < outSize) {
+              try {
+                if (await activeInfo.file!.exists()) {
+                  await activeInfo.file!.delete();
+                }
+              } catch (_) {}
+              activeInfo = lowInfo;
+              outSize = lowSize;
+            } else {
+              try {
+                if (await lowInfo.file!.exists()) {
+                  await lowInfo.file!.delete();
+                }
+              } catch (_) {}
+            }
           }
+        }
+        String finalPath = activeInfo.file!.path;
+        if (!needsTrim &&
+            widget.videoFile.path.toLowerCase().endsWith('.mp4') &&
+            origSize < outSize &&
+            origSize <= _targetVideoSizeBytes) {
+          try {
+            if (await activeInfo.file!.exists()) {
+              await activeInfo.file!.delete();
+            }
+          } catch (_) {}
+          finalPath = widget.videoFile.path;
+          outSize = origSize;
         }
         if (outSize > _maxVideoSizeBytes) {
           _showTooLargeError();
@@ -246,10 +273,11 @@ class _VideoTrimmerScreenState extends State<VideoTrimmerScreen> {
         }
         debugPrint('Video trim: total=${_totalDuration.inMilliseconds}ms '
             'start=${startSec}s clip=${clipSec}s arg=$durationArg '
-            'size=${(outSize / (1024 * 1024)).toStringAsFixed(2)}MB '
+            'orig=${(origSize / (1024 * 1024)).toStringAsFixed(2)}MB '
+            '-> out=${(outSize / (1024 * 1024)).toStringAsFixed(2)}MB '
             'result=${activeInfo.duration?.toStringAsFixed(0)}ms');
         if (mounted) {
-          widget.onSave(activeInfo.file!.path);
+          widget.onSave(finalPath);
           Navigator.pop(context);
         }
         return;

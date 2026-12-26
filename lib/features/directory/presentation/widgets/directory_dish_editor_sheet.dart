@@ -261,12 +261,22 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
     _pickingPhotos = true;
     try {
       if (remaining == 1) {
-        final x = await _picker.pickImage(source: ImageSource.gallery);
+        final x = await _picker.pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 1440,
+          maxHeight: 1440,
+          imageQuality: 90,
+        );
         if (x != null && mounted) {
           setState(() => _localPhotos.add(File(x.path)));
         }
       } else {
-        final list = await _picker.pickMultiImage();
+        final list = await _picker.pickMultiImage(
+          maxWidth: 1440,
+          maxHeight: 1440,
+          imageQuality: 90,
+          limit: remaining,
+        );
         if (list.isNotEmpty && mounted) {
           setState(() {
             for (final x in list.take(remaining)) {
@@ -345,7 +355,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
         item: DirectoryMenuItem(
           id: id,
           name: name,
-          category: _category,
+          category: _isService ? '' : _category,
           price: price,
           description: DirectoryActionHelpers.capitalizeFirst(_descCtrl.text),
           photoUrl: keptUrls.isNotEmpty ? keptUrls.first : '',
@@ -712,42 +722,44 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                               ),
                             ),
                           ),
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 7,
-                          runSpacing: 7,
-                          children: _categories.map((c) {
-                            final sel = _category == c;
-                            return GestureDetector(
-                              onTap: () => setState(() => _category = c),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 13,
-                                  vertical: 7,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: sel
-                                      ? const Color(0xFF2563EB)
-                                      : const Color(0xFFF2F6FE),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  TranslationService
-                                      .translateDirectorySubCategory(c, lang),
-                                  style: GoogleFonts.inter(
-                                    fontSize: 12.5,
-                                    fontWeight: sel
-                                        ? FontWeight.w600
-                                        : FontWeight.w500,
+                        if (!_isService) ...[
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 7,
+                            runSpacing: 7,
+                            children: _categories.map((c) {
+                              final sel = _category == c;
+                              return GestureDetector(
+                                onTap: () => setState(() => _category = c),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 13,
+                                    vertical: 7,
+                                  ),
+                                  decoration: BoxDecoration(
                                     color: sel
-                                        ? Colors.white
-                                        : const Color(0xFF172033),
+                                        ? const Color(0xFF2563EB)
+                                        : const Color(0xFFF2F6FE),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    TranslationService
+                                        .translateDirectorySubCategory(c, lang),
+                                    style: GoogleFonts.inter(
+                                      fontSize: 12.5,
+                                      fontWeight: sel
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
+                                      color: sel
+                                          ? Colors.white
+                                          : const Color(0xFF172033),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
+                              );
+                            }).toList(),
+                          ),
+                        ],
                       ],
                     ),
                   ),
