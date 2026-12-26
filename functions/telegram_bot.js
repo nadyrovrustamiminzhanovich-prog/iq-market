@@ -35,6 +35,92 @@ async function createCustomTokenWithRetry(uid, maxRetries = 3) {
 }
 
 // ─── Telegram send helper ─────────────────────────────────────────────────────
+async function resolveAdminChatId() {
+  let adminChatId = ADMIN_CHAT ? String(ADMIN_CHAT).trim() : '';
+  try {
+    const snap = await db.collection('settings').doc('telegram').get();
+    if (snap && snap.exists && snap.data()?.adminChatId) {
+      const idStr = String(snap.data().adminChatId).trim();
+      if (idStr.length > 0) adminChatId = idStr;
+    }
+  } catch (err) {
+    console.error('[resolveAdminChatId] Failed to read settings/telegram:', err);
+  }
+  return adminChatId;
+}
+
+async function isAuthorizedAdmin(chatId) {
+  if (!chatId) return false;
+  const candidate = String(chatId).trim();
+  if (ADMIN_CHAT && candidate === String(ADMIN_CHAT).trim()) return true;
+  const resolved = await resolveAdminChatId();
+  return Boolean(resolved) && candidate === resolved;
+}
+
+async function tgEditMessageReplyMarkup(chatId, messageId, replyMarkup = { inline_keyboard: [] }) {
+  if (!TOKEN || !chatId || !messageId) return null;
+  try {
+    const response = await fetch(`${API}/editMessageReplyMarkup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chatId,
+        message_id: messageId,
+        reply_markup: replyMarkup,
+      }),
+    });
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      console.error('[tgEditMessageReplyMarkup] Telegram API Error:', JSON.stringify(errData));
+    }
+    return response;
+  } catch (error) {
+    console.error('[tgEditMessageReplyMarkup] Network Error:', error);
+    return null;
+  }
+}
+
+async function bumpDirectoryMetaVersion() {
+  try {
+    await db.collection('app_config').doc('directory_meta').set({
+      version: admin.firestore.FieldValue.increment(1),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, { merge: true });
+  } catch (err) {
+    console.error('[bumpDirectoryMetaVersion] Error:', err);
+  }
+}
+
+async function notifyDirectoryAuthor(itemData, itemId, isApproved) {
+  const authorId = String((itemData && itemData.authorId) || '').trim();
+  const title = String((itemData && itemData.title) || '').trim();
+  const section = String((itemData && itemData.section) || '').trim();
+  if (!authorId || authorId === 'system') return;
+
+  try {
+    await db.collection('users').doc(authorId).collection('notifications').add({
+      title: isApproved ? 'Заявка в Справочник одобрена! ✅' : 'Заявка в Справочник отклонена',
+      body: isApproved
+        ? `«${title}» теперь доступно в справочнике.`
+        : `«${title}» не прошло модерацию. Причина: Не соответствует требованиям справочника`,
+      type: isApproved ? 'directory_approved' : 'directory_rejected',
+      isRead: false,
+      timestamp: admin.firestore.FieldValue.serverTimestamp(),
+      data: { directoryItemId: String(itemId), section },
+    });
+  } catch (err) {
+    console.error('[notifyDirectoryAuthor] In-app notification error:', err);
+  }
+
+  if (authorId.startsWith('telegram_')) {
+    const userChatId = authorId.replace('telegram_', '');
+    const msgText = isApproved
+      ? `🎉 <b>Ваша карточка «${title}» в Справочнике одобрена и опубликована!</b>`
+      : `❌ <b>Ваша заявка «${title}» в Справочник отклонена модератором.</b>\nПричина: Не соответствует требованиям справочника.`;
+    await tgSend(userChatId, msgText);
+  }
+}
+
 async function tgSend(chatId, text, extra = {}, parse_mode = 'HTML') {
   console.log(`[tgSend] → chatId=${chatId}`);
   if (!TOKEN) {
@@ -111,7 +197,14 @@ async function tgSendMediaGroup(chatId, photoUrls, caption = '', parse_mode = 'H
   }
 }
 
-async function tgSendWithPhotos(chatId, text, photoUrls = [], parse_mode = 'HTML') {
+async function tgSendWithPhotos(chatId, text, photoUrls = [], extra = {}, parse_mode = 'HTML') {
+  if (typeof extra === 'string') {
+    parse_mode = extra;
+    extra = {};
+  }
+  const safeExtra = extra && typeof extra === 'object' ? extra : {};
+  const hasReplyMarkup = Boolean(safeExtra.reply_markup);
+
   const validPhotos = [];
   const seen = new Set();
   if (Array.isArray(photoUrls)) {
@@ -126,18 +219,25 @@ async function tgSendWithPhotos(chatId, text, photoUrls = [], parse_mode = 'HTML
   }
 
   if (validPhotos.length === 0) {
-    return tgSend(chatId, text, {}, parse_mode);
+    return tgSend(chatId, text, safeExtra, parse_mode);
   }
 
   const fitsCaption = typeof text === 'string' && text.length <= 1024;
   if (validPhotos.length === 1) {
     if (fitsCaption) {
-      const res = await tgSendPhoto(chatId, validPhotos[0], text, {}, parse_mode);
+      const res = await tgSendPhoto(chatId, validPhotos[0], text, safeExtra, parse_mode);
       if (res && res.ok) return res;
-      return tgSend(chatId, text, {}, parse_mode);
+      return tgSend(chatId, text, safeExtra, parse_mode);
     }
     await tgSendPhoto(chatId, validPhotos[0], '', {}, parse_mode);
-    return tgSend(chatId, text, {}, parse_mode);
+    return tgSend(chatId, text, safeExtra, parse_mode);
+  }
+
+  // Telegram sendMediaGroup does NOT support reply_markup — send album first,
+  // then send text with inline keyboard buttons.
+  if (hasReplyMarkup) {
+    await tgSendMediaGroup(chatId, validPhotos, '', parse_mode);
+    return tgSend(chatId, text, safeExtra, parse_mode);
   }
 
   if (fitsCaption) {
@@ -210,8 +310,9 @@ exports.telegramWebhook = functions.https.onRequest(async (req, res) => {
       const cq     = update.callback_query;
       const fromId = cq.from ? String(cq.from.id) : '';
 
-      // 🔐 X10 SECURITY check: Only the designated ADMIN_CHAT can approve or reject
-      if (!ADMIN_CHAT || fromId !== String(ADMIN_CHAT)) {
+      // 🔐 X10 SECURITY check: Only the designated admin chat can approve or reject
+      const adminOk = await isAuthorizedAdmin(fromId);
+      if (!adminOk) {
         console.warn(`[telegramWebhook] Unauthorized callback query from: ${fromId}`);
         await fetch(`${API}/answerCallbackQuery`, {
           method: 'POST',
@@ -230,6 +331,9 @@ exports.telegramWebhook = functions.https.onRequest(async (req, res) => {
       const action = parts[0];
       const docId  = parts[1];
       const driverChatId = parts[2];
+      const targetChatId = (cq.message && cq.message.chat && cq.message.chat.id) || fromId;
+      const targetMsgId = cq.message && cq.message.message_id;
+      let toastText = '';
 
       if (action === 'approve') {
         await db.collection('driver_verifications').doc(docId).update({
@@ -240,7 +344,9 @@ exports.telegramWebhook = functions.https.onRequest(async (req, res) => {
           '🎉 <b>Поздравляем! Верификация пройдена!</b>\n\n'
           + 'Ваши документы проверены и одобрены. Теперь вы можете принимать заказы в <b>IQ-Market Taxi</b>.\n🚀 Удачных поездок!'
         );
-        await tgSend(ADMIN_CHAT || cq.from.id, `✅ Водитель (doc: <code>${docId}</code>) — <b>ОДОБРЕН</b>`);
+        if (targetMsgId) await tgEditMessageReplyMarkup(targetChatId, targetMsgId);
+        await tgSend(targetChatId, `✅ Водитель (doc: <code>${docId}</code>) — <b>ОДОБРЕН</b>`);
+        toastText = '✅ Одобрено';
       } else if (action === 'reject') {
         await db.collection('driver_verifications').doc(docId).update({
           status: 'rejected',
@@ -250,7 +356,9 @@ exports.telegramWebhook = functions.https.onRequest(async (req, res) => {
           '❌ <b>Верификация отклонена</b>\n\n'
           + 'Документы не прошли проверку. Загрузите чёткие фото и повторите попытку.'
         );
-        await tgSend(ADMIN_CHAT || cq.from.id, `❌ Водитель (doc: <code>${docId}</code>) — <b>ОТКЛОНЁН</b>`);
+        if (targetMsgId) await tgEditMessageReplyMarkup(targetChatId, targetMsgId);
+        await tgSend(targetChatId, `❌ Водитель (doc: <code>${docId}</code>) — <b>ОТКЛОНЁН</b>`);
+        toastText = '❌ Отклонено';
       } else if (action === 'approve_ad') {
         await db.collection('ads').doc(docId).update({
           status: 'active',
@@ -258,45 +366,87 @@ exports.telegramWebhook = functions.https.onRequest(async (req, res) => {
           timestamp: admin.firestore.FieldValue.serverTimestamp(),
           rejectionReason: admin.firestore.FieldValue.delete(),
         });
-        
+
         const adSnap = await db.collection('ads').doc(docId).get();
         if (adSnap.exists) {
           const adData = adSnap.data();
           const adTitle = adData.title || '';
           const userId = adData.userId || '';
-          
+
           if (userId.startsWith('telegram_')) {
             const userChatId = userId.replace('telegram_', '');
             await tgSend(userChatId, `🎉 <b>Ваше объявление «${adTitle}» успешно проверено и опубликовано!</b>`);
           }
         }
-        
-        await tgSend(ADMIN_CHAT || cq.from.id, `✅ Объявление (doc: <code>${docId}</code>) — <b>ОДОБРЕНО И ОПУБЛИКОВАНО</b>`);
+
+        if (targetMsgId) await tgEditMessageReplyMarkup(targetChatId, targetMsgId);
+        await tgSend(targetChatId, `✅ Объявление (doc: <code>${docId}</code>) — <b>ОДОБРЕНО И ОПУБЛИКОВАНО</b>`);
+        toastText = '✅ Одобрено';
       } else if (action === 'reject_ad') {
         await db.collection('ads').doc(docId).update({
           status: 'rejected',
           active: false,
         });
-        
+
         const adSnap = await db.collection('ads').doc(docId).get();
         if (adSnap.exists) {
           const adData = adSnap.data();
           const adTitle = adData.title || '';
           const userId = adData.userId || '';
-          
+
           if (userId.startsWith('telegram_')) {
             const userChatId = userId.replace('telegram_', '');
             await tgSend(userChatId, `❌ <b>Ваше объявление «${adTitle}» отклонено модератором.</b>\nПожалуйста, проверьте правила публикации.`);
           }
         }
-        
-        await tgSend(ADMIN_CHAT || cq.from.id, `❌ Объявление (doc: <code>${docId}</code>) — <b>ОТКЛОНЕНО</b>`);
+
+        if (targetMsgId) await tgEditMessageReplyMarkup(targetChatId, targetMsgId);
+        await tgSend(targetChatId, `❌ Объявление (doc: <code>${docId}</code>) — <b>ОТКЛОНЕНО</b>`);
+        toastText = '❌ Отклонено';
+      } else if (action === 'approve_dir' || action === 'reject_dir') {
+        const isApprove = action === 'approve_dir';
+        const dirRef = db.collection('directory_items').doc(docId);
+        const dirSnap = await dirRef.get();
+        if (!dirSnap.exists) {
+          toastText = '❌ Карточка не найдена';
+          await tgSend(targetChatId, `❌ Карточка справочника (<code>${docId}</code>) не найдена.`);
+        } else {
+          const itemData = dirSnap.data() || {};
+          const itemTitle = String(itemData.title || 'Без названия');
+          await dirRef.update(
+            isApprove
+              ? {
+                  status: 'approved',
+                  rejectionReason: '',
+                  isVerified: true,
+                  updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+                }
+              : {
+                  status: 'rejected',
+                  rejectionReason: 'Не соответствует требованиям справочника',
+                  updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+                }
+          );
+          await bumpDirectoryMetaVersion();
+          await notifyDirectoryAuthor(itemData, docId, isApprove);
+          if (targetMsgId) await tgEditMessageReplyMarkup(targetChatId, targetMsgId);
+          await tgSend(
+            targetChatId,
+            isApprove
+              ? `✅ Справочник «<b>${itemTitle}</b>» (<code>${docId}</code>) — <b>ОДОБРЕНО И ОПУБЛИКОВАНО</b>`
+              : `❌ Справочник «<b>${itemTitle}</b>» (<code>${docId}</code>) — <b>ОТКЛОНЕНО</b>`
+          );
+          toastText = isApprove ? '✅ Одобрено' : '❌ Отклонено';
+        }
       }
 
       await fetch(`${API}/answerCallbackQuery`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ callback_query_id: cq.id }),
+        body: JSON.stringify({
+          callback_query_id: cq.id,
+          ...(toastText ? { text: toastText } : {}),
+        }),
       });
       return res.sendStatus(200);
     }
@@ -553,6 +703,45 @@ exports.telegramWebhook = functions.https.onRequest(async (req, res) => {
         }
         
         await tgSend(chatId, isApprove ? `✅ Объявление «${adTitle}» одобрено.` : `❌ Объявление «${adTitle}» отклонено.`);
+      }
+    }
+
+    // /approve_dir_<docId> or /reject_dir_<docId> — admin directory commands
+    else if (text.startsWith('/approve_dir_') || text.startsWith('/reject_dir_')) {
+      if (!(await isAuthorizedAdmin(chatId))) {
+        return res.sendStatus(200);
+      }
+      const isApprove = text.startsWith('/approve_dir_');
+      const docId = text.replace(isApprove ? '/approve_dir_' : '/reject_dir_', '').trim();
+      const dirRef = db.collection('directory_items').doc(docId);
+      const snap = await dirRef.get();
+      if (!snap.exists) {
+        await tgSend(chatId, `❌ Карточка справочника <code>${docId}</code> не найдена.`);
+      } else {
+        const itemData = snap.data() || {};
+        const itemTitle = String(itemData.title || 'Без названия');
+        await dirRef.update(
+          isApprove
+            ? {
+                status: 'approved',
+                rejectionReason: '',
+                isVerified: true,
+                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              }
+            : {
+                status: 'rejected',
+                rejectionReason: 'Не соответствует требованиям справочника',
+                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              }
+        );
+        await bumpDirectoryMetaVersion();
+        await notifyDirectoryAuthor(itemData, docId, isApprove);
+        await tgSend(
+          chatId,
+          isApprove
+            ? `✅ Справочник «<b>${itemTitle}</b>» одобрен и опубликован.`
+            : `❌ Справочник «<b>${itemTitle}</b>» отклонён.`
+        );
       }
     }
 

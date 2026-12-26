@@ -1109,6 +1109,8 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
     }
     final accent = _item.section.accentColor;
     final bool hasPhotos = _item.photos.isNotEmpty;
+    final bool showMoreMenu =
+        _canReport || (_isAdmin && !_item.id.startsWith('default_'));
 
     return PopScope(
       canPop: false,
@@ -1128,7 +1130,8 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
             scrolledUnderElevation: 0.5,
             systemOverlayStyle: SystemUiOverlayStyle.dark,
             expandedHeight: hasPhotos ? 236 : 144,
-            leadingWidth: 58,
+            leadingWidth: 52,
+            titleSpacing: 4,
             leading: Center(
               child: Padding(
                 padding: const EdgeInsets.only(left: 10),
@@ -1158,17 +1161,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                     () => _openOwnerEdit(lang),
                   ),
                 ),
-                const SizedBox(width: 6),
-              ],
-              if (_isAdmin && !_item.id.startsWith('default_')) ...[
-                Center(
-                  child: _circleNavBtn(
-                    Icons.delete_outline_rounded,
-                    _isDeleting ? () {} : () => _handleAdminDelete(lang),
-                    iconColor: const Color(0xFFDC2626),
-                  ),
-                ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 5),
               ],
               Center(
                 child: _circleNavBtn(
@@ -1176,10 +1169,10 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                   () => _shareItem(lang),
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 5),
               Center(
                 child: Padding(
-                  padding: EdgeInsets.only(right: _canReport ? 0 : 10),
+                  padding: EdgeInsets.only(right: showMoreMenu ? 0 : 10),
                   child: _circleNavBtn(
                     isFav
                         ? Icons.favorite_rounded
@@ -1191,8 +1184,8 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                   ),
                 ),
               ),
-              if (_canReport) ...[
-                const SizedBox(width: 6),
+              if (showMoreMenu) ...[
+                const SizedBox(width: 5),
                 Center(
                   child: Padding(
                     padding: const EdgeInsets.only(right: 10),
@@ -1510,70 +1503,358 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: SizedBox(
-          width: 40,
-          height: 40,
+          width: 36,
+          height: 36,
           child: Icon(icon,
-              size: 19, color: iconColor ?? const Color(0xFF172033)),
+              size: 18, color: iconColor ?? const Color(0xFF172033)),
         ),
       ),
     );
   }
 
   Widget _buildMoreReportMenu(String lang) {
+    final bool canDeleteAdmin = _isAdmin && !_item.id.startsWith('default_');
     return Material(
       color: Colors.white.withValues(alpha: 0.92),
       shape: const CircleBorder(),
       elevation: 2,
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
-        width: 40,
-        height: 40,
+        width: 36,
+        height: 36,
         child: PopupMenuButton<String>(
           padding: EdgeInsets.zero,
           color: Colors.white,
-          constraints: const BoxConstraints(minWidth: 180, maxWidth: 240),
+          constraints: const BoxConstraints(minWidth: 196, maxWidth: 256),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
           icon: const Icon(
             Icons.more_vert_rounded,
-            size: 19,
+            size: 18,
             color: Color(0xFF172033),
           ),
           onSelected: (value) {
             if (value == 'complaint') {
               _openReportErrorSheet(lang, initialComplaint: true);
+            } else if (value == 'delete') {
+              _handleAdminDelete(lang);
             }
           },
           itemBuilder: (_) => [
-            PopupMenuItem<String>(
-              value: 'complaint',
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.flag_outlined,
-                    size: 19,
-                    color: Color(0xFFDC2626),
-                  ),
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: Text(
-                      TranslationService.t('dir_complain_btn', lang),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFFDC2626),
+            if (_canReport)
+              PopupMenuItem<String>(
+                value: 'complaint',
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.flag_outlined,
+                      size: 19,
+                      color: Color(0xFFDC2626),
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        TranslationService.t('dir_complain_btn', lang),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFFDC2626),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+            if (canDeleteAdmin)
+              PopupMenuItem<String>(
+                value: 'delete',
+                enabled: !_isDeleting,
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.delete_outline_rounded,
+                      size: 19,
+                      color: Color(0xFFDC2626),
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        'Удалить организацию',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFFDC2626),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildDetailActionRow(
+    String lang, {
+    required String phone,
+    required String whatsapp,
+    required bool has2Gis,
+    required String query2Gis,
+  }) {
+    if (phone.isEmpty && whatsapp.isEmpty && !has2Gis) {
+      return const SizedBox.shrink();
+    }
+
+    Widget secondaryTile({
+      required String tooltip,
+      required Widget child,
+      required Color bg,
+      required Color border,
+      required VoidCallback onTap,
+      required double width,
+    }) {
+      return Tooltip(
+        message: tooltip,
+        child: SizedBox(
+          width: width,
+          height: 46,
+          child: Material(
+            color: bg,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: child,
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget secondaryWide({
+      required String tooltip,
+      required String label,
+      Widget? leading,
+      IconData? icon,
+      required Color bg,
+      required Color border,
+      required Color fg,
+      required VoidCallback onTap,
+    }) {
+      return Expanded(
+        child: Tooltip(
+          message: tooltip,
+          child: SizedBox(
+            height: 46,
+            child: Material(
+              color: bg,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (leading != null)
+                        leading
+                      else if (icon != null)
+                        Icon(icon, size: 18, color: fg),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            style: GoogleFonts.inter(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w600,
+                              color: fg,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (phone.isNotEmpty) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: SizedBox(
+              height: 46,
+              child: Material(
+                color: const Color(0xFFE8F1FE),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: const BorderSide(color: Color(0xFFC7DCFD)),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => DirectoryActionHelpers.callPhones(
+                    context,
+                    _item.allPhones,
+                    lang: lang,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.call_rounded,
+                          size: 18,
+                          color: Color(0xFF2563EB),
+                        ),
+                        const SizedBox(width: 7),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              TranslationService.t('dir_call', lang),
+                              maxLines: 1,
+                              style: GoogleFonts.inter(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF2563EB),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (whatsapp.isNotEmpty) ...[
+            const SizedBox(width: 8),
+            secondaryTile(
+              tooltip: TranslationService.t('dir_whatsapp', lang),
+              width: 48,
+              bg: const Color(0xFFE7F7EE),
+              border: const Color(0xFFBBEAD0),
+              onTap: () => DirectoryActionHelpers.openWhatsApp(
+                context,
+                whatsapp,
+                title: _item.title,
+              ),
+              child: const Center(child: WhatsAppIcon(size: 24)),
+            ),
+          ],
+          if (has2Gis) ...[
+            const SizedBox(width: 8),
+            secondaryTile(
+              tooltip: TranslationService.t('dir_2gis', lang),
+              width: 50,
+              bg: const Color(0xFFE8F1FE),
+              border: const Color(0xFFC7DCFD),
+              onTap: () => DirectoryActionHelpers.open2Gis(
+                context,
+                customUrl: _item.twoGisUrl,
+                query: query2Gis,
+              ),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.location_on_rounded,
+                          size: 18,
+                          color: Color(0xFF2563EB),
+                        ),
+                        Text(
+                          TranslationService.t('dir_2gis', lang),
+                          maxLines: 1,
+                          style: GoogleFonts.inter(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF2563EB),
+                            height: 1.0,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
+    final List<Widget> secondary = [];
+    if (whatsapp.isNotEmpty) {
+      secondary.add(
+        secondaryWide(
+          tooltip: TranslationService.t('dir_whatsapp', lang),
+          label: TranslationService.t('dir_whatsapp', lang),
+          leading: const WhatsAppIcon(size: 19),
+          bg: const Color(0xFFE7F7EE),
+          border: const Color(0xFFBBEAD0),
+          fg: const Color(0xFF15803D),
+          onTap: () => DirectoryActionHelpers.openWhatsApp(
+            context,
+            whatsapp,
+            title: _item.title,
+          ),
+        ),
+      );
+    }
+    if (has2Gis) {
+      secondary.add(
+        secondaryWide(
+          tooltip: TranslationService.t('dir_2gis', lang),
+          label: TranslationService.t('dir_2gis', lang),
+          icon: Icons.location_on_rounded,
+          bg: const Color(0xFFE8F1FE),
+          border: const Color(0xFFC7DCFD),
+          fg: const Color(0xFF2563EB),
+          onTap: () => DirectoryActionHelpers.open2Gis(
+            context,
+            customUrl: _item.twoGisUrl,
+            query: query2Gis,
+          ),
+        ),
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        for (int i = 0; i < secondary.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          secondary[i],
+        ],
+      ],
     );
   }
 
@@ -1714,8 +1995,8 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: SizedBox(
-          width: 38,
-          height: 38,
+          width: 36,
+          height: 36,
           child: Icon(
             icon,
             size: iconSize,
@@ -1769,169 +2050,12 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
       statusText = TranslationService.t('dir_closed_now', lang);
     }
 
-    final List<Widget> actionButtons = [];
-    if (phone.isNotEmpty) {
-      actionButtons.add(
-        Expanded(
-          child: SizedBox(
-            height: 46,
-            child: ElevatedButton(
-              onPressed: () => DirectoryActionHelpers.callPhones(
-                context,
-                _item.allPhones,
-                lang: lang,
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE8F1FE),
-                foregroundColor: const Color(0xFF2563EB),
-                side: const BorderSide(color: Color(0xFFC7DCFD)),
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.call_rounded,
-                    size: 18,
-                    color: Color(0xFF2563EB),
-                  ),
-                  const SizedBox(width: 7),
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        TranslationService.t('dir_call', lang),
-                        maxLines: 1,
-                        style: GoogleFonts.inter(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-      if (whatsapp.isNotEmpty) {
-        actionButtons.add(
-          Tooltip(
-            message: TranslationService.t('dir_whatsapp', lang),
-            child: SizedBox(
-              width: 48,
-              height: 46,
-              child: Material(
-                color: const Color(0xFFE7F7EE),
-                borderRadius: BorderRadius.circular(14),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () => DirectoryActionHelpers.openWhatsApp(
-                    context,
-                    whatsapp,
-                    title: _item.title,
-                  ),
-                  child: const Center(
-                    child: WhatsAppIcon(size: 24),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      }
-      if (has2Gis) {
-        actionButtons.add(
-          Tooltip(
-            message: TranslationService.t('dir_2gis', lang),
-            child: SizedBox(
-              width: 52,
-              height: 46,
-              child: Material(
-                color: const Color(0xFFEAF1FE),
-                borderRadius: BorderRadius.circular(14),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () => DirectoryActionHelpers.open2Gis(
-                    context,
-                    customUrl: _item.twoGisUrl,
-                    query: query2Gis,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.location_on_rounded,
-                        size: 19,
-                        color: Color(0xFF2563EB),
-                      ),
-                      Text(
-                        TranslationService.t('dir_2gis', lang),
-                        maxLines: 1,
-                        style: GoogleFonts.inter(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF2563EB),
-                          height: 1.1,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      }
-    } else {
-      if (whatsapp.isNotEmpty) {
-        actionButtons.add(
-          Expanded(
-            child: _orgActionButton(
-              leading: const WhatsAppIcon(size: 18),
-              label: TranslationService.t('dir_whatsapp', lang),
-              bg: const Color(0xFFE7F7EE),
-              textColor: const Color(0xFF16A879),
-              onTap: () => DirectoryActionHelpers.openWhatsApp(
-                context,
-                whatsapp,
-                title: _item.title,
-              ),
-            ),
-          ),
-        );
-      }
-      if (has2Gis) {
-        actionButtons.add(
-          Expanded(
-            child: _orgActionButton(
-              icon: Icons.location_on_outlined,
-              iconSize: 18,
-              label: TranslationService.t('dir_2gis', lang),
-              bg: const Color(0xFFEAF1FE),
-              textColor: const Color(0xFF1E40AF),
-              iconColor: const Color(0xFF2563EB),
-              onTap: () => DirectoryActionHelpers.open2Gis(
-                context,
-                customUrl: _item.twoGisUrl,
-                query: query2Gis,
-              ),
-            ),
-          ),
-        );
-      }
-    }
-
-    final List<Widget> joinedActionButtons = [];
-    for (int i = 0; i < actionButtons.length; i++) {
-      if (i > 0) joinedActionButtons.add(const SizedBox(width: 8));
-      joinedActionButtons.add(actionButtons[i]);
-    }
+    final bool hasActionRow =
+        phone.isNotEmpty || whatsapp.isNotEmpty || has2Gis;
+    final bool showMoreMenu =
+        _canReport || (_isAdmin && !_item.id.startsWith('default_'));
+    final int rightBtnCount = 2 + (_canEditItem ? 1 : 0) + (showMoreMenu ? 1 : 0);
+    final double rightTitleInset = rightBtnCount * 41.0 + 18.0;
 
     final List<Widget> contactRows = [];
     final phones = _item.allPhones;
@@ -2087,17 +2211,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                     () => _openOwnerEdit(lang),
                   ),
                 ),
-                const SizedBox(width: 8),
-              ],
-              if (_isAdmin && !_item.id.startsWith('default_')) ...[
-                Center(
-                  child: _orgCircleNavBtn(
-                    Icons.delete_outline_rounded,
-                    _isDeleting ? () {} : () => _handleAdminDelete(lang),
-                    iconColor: const Color(0xFFDC2626),
-                  ),
-                ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 5),
               ],
               Center(
                 child: _orgCircleNavBtn(
@@ -2105,10 +2219,10 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                   () => _shareItem(lang),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 5),
               Center(
                 child: Padding(
-                  padding: const EdgeInsets.only(right: 14),
+                  padding: EdgeInsets.only(right: showMoreMenu ? 0 : 12),
                   child: _orgCircleNavBtn(
                     isFav
                         ? Icons.favorite_rounded
@@ -2120,6 +2234,15 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                   ),
                 ),
               ),
+              if (showMoreMenu) ...[
+                const SizedBox(width: 5),
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: _buildMoreReportMenu(lang),
+                  ),
+                ),
+              ],
             ],
             flexibleSpace: LayoutBuilder(
               builder: (context, constraints) {
@@ -2136,10 +2259,8 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                       ),
                       Positioned(
                         top: topPad,
-                        left: isCollapsed ? 58 : 0,
-                        right: isCollapsed
-                            ? (_isAdmin ? 196 : (_canEditItem ? 148 : 104))
-                            : 0,
+                        left: isCollapsed ? 54 : 54,
+                        right: rightTitleInset,
                         height: kToolbarHeight,
                         child: IgnorePointer(
                           child: Center(
@@ -2242,10 +2363,16 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                     ],
                   ),
                 ),
-                if (joinedActionButtons.isNotEmpty)
+                if (hasActionRow)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    child: Row(children: joinedActionButtons),
+                    child: _buildDetailActionRow(
+                      lang,
+                      phone: phone,
+                      whatsapp: whatsapp,
+                      has2Gis: has2Gis,
+                      query2Gis: query2Gis,
+                    ),
                   ),
                 if (hasPhotos) ...[
                   Padding(
@@ -2712,56 +2839,6 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
     );
   }
 
-  Widget _orgActionButton({
-    IconData? icon,
-    double iconSize = 18,
-    Widget? leading,
-    required String label,
-    required Color bg,
-    Color? iconColor,
-    required Color textColor,
-    required VoidCallback onTap,
-  }) {
-    return SizedBox(
-      height: 44,
-      child: Material(
-        color: bg,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (leading != null)
-                  leading
-                else if (icon != null)
-                  Icon(icon, size: iconSize, color: iconColor ?? textColor),
-                const SizedBox(width: 5),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      style: GoogleFonts.inter(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: textColor,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildOrgPhotoStrip() {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -3050,46 +3127,8 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
         isOpen ? const Color(0xFF16A879) : const Color(0xFFEF4444);
     final String statusLabel =
         TranslationService.t(isOpen ? 'dir_open_now' : 'dir_closed_now', lang);
-
-    final List<Widget> secondaryActions = [
-      if (whatsapp.isNotEmpty)
-        Expanded(
-          child: _pastelActionButton(
-            height: 44,
-            leading: const WhatsAppIcon(size: 20),
-            label: TranslationService.t('dir_whatsapp', lang),
-            bg: const Color(0xFFE7F7EE),
-            textColor: const Color(0xFF172033),
-            onTap: () => DirectoryActionHelpers.openWhatsApp(
-              context,
-              whatsapp,
-              title: _item.title,
-            ),
-          ),
-        ),
-      if (has2Gis)
-        Expanded(
-          child: _pastelActionButton(
-            height: 44,
-            icon: Icons.location_on_rounded,
-            iconColor: const Color(0xFF2563EB),
-            label: TranslationService.t('dir_2gis', lang),
-            bg: const Color(0xFFF1F5FD),
-            textColor: const Color(0xFF172033),
-            onTap: () => DirectoryActionHelpers.open2Gis(
-              context,
-              customUrl: _item.twoGisUrl,
-              query: query2Gis,
-            ),
-          ),
-        ),
-    ];
-
-    final List<Widget> joinedSecondaryActions = [];
-    for (int i = 0; i < secondaryActions.length; i++) {
-      if (i > 0) joinedSecondaryActions.add(const SizedBox(width: 10));
-      joinedSecondaryActions.add(secondaryActions[i]);
-    }
+    final bool hasActionRow =
+        phone.isNotEmpty || whatsapp.isNotEmpty || has2Gis;
 
     return Container(
       width: double.infinity,
@@ -3282,128 +3321,15 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
               ],
             ),
           ],
-          if (phone.isNotEmpty) ...[
+          if (hasActionRow) ...[
             const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 46,
-                    child: ElevatedButton(
-                      onPressed: () => DirectoryActionHelpers.callPhones(
-                        context,
-                        _item.allPhones,
-                        lang: lang,
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFE8F1FE),
-                        foregroundColor: const Color(0xFF2563EB),
-                        side: const BorderSide(color: Color(0xFFC7DCFD)),
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.call_rounded,
-                            size: 18,
-                            color: Color(0xFF2563EB),
-                          ),
-                          const SizedBox(width: 7),
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                TranslationService.t('dir_call', lang),
-                                maxLines: 1,
-                                style: GoogleFonts.inter(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                if (whatsapp.isNotEmpty) ...[
-                  const SizedBox(width: 8),
-                  Tooltip(
-                    message: TranslationService.t('dir_whatsapp', lang),
-                    child: SizedBox(
-                      width: 48,
-                      height: 46,
-                      child: Material(
-                        color: const Color(0xFFE7F7EE),
-                        borderRadius: BorderRadius.circular(14),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(14),
-                          onTap: () => DirectoryActionHelpers.openWhatsApp(
-                            context,
-                            whatsapp,
-                            title: _item.title,
-                          ),
-                          child: const Center(
-                            child: WhatsAppIcon(size: 24),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-                if (has2Gis) ...[
-                  const SizedBox(width: 8),
-                  Tooltip(
-                    message: TranslationService.t('dir_2gis', lang),
-                    child: SizedBox(
-                      width: 52,
-                      height: 46,
-                      child: Material(
-                        color: const Color(0xFFEAF1FE),
-                        borderRadius: BorderRadius.circular(14),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(14),
-                          onTap: () => DirectoryActionHelpers.open2Gis(
-                            context,
-                            customUrl: _item.twoGisUrl,
-                            query: query2Gis,
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Icons.location_on_rounded,
-                                size: 19,
-                                color: Color(0xFF2563EB),
-                              ),
-                              Text(
-                                TranslationService.t('dir_2gis', lang),
-                                maxLines: 1,
-                                style: GoogleFonts.inter(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF2563EB),
-                                  height: 1.1,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+            _buildDetailActionRow(
+              lang,
+              phone: phone,
+              whatsapp: whatsapp,
+              has2Gis: has2Gis,
+              query2Gis: query2Gis,
             ),
-          ] else if (joinedSecondaryActions.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Row(children: joinedSecondaryActions),
           ],
         ],
       ),
@@ -4223,22 +4149,114 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Stack(
-                      children: [
-                        if (dish.allPhotos.isNotEmpty)
+                    if (dish.allPhotos.isNotEmpty)
+                      Stack(
+                        children: [
                           _DishPhotoCarousel(
                             photos: dish.allPhotos,
                             title: dish.name,
                             subtitle: priceText,
                             isHotSprings: _isHotSprings,
                             edgeToEdge: true,
-                          )
-                        else
+                          ),
+                          Positioned(
+                            top: 8,
+                            left: 0,
+                            right: 0,
+                            child: Center(
+                              child: Container(
+                                width: 36,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.78),
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            top: 12,
+                            left: 12,
+                            child: Material(
+                              color: Colors.white.withValues(alpha: 0.92),
+                              shape: const CircleBorder(),
+                              elevation: 2,
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () => Navigator.pop(ctx),
+                                child: const SizedBox(
+                                  width: 36,
+                                  height: 36,
+                                  child: Icon(
+                                    Icons.arrow_back_rounded,
+                                    size: 19,
+                                    color: Color(0xFF172033),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox(height: 8),
                           Container(
-                            height: 156,
+                            width: 36,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFCBD5E1),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                            child: Row(
+                              children: [
+                                Material(
+                                  color: const Color(0xFFF2F6FE),
+                                  shape: const CircleBorder(),
+                                  child: InkWell(
+                                    customBorder: const CircleBorder(),
+                                    onTap: () => Navigator.pop(ctx),
+                                    child: const SizedBox(
+                                      width: 36,
+                                      height: 36,
+                                      child: Icon(
+                                        Icons.arrow_back_rounded,
+                                        size: 19,
+                                        color: Color(0xFF172033),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    DirectoryActionHelpers.capitalizeFirst(
+                                      _item.title,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            height: 112,
                             width: double.infinity,
-                            decoration: const BoxDecoration(
-                              gradient: LinearGradient(
+                            margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(18),
+                              gradient: const LinearGradient(
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                                 colors: [Color(0xFFF2F6FE), Color(0xFFE6EEFD)],
@@ -4249,91 +4267,83 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                                 _isHotSprings
                                     ? Icons.hot_tub_rounded
                                     : Icons.restaurant_menu_rounded,
-                                size: 46,
+                                size: 42,
                                 color: const Color(0xFF2563EB),
                               ),
                             ),
                           ),
-                        Positioned(
-                          top: 12,
-                          left: 12,
-                          child: Material(
-                            color: Colors.white.withValues(alpha: 0.92),
-                            shape: const CircleBorder(),
-                            elevation: 2,
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: () => Navigator.pop(ctx),
-                              child: const SizedBox(
-                                width: 38,
-                                height: 38,
-                                child: Icon(
-                                  Icons.arrow_back_rounded,
-                                  size: 20,
-                                  color: Color(0xFF172033),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
+                            mainAxisAlignment: dish.category.trim().isNotEmpty
+                                ? MainAxisAlignment.spaceBetween
+                                : MainAxisAlignment.start,
                             children: [
-                              Flexible(
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFFF4E8),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        _isHotSprings
-                                            ? Icons.sell_outlined
-                                            : Icons
-                                                .local_fire_department_rounded,
-                                        size: 14,
-                                        color: const Color(0xFFEA580C),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Flexible(
-                                        child: Text(
-                                          TranslationService
-                                              .translateDirectorySubCategory(
-                                            dish.category,
-                                            lang,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.inter(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w600,
-                                            color: const Color(0xFFC2410C),
+                              if (dish.category.trim().isNotEmpty) ...[
+                                Flexible(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFF4E8),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          _isHotSprings
+                                              ? Icons.sell_outlined
+                                              : Icons
+                                                  .local_fire_department_rounded,
+                                          size: 14,
+                                          color: const Color(0xFFEA580C),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Flexible(
+                                          child: Text(
+                                            TranslationService
+                                                .translateDirectorySubCategory(
+                                              dish.category,
+                                              lang,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: GoogleFonts.inter(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: const Color(0xFFC2410C),
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
-                                priceText,
-                                style: GoogleFonts.inter(
-                                  fontSize: 21,
-                                  fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF2563EB),
+                                const SizedBox(width: 12),
+                              ],
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: dish.category.trim().isNotEmpty
+                                      ? Alignment.centerRight
+                                      : Alignment.centerLeft,
+                                  child: Text(
+                                    priceText,
+                                    maxLines: 1,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 21,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF2563EB),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
@@ -4667,56 +4677,6 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
         ),
       );
     }
-  }
-
-  Widget _pastelActionButton({
-    IconData? icon,
-    Widget? leading,
-    required String label,
-    required Color bg,
-    Color? iconColor,
-    required Color textColor,
-    required VoidCallback onTap,
-    double height = 46,
-  }) {
-    return SizedBox(
-      height: height,
-      child: Material(
-        color: bg,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (leading != null)
-                  leading
-                else if (icon != null)
-                  Icon(icon, size: 18, color: iconColor ?? textColor),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      style: GoogleFonts.inter(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: textColor,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   bool _hasDistinctDishDescription(DirectoryMenuItem dish) {

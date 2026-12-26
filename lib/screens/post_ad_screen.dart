@@ -73,6 +73,10 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
   bool _isSubmitting = false;
   String _uploadStatus = '';
   static const int _maxPhotos = 8;
+  static const double _sectionGap = 20;
+  static const double _fieldGap = 16;
+  static const double _counterFieldGap = 6;
+  static const double _labelGap = 8;
   Timer? _draftDebounce;
   bool _draftClearedOnSubmit = false;
   bool _hadDraftContent = false;
@@ -304,7 +308,7 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
         child: Stack(
           children: [
             SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
               physics: const BouncingScrollPhysics(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,7 +340,7 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
                     onRemoveVideo: () => setState(() { _videoFile = null; _saveDraft(immediate: true); }),
                     onRemoveExistingVideo: () => setState(() { _existingVideoUrl = null; }),
                   ),
-                  const SizedBox(height: 30),
+                  const SizedBox(height: _sectionGap),
                   CategorySelector(
                     categories: categories,
                     selectedCategoryId: _selectedCategory,
@@ -355,13 +359,13 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
                     }),
                   ),
                   _buildCategorySpecs(),
-                  const SizedBox(height: 30),
+                  const SizedBox(height: _sectionGap),
                   _buildFormFields(),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: _sectionGap),
                   _buildOptions(),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: _sectionGap),
                   _buildActionButtons(),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 24),
                 ],
               ),
             ),
@@ -381,7 +385,7 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
       maxLength: 50, 
       onChanged: (_) => _onTitleOrDescriptionInput(),
     ),
-    const SizedBox(height: 20),
+    const SizedBox(height: _counterFieldGap),
     PostAdInput(
       label: TranslationService.t('description_label', widget.lang), 
       controller: _descriptionController, 
@@ -393,7 +397,7 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
       maxLength: 2000,
       onChanged: (_) => _onTitleOrDescriptionInput(),
     ),
-    const SizedBox(height: 20),
+    const SizedBox(height: _counterFieldGap),
     if (_selectedCategory != 'Отдам даром' && _selectedCategory != 'Бюро находок') ...[
       if (!_isNegotiablePrice)
         PostAdInput(
@@ -424,10 +428,10 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
             _buildNegotiableChip(),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: _labelGap),
         _buildNegotiableCard(),
       ],
-      const SizedBox(height: 20),
+      const SizedBox(height: _fieldGap),
     ],
     PostAdInput(
       label: TranslationService.t('phone_contact', widget.lang), 
@@ -439,14 +443,16 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
       onChanged: (_) => _saveDraft(),
       prefixIcon: const Icon(Icons.phone_outlined, color: Color(0xFF667085), size: 20),
     ),
-    const SizedBox(height: 20),
+    const SizedBox(height: _fieldGap),
     LocationSelector(
       selectedLocation: _selectedLocation, 
       displayCities: KazakhstanLocations.getAllLocations(),
       onLocationSelected: (loc) => setState(() { _selectedLocation = loc; _saveDraft(immediate: true); })
     ),
-    const SizedBox(height: 20),
-    if (_selectedCategory != 'Малбазар' && _selectedCategory != 'Недвижимость' && _selectedCategory != 'Бюро находок') _buildConditionSelector(),
+    if (_selectedCategory != 'Малбазар' && _selectedCategory != 'Недвижимость' && _selectedCategory != 'Бюро находок') ...[
+      const SizedBox(height: _fieldGap),
+      _buildConditionSelector(),
+    ],
   ]);
 
   Widget _buildCategorySpecs() {
@@ -497,7 +503,7 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
       child: child is SizedBox
           ? child
           : Padding(
-              padding: const EdgeInsets.only(top: 30),
+              padding: const EdgeInsets.only(top: _sectionGap),
               child: child,
             ),
     );
@@ -579,7 +585,7 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
           color: const Color(0xFF0F172A),
         ),
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: _labelGap),
       Row(children: [
         _conditionBtn('Новый'),
         const SizedBox(width: 10),
@@ -759,7 +765,7 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
         ],
       ),
     ),
-    const SizedBox(height: 24),
+    const SizedBox(height: _fieldGap),
     SizedBox(
       width: double.infinity, 
       height: 56, 

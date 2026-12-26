@@ -238,7 +238,13 @@ function buildNewDirectoryTelegramMessage({ itemId, item, timeStr, isEdit = fals
 
   const locParts = [city, address].filter(Boolean);
   if (locParts.length > 0) lines.push(`📍 <b>Адрес:</b> ${escapeHtml(locParts.join(', '))}`);
-  if (phone) lines.push(`📞 <b>Телефон:</b> <code>${escapeHtml(phone)}</code>`);
+  const extraPhones = Array.isArray(item.extraPhones)
+    ? item.extraPhones.map((p) => String(p || '').trim()).filter(Boolean)
+    : [];
+  const allPhones = [phone, ...extraPhones.filter((p) => p !== phone)].filter(Boolean);
+  if (allPhones.length > 0) {
+    lines.push(`📞 <b>Телефон:</b> ${allPhones.map((p) => `<code>${escapeHtml(p)}</code>`).join(', ')}`);
+  }
   if (whatsapp && whatsapp !== phone) lines.push(`💬 <b>WhatsApp:</b> <code>${escapeHtml(whatsapp)}</code>`);
   if (delivery) lines.push(`🚚 <b>Доставка:</b> ${escapeHtml(delivery)}`);
   const payments = Array.isArray(item.paymentMethods) ? item.paymentMethods.filter(Boolean) : [];
@@ -289,7 +295,17 @@ exports.onNewAdCreated = onDocumentCreated('ads/{adId}', async (event) => {
     const telegramText = buildNewAdTelegramMessage({ adId, ad, timeStr });
     const telegramBot = require('./telegram_bot');
     const adPhotos = Array.isArray(ad.images) ? ad.images : [];
-    await telegramBot.tgSendWithPhotos(adminChatId, telegramText, adPhotos);
+    const adKeyboard = ad.status === 'pending'
+      ? [[
+          { text: '✅ Одобрить', callback_data: `approve_ad|${adId}` },
+          { text: '❌ Отклонить', callback_data: `reject_ad|${adId}` },
+        ]]
+      : [[
+          { text: '❌ Отклонить (Снять с публикации)', callback_data: `reject_ad|${adId}` },
+        ]];
+    await telegramBot.tgSendWithPhotos(adminChatId, telegramText, adPhotos, {
+      reply_markup: { inline_keyboard: adKeyboard },
+    });
     console.log(`[onNewAdCreated] Telegram sent for ad ${adId} (photos=${adPhotos.length})`);
   } catch (err) {
     console.error('[onNewAdCreated] Telegram send error (fail-silent):', err);
@@ -332,7 +348,17 @@ exports.onNewDirectoryItemCreated = onDocumentCreated('directory_items/{itemId}'
     const telegramText = buildNewDirectoryTelegramMessage({ itemId, item, timeStr });
     const telegramBot = require('./telegram_bot');
     const photos = collectDirectoryPhotos(item);
-    await telegramBot.tgSendWithPhotos(adminChatId, telegramText, photos);
+    const dirKeyboard = item.status === 'pending'
+      ? [[
+          { text: '✅ Одобрить', callback_data: `approve_dir|${itemId}` },
+          { text: '❌ Отклонить', callback_data: `reject_dir|${itemId}` },
+        ]]
+      : [[
+          { text: '❌ Отклонить (Снять с публикации)', callback_data: `reject_dir|${itemId}` },
+        ]];
+    await telegramBot.tgSendWithPhotos(adminChatId, telegramText, photos, {
+      reply_markup: { inline_keyboard: dirKeyboard },
+    });
     console.log(`[onNewDirectoryItemCreated] Telegram sent for directory item ${itemId} (photos=${photos.length})`);
   } catch (err) {
     console.error('[onNewDirectoryItemCreated] Telegram send error (fail-silent):', err);
@@ -385,7 +411,13 @@ exports.onDirectoryItemUpdated = onDocumentUpdated('directory_items/{itemId}', a
     });
     const telegramBot = require('./telegram_bot');
     const photos = collectDirectoryPhotos(after);
-    await telegramBot.tgSendWithPhotos(adminChatId, telegramText, photos);
+    const dirKeyboard = [[
+      { text: '✅ Одобрить', callback_data: `approve_dir|${itemId}` },
+      { text: '❌ Отклонить', callback_data: `reject_dir|${itemId}` },
+    ]];
+    await telegramBot.tgSendWithPhotos(adminChatId, telegramText, photos, {
+      reply_markup: { inline_keyboard: dirKeyboard },
+    });
     console.log(`[onDirectoryItemUpdated] Telegram sent for directory item ${itemId} (photos=${photos.length})`);
   } catch (err) {
     console.error('[onDirectoryItemUpdated] Telegram send error (fail-silent):', err);

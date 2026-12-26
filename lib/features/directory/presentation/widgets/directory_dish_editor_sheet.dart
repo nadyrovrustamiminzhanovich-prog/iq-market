@@ -500,7 +500,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                 children: [
                   // Card 1: Photos
                   Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
@@ -604,11 +604,11 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
 
                   // Card 2: Main info
                   Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
@@ -658,7 +658,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 6),
                         if (_isEmergency)
                           TextField(
                             controller: _phoneCtrl,
@@ -723,7 +723,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                             ),
                           ),
                         if (!_isService) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 14),
                           Wrap(
                             spacing: 7,
                             runSpacing: 7,
@@ -763,11 +763,11 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
 
                   // Card 3: Description
                   Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(16),

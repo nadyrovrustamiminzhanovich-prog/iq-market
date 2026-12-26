@@ -1436,10 +1436,26 @@ class _DirectoryItemCard extends StatelessWidget {
                             label: TranslationService.t('dir_whatsapp', lang),
                             bg: const Color(0xFFE7F8EE),
                             fg: const Color(0xFF15803D),
+                            borderColor: const Color(0xFFBBEAD0),
                             onTap: () => DirectoryActionHelpers.openWhatsApp(
                               context,
                               item.whatsapp,
                               title: item.title,
+                            ),
+                          ),
+                        )
+                      else if (has2Gis)
+                        Expanded(
+                          child: _pillButton(
+                            icon: Icons.location_on_rounded,
+                            label: TranslationService.t('dir_2gis', lang),
+                            bg: const Color(0xFFE8F1FE),
+                            fg: const Color(0xFF2563EB),
+                            borderColor: const Color(0xFFC7DCFD),
+                            onTap: () => DirectoryActionHelpers.open2Gis(
+                              context,
+                              customUrl: item.twoGisUrl,
+                              query: query2Gis,
                             ),
                           ),
                         ),
@@ -1450,7 +1466,11 @@ class _DirectoryItemCard extends StatelessWidget {
                           child: Material(
                             key: const ValueKey('dir_card_wa_btn'),
                             color: const Color(0xFFE7F8EE),
-                            borderRadius: BorderRadius.circular(12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: const BorderSide(color: Color(0xFFBBEAD0)),
+                            ),
+                            clipBehavior: Clip.antiAlias,
                             child: InkWell(
                               borderRadius: BorderRadius.circular(12),
                               onTap: () => DirectoryActionHelpers.openWhatsApp(
@@ -1459,32 +1479,40 @@ class _DirectoryItemCard extends StatelessWidget {
                                 title: item.title,
                               ),
                               child: const SizedBox(
-                                width: 42,
+                                width: 44,
                                 height: 42,
                                 child: Center(
-                                  child: WhatsAppIcon(size: 26),
+                                  child: WhatsAppIcon(size: 24),
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ],
-                      if ((hasPhone || hasWa) && has2Gis)
+                      if ((hasPhone || hasWa) && has2Gis) ...[
                         const SizedBox(width: 8),
-                      if (has2Gis)
                         Tooltip(
                           message: TranslationService.t('dir_2gis', lang),
-                          child: InkWell(
+                          child: Material(
                             key: const ValueKey('dir_card_2gis_btn'),
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: () => DirectoryActionHelpers.open2Gis(
-                              context,
-                              customUrl: item.twoGisUrl,
-                              query: query2Gis,
+                            color: const Color(0xFFE8F1FE),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: const BorderSide(color: Color(0xFFC7DCFD)),
                             ),
-                            child: const _MiniMapBadge(),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => DirectoryActionHelpers.open2Gis(
+                                context,
+                                customUrl: item.twoGisUrl,
+                                query: query2Gis,
+                              ),
+                              child: const _MiniMapBadge(),
+                            ),
                           ),
                         ),
+                      ],
                     ],
                   ),
                 ],
@@ -1575,33 +1603,36 @@ class _MiniMapBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 42,
+    return SizedBox(
+      width: 46,
       height: 42,
-      decoration: BoxDecoration(
-        color: const Color(0xFFEAF1FE),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFD6E4FF)),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(
-            Icons.location_on_rounded,
-            size: 18,
-            color: Color(0xFF2563EB),
-          ),
-          Text(
-            '2GIS',
-            maxLines: 1,
-            style: GoogleFonts.inter(
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFF2563EB),
-              height: 1.05,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.location_on_rounded,
+                  size: 17,
+                  color: Color(0xFF2563EB),
+                ),
+                Text(
+                  '2GIS',
+                  maxLines: 1,
+                  style: GoogleFonts.inter(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF2563EB),
+                    height: 1.0,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

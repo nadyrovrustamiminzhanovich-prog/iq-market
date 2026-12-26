@@ -69,6 +69,9 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   );
 
   static const int _maxPhotos = 3;
+  static const double _cardGap = 14;
+  static const double _fieldGap = 16;
+  static const double _labelGap = 8;
 
   final _titleController = TextEditingController();
   final _phoneController = TextEditingController();
@@ -1105,9 +1108,11 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
           children: [
             _buildTopTabSwitcher(lang),
             Expanded(
-              child: _activeTab == 0
-                  ? _buildMainInfoTab(lang)
-                  : _buildAdditionalTab(lang),
+              child: ClipRect(
+                child: _activeTab == 0
+                    ? _buildMainInfoTab(lang)
+                    : _buildAdditionalTab(lang),
+              ),
             ),
           ],
         ),
@@ -1149,9 +1154,13 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
 
     return Container(
       width: double.infinity,
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      margin: const EdgeInsets.only(bottom: 10),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(
+          bottom: BorderSide(color: Color(0xFFEEF2F8)),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
       child: Column(
         children: [
           Padding(
@@ -1185,40 +1194,48 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => setState(() => _activeTab = 0),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      TranslationService.t('dir_tab_main_info', lang),
-                      maxLines: 1,
-                      style: GoogleFonts.inter(
-                        fontSize: 12.5,
-                        fontWeight:
-                            !onStep2 ? FontWeight.w700 : FontWeight.w500,
-                        color: !onStep2
-                            ? const Color(0xFF172033)
-                            : const Color(0xFF64748B),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        TranslationService.t('dir_tab_main_info', lang),
+                        maxLines: 1,
+                        style: GoogleFonts.inter(
+                          fontSize: 12.5,
+                          fontWeight:
+                              !onStep2 ? FontWeight.w700 : FontWeight.w500,
+                          color: !onStep2
+                              ? const Color(0xFF172033)
+                              : const Color(0xFF64748B),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 24),
               Expanded(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => setState(() => _activeTab = 1),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      TranslationService.t('dir_tab_additional', lang),
-                      maxLines: 1,
-                      style: GoogleFonts.inter(
-                        fontSize: 12.5,
-                        fontWeight:
-                            onStep2 ? FontWeight.w700 : FontWeight.w500,
-                        color: onStep2
-                            ? const Color(0xFF172033)
-                            : const Color(0xFF64748B),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        TranslationService.t('dir_tab_additional', lang),
+                        maxLines: 1,
+                        style: GoogleFonts.inter(
+                          fontSize: 12.5,
+                          fontWeight:
+                              onStep2 ? FontWeight.w700 : FontWeight.w500,
+                          color: onStep2
+                              ? const Color(0xFF172033)
+                              : const Color(0xFF64748B),
+                        ),
                       ),
                     ),
                   ),
@@ -1234,10 +1251,10 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   Widget _buildMainInfoTab(String lang) {
     return ListView(
       key: const ValueKey('dir_submit_tab_0'),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
       children: [
         Container(
-          margin: const EdgeInsets.only(bottom: 12),
+          margin: const EdgeInsets.only(bottom: _cardGap),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: const Color(0xFFEEF4FF),
@@ -1290,17 +1307,17 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
             children: [
               // 1. Категория *
               _fieldLabel(TranslationService.t('dir_category_req', lang)),
-              const SizedBox(height: 6),
+              const SizedBox(height: _labelGap),
               _selectorTile(
                 leading: DirectorySectionIcon(section: _section, size: 26),
                 text: _section.flatTitle(lang),
                 onTap: () => _showSectionPickerSheet(lang),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: _fieldGap),
 
               // 2. Подкатегория *
               _fieldLabel(TranslationService.t('dir_subcat_req', lang)),
-              const SizedBox(height: 6),
+              const SizedBox(height: _labelGap),
               _selectorTile(
                 leading: Icon(
                   _section.fallbackIcon,
@@ -1313,7 +1330,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                 ),
                 onTap: () => _showSubCategoryPickerSheet(lang),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: _fieldGap),
 
               // 3. Название организации *
               _fieldLabel(
@@ -1327,7 +1344,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                   lang,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: _labelGap),
               TextFormField(
                 controller: _titleController,
                 maxLength: 100,
@@ -1350,7 +1367,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                     ? TranslationService.t('dir_title_err', lang)
                     : null,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: _fieldGap),
 
               // 4. Город * + Адрес
               Row(
@@ -1362,7 +1379,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _fieldLabel(TranslationService.t('dir_city_req', lang)),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: _labelGap),
                         Material(
                           color: AppColors.bgLight,
                           borderRadius: BorderRadius.circular(14),
@@ -1444,7 +1461,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                             lang,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: _labelGap),
                         TextFormField(
                           controller: _addressController,
                           textCapitalization: TextCapitalization.sentences,
@@ -1473,11 +1490,11 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: _fieldGap),
 
               // 5. Телефон *
               _fieldLabel(TranslationService.t('dir_phone_req', lang)),
-              const SizedBox(height: 6),
+              const SizedBox(height: _labelGap),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1621,7 +1638,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                   ),
                 ),
               if (!_sameWhatsApp && !_isShortEmergencyNumber) ...[
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 TextFormField(
                   controller: _whatsappController,
                   keyboardType: TextInputType.phone,
@@ -1646,7 +1663,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                   },
                 ),
               ],
-              const SizedBox(height: 14),
+              const SizedBox(height: _fieldGap),
 
               // 6. Фотографии (до 3 шт.)
               _fieldLabel(
@@ -1657,18 +1674,18 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                   lang,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: _labelGap),
               _buildCoverPhotosRow(lang),
 
               // 7. Меню и блюда (для Кафе и Баз отдыха — перенесено со 2-й вкладки на 1-ю!)
               if (_hasCatalog) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: _fieldGap),
                 _buildMenuCardOnMainTab(lang),
               ],
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: _cardGap),
         SizedBox(
           width: double.infinity,
           height: 52,
@@ -2082,28 +2099,28 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         Expanded(
           child: ListView(
             key: const ValueKey('dir_submit_tab_1'),
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
             children: [
               if (!_isShortEmergencyNumber) ...[
                 _buildCollapsiblePaymentCard(lang),
-                const SizedBox(height: 12),
+                const SizedBox(height: _cardGap),
               ],
               _buildCollapsibleScheduleCard(lang),
               if (_hasOptionalServices) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: _cardGap),
                 _buildOptionalServicesCard(lang),
               ],
               if (_supportsDelivery) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: _cardGap),
                 _buildDeliveryCard(lang),
               ],
               if (_section == DirectorySection.hotSprings) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: _cardGap),
                 _buildHotSpringsTagsCard(lang),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: _cardGap),
               _buildDescriptionCard(lang),
-              const SizedBox(height: 12),
+              const SizedBox(height: _cardGap),
               _buildCollapsibleSocialAndMapCard(lang),
             ],
           ),
@@ -2348,6 +2365,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
           children: [
             Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: GoogleFonts.inter(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -2355,50 +2374,66 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
               ),
             ),
             const SizedBox(height: 6),
-            InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: onTap,
-              child: Container(
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(
-                  color: AppColors.bgLight,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: value != null
-                        ? const Color(0xFF93C5FD)
-                        : const Color(0xFFE4E9F2),
-                  ),
+            Material(
+              color: AppColors.bgLight,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(
+                  color: value != null
+                      ? const Color(0xFF93C5FD)
+                      : const Color(0xFFE4E9F2),
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.schedule_rounded,
-                      size: 17,
-                      color: value != null
-                          ? AppColors.primary
-                          : AppColors.subtextLight,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
                     ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          value != null
-                              ? DirectoryScheduleHelpers.formatTimeOfDay(value)
-                              : '--:--',
-                          maxLines: 1,
-                          style: GoogleFonts.inter(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: value != null
-                                ? AppColors.textDark
-                                : AppColors.subtextDark,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          size: 18,
+                          color: value != null
+                              ? AppColors.primary
+                              : AppColors.subtextLight,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                value != null
+                                    ? DirectoryScheduleHelpers.formatTimeOfDay(
+                                        value,
+                                      )
+                                    : '--:--',
+                                maxLines: 1,
+                                style: GoogleFonts.inter(
+                                  fontSize: 14.5,
+                                  height: 1.15,
+                                  letterSpacing: 0.4,
+                                  fontWeight: FontWeight.w700,
+                                  color: value != null
+                                      ? AppColors.textDark
+                                      : AppColors.subtextDark,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -2568,6 +2603,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                   ),
                   const SizedBox(height: 14),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       timePickerCard(
                         TranslationService.t('dir_sched_open_label', lang),
@@ -3436,8 +3472,9 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   Widget _fieldLabel(String text) => Text(
         text,
         style: GoogleFonts.inter(
-          fontSize: 13,
+          fontSize: 13.5,
           fontWeight: FontWeight.w600,
+          height: 1.25,
           color: AppColors.textDark,
         ),
       );
