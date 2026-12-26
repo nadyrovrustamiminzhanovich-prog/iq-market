@@ -214,8 +214,8 @@ void main() {
       expect(tester.takeException(), isNull,
           reason: 'Overflow on Dish Detail Sheet at $size');
 
-      // Close sheet via back arrow inside sheet
-      await tester.tap(find.byIcon(Icons.arrow_back_rounded).last);
+      // Close sheet via close button inside sheet
+      await tester.tap(find.byIcon(Icons.close_rounded).last);
       await tester.pumpAndSettle();
 
       // Switch to About tab -> check compact contacts card & pinned header clearance
@@ -241,7 +241,9 @@ void main() {
       await tester.drag(find.byType(ListView).last, const Offset(0, -350));
       await tester.pumpAndSettle();
       expect(find.text('Мы в соцсетях'), findsOneWidget);
-      expect(find.text('@uyut_chundzha'), findsOneWidget);
+      expect(find.byTooltip('Instagram'), findsOneWidget);
+      expect(find.byTooltip('TikTok'), findsNothing);
+      expect(find.text('@uyut_chundzha'), findsNothing);
       expect(tester.takeException(), isNull,
           reason: 'Overflow on About tab at $size');
     }
@@ -295,7 +297,7 @@ void main() {
     expect(find.text('Позвонить для записи'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byIcon(Icons.arrow_back_rounded).last);
+    await tester.tap(find.byIcon(Icons.close_rounded).last);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('О клинике'));
@@ -784,7 +786,9 @@ void main() {
       expect(find.text('Контакты и график'), findsOneWidget);
       expect(find.text('На карте'), findsOneWidget);
       expect(find.text('Мы в соцсетях'), findsOneWidget);
-      expect(find.text('@akimat_uigur'), findsNWidgets(2));
+      expect(find.byTooltip('Instagram'), findsOneWidget);
+      expect(find.byTooltip('TikTok'), findsOneWidget);
+      expect(find.text('@akimat_uigur'), findsNothing);
       await tester.drag(
         find.byType(CustomScrollView),
         const Offset(0, -300),

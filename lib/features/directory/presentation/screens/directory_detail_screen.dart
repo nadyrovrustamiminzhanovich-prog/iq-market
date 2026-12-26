@@ -1909,67 +1909,43 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
   }) {
     final hasInstagram = _item.instagramUrl.trim().isNotEmpty;
     final hasTikTok = _item.tiktokUrl.trim().isNotEmpty;
+    if (!hasInstagram && !hasTikTok) return const SizedBox.shrink();
     return _orgCard(
       margin: margin,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
         children: [
-          Text(
-            TranslationService.t('dir_we_in_socials', lang),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFF172033),
+          Expanded(
+            child: Text(
+              TranslationService.t('dir_we_in_socials', lang),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF172033),
+              ),
             ),
           ),
-          const SizedBox(height: 12),
-          if (hasInstagram && hasTikTok)
-            Row(
-              children: [
-                Expanded(
-                  child: _orgSocialLink(
-                    icon: const _InstagramBrandIcon(size: 20),
-                    handle: _formatSocialHandle(_item.instagramUrl),
-                    onTap: () => DirectoryActionHelpers.openInstagram(
-                      context,
-                      _item.instagramUrl,
-                    ),
-                  ),
-                ),
-                Container(
-                  width: 1,
-                  height: 22,
-                  margin: const EdgeInsets.symmetric(horizontal: 10),
-                  color: const Color(0xFFE4E9F2),
-                ),
-                Expanded(
-                  child: _orgSocialLink(
-                    icon: const _TikTokBrandIcon(size: 20),
-                    handle: _formatSocialHandle(_item.tiktokUrl),
-                    onTap: () => DirectoryActionHelpers.openTikTok(
-                      context,
-                      _item.tiktokUrl,
-                    ),
-                  ),
-                ),
-              ],
-            )
-          else if (hasInstagram)
-            _orgSocialLink(
-              icon: const _InstagramBrandIcon(size: 20),
-              handle: _formatSocialHandle(_item.instagramUrl),
+          const SizedBox(width: 12),
+          if (hasInstagram)
+            _orgSocialIconButton(
+              tooltip: 'Instagram',
+              backgroundColor: const Color(0xFFFFF1F5),
+              borderColor: const Color(0xFFFBD5E1),
+              icon: const _InstagramBrandIcon(size: 22),
               onTap: () => DirectoryActionHelpers.openInstagram(
                 context,
                 _item.instagramUrl,
               ),
-            )
-          else
-            _orgSocialLink(
-              icon: const _TikTokBrandIcon(size: 20),
-              handle: _formatSocialHandle(_item.tiktokUrl),
+            ),
+          if (hasInstagram && hasTikTok) const SizedBox(width: 10),
+          if (hasTikTok)
+            _orgSocialIconButton(
+              tooltip: 'TikTok',
+              backgroundColor: const Color(0xFFF3F5F9),
+              borderColor: const Color(0xFFE2E8F0),
+              icon: const _TikTokBrandIcon(size: 22),
               onTap: () => DirectoryActionHelpers.openTikTok(
                 context,
                 _item.tiktokUrl,
@@ -3043,65 +3019,32 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
     );
   }
 
-  Widget _orgSocialLink({
+  Widget _orgSocialIconButton({
+    required String tooltip,
+    required Color backgroundColor,
+    required Color borderColor,
     required Widget icon,
-    required String handle,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              icon,
-              const SizedBox(width: 7),
-              Flexible(
-                child: Text(
-                  handle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF172033),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-              const Icon(
-                Icons.north_east_rounded,
-                size: 15,
-                color: Color(0xFF64748B),
-              ),
-            ],
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: backgroundColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: borderColor, width: 1),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(child: icon),
           ),
         ),
       ),
     );
-  }
-
-  String _formatSocialHandle(String raw) {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) return trimmed;
-    final extracted = DirectoryActionHelpers.extractHttpUrl(trimmed);
-    if (extracted != null) {
-      final uri = Uri.tryParse(extracted);
-      if (uri != null) {
-        final segments =
-            uri.pathSegments.where((s) => s.trim().isNotEmpty).toList();
-        if (segments.isNotEmpty) {
-          final last = segments.last.trim();
-          return last.startsWith('@') ? last : '@$last';
-        }
-      }
-    }
-    final clean = trimmed.replaceAll(' ', '');
-    return clean.startsWith('@') ? clean : '@$clean';
   }
 
   Widget _buildSummaryCard(String lang, Color accent) {
@@ -4131,6 +4074,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
       backgroundColor: Colors.white,
       clipBehavior: Clip.antiAlias,
       shape: const RoundedRectangleBorder(
@@ -4138,7 +4082,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
       ),
       builder: (ctx) => ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(ctx).size.height * 0.90,
+          maxHeight: MediaQuery.of(ctx).size.height * 0.88,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -4160,37 +4104,43 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                             edgeToEdge: true,
                           ),
                           Positioned(
-                            top: 8,
+                            top: 10,
                             left: 0,
                             right: 0,
-                            child: Center(
-                              child: Container(
-                                width: 36,
-                                height: 4,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.78),
-                                  borderRadius: BorderRadius.circular(2),
+                            child: IgnorePointer(
+                              child: Center(
+                                child: Container(
+                                  width: 38,
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.85),
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                           Positioned(
                             top: 12,
-                            left: 12,
-                            child: Material(
-                              color: Colors.white.withValues(alpha: 0.92),
-                              shape: const CircleBorder(),
-                              elevation: 2,
-                              child: InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: () => Navigator.pop(ctx),
-                                child: const SizedBox(
-                                  width: 36,
-                                  height: 36,
-                                  child: Icon(
-                                    Icons.arrow_back_rounded,
-                                    size: 19,
-                                    color: Color(0xFF172033),
+                            right: 12,
+                            child: Tooltip(
+                              message:
+                                  MaterialLocalizations.of(ctx).closeButtonTooltip,
+                              child: Material(
+                                color: Colors.white.withValues(alpha: 0.94),
+                                shape: const CircleBorder(),
+                                elevation: 2,
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () => Navigator.pop(ctx),
+                                  child: const SizedBox(
+                                    width: 36,
+                                    height: 36,
+                                    child: Icon(
+                                      Icons.close_rounded,
+                                      size: 20,
+                                      color: Color(0xFF172033),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -4202,9 +4152,9 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                       Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 10),
                           Container(
-                            width: 36,
+                            width: 38,
                             height: 4,
                             decoration: BoxDecoration(
                               color: const Color(0xFFCBD5E1),
@@ -4212,27 +4162,156 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                             ),
                           ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                            padding: const EdgeInsets.fromLTRB(20, 12, 14, 12),
                             child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Material(
-                                  color: const Color(0xFFF2F6FE),
-                                  shape: const CircleBorder(),
-                                  child: InkWell(
-                                    customBorder: const CircleBorder(),
-                                    onTap: () => Navigator.pop(ctx),
-                                    child: const SizedBox(
-                                      width: 36,
-                                      height: 36,
-                                      child: Icon(
-                                        Icons.arrow_back_rounded,
-                                        size: 19,
-                                        color: Color(0xFF172033),
+                                Expanded(
+                                  child: Text(
+                                    DirectoryActionHelpers.capitalizeFirst(
+                                      dish.name,
+                                    ),
+                                    style: GoogleFonts.inter(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w800,
+                                      color: const Color(0xFF172033),
+                                      height: 1.22,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Tooltip(
+                                  message: MaterialLocalizations.of(ctx)
+                                      .closeButtonTooltip,
+                                  child: Material(
+                                    color: const Color(0xFFF1F5F9),
+                                    shape: const CircleBorder(),
+                                    child: InkWell(
+                                      customBorder: const CircleBorder(),
+                                      onTap: () => Navigator.pop(ctx),
+                                      child: const SizedBox(
+                                        width: 36,
+                                        height: 36,
+                                        child: Icon(
+                                          Icons.close_rounded,
+                                          size: 20,
+                                          color: Color(0xFF334155),
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 10),
+                              ],
+                            ),
+                          ),
+                          const Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: Color(0xFFEEF2F8),
+                          ),
+                        ],
+                      ),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        dish.allPhotos.isNotEmpty ? 16 : 14,
+                        20,
+                        18,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (dish.allPhotos.isNotEmpty) ...[
+                            Text(
+                              DirectoryActionHelpers.capitalizeFirst(dish.name),
+                              style: GoogleFonts.inter(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF172033),
+                                height: 1.22,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEEF4FF),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: const Color(0xFFDCE7FB),
+                                  ),
+                                ),
+                                child: Text(
+                                  priceText,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 18.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: const Color(0xFF2563EB),
+                                  ),
+                                ),
+                              ),
+                              if (dish.category.trim().isNotEmpty)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFF4E8),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        _isHotSprings
+                                            ? Icons.sell_outlined
+                                            : Icons
+                                                .local_fire_department_rounded,
+                                        size: 14,
+                                        color: const Color(0xFFEA580C),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          TranslationService
+                                              .translateDirectorySubCategory(
+                                            dish.category,
+                                            lang,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.inter(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: const Color(0xFFC2410C),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                          if (_item.title.trim().isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.storefront_outlined,
+                                  size: 15,
+                                  color: Color(0xFF64748B),
+                                ),
+                                const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
                                     DirectoryActionHelpers.capitalizeFirst(
@@ -4241,131 +4320,26 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.inter(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w600,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
                                       color: const Color(0xFF64748B),
                                     ),
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                          Container(
-                            height: 112,
-                            width: double.infinity,
-                            margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(18),
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [Color(0xFFF2F6FE), Color(0xFFE6EEFD)],
-                              ),
-                            ),
-                            child: Center(
-                              child: Icon(
-                                _isHotSprings
-                                    ? Icons.hot_tub_rounded
-                                    : Icons.restaurant_menu_rounded,
-                                size: 42,
-                                color: const Color(0xFF2563EB),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: dish.category.trim().isNotEmpty
-                                ? MainAxisAlignment.spaceBetween
-                                : MainAxisAlignment.start,
-                            children: [
-                              if (dish.category.trim().isNotEmpty) ...[
-                                Flexible(
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFFF4E8),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          _isHotSprings
-                                              ? Icons.sell_outlined
-                                              : Icons
-                                                  .local_fire_department_rounded,
-                                          size: 14,
-                                          color: const Color(0xFFEA580C),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Flexible(
-                                          child: Text(
-                                            TranslationService
-                                                .translateDirectorySubCategory(
-                                              dish.category,
-                                              lang,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: GoogleFonts.inter(
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.w600,
-                                              color: const Color(0xFFC2410C),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                              ],
-                              Flexible(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: dish.category.trim().isNotEmpty
-                                      ? Alignment.centerRight
-                                      : Alignment.centerLeft,
-                                  child: Text(
-                                    priceText,
-                                    maxLines: 1,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 21,
-                                      fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF2563EB),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            DirectoryActionHelpers.capitalizeFirst(dish.name),
-                            style: GoogleFonts.inter(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFF172033),
-                              height: 1.2,
-                            ),
-                          ),
+                          ],
                           if (_hasDistinctDishDescription(dish)) ...[
                             const SizedBox(height: 14),
                             Container(
                               width: double.infinity,
-                              padding: const EdgeInsets.all(16),
+                              padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF2F6FE),
+                                color: const Color(0xFFF8FAFC),
                                 borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: const Color(0xFFE6EDF7),
+                                ),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -4378,9 +4352,9 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                                       lang,
                                     ),
                                     style: GoogleFonts.inter(
-                                      fontSize: 15,
+                                      fontSize: 13.5,
                                       fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF172033),
+                                      color: const Color(0xFF475569),
                                     ),
                                   ),
                                   const SizedBox(height: 6),
@@ -4391,7 +4365,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                                     style: GoogleFonts.inter(
                                       fontSize: 14.5,
                                       height: 1.5,
-                                      color: const Color(0xFF334155),
+                                      color: const Color(0xFF1E293B),
                                     ),
                                   ),
                                 ],
@@ -4402,7 +4376,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                             const SizedBox(height: 14),
                             SizedBox(
                               width: double.infinity,
-                              height: 46,
+                              height: 44,
                               child: OutlinedButton.icon(
                                 onPressed: () {
                                   Navigator.pop(ctx);
@@ -4457,7 +4431,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
               SafeArea(
                 top: false,
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                   decoration: const BoxDecoration(
                     color: Colors.white,
                     border: Border(
@@ -4476,7 +4450,12 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                           ),
                           child: Material(
                             color: const Color(0xFFE7F7EE),
-                            borderRadius: BorderRadius.circular(14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              side: const BorderSide(
+                                color: Color(0xFFBBEAD0),
+                              ),
+                            ),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(14),
                               onTap: () => DirectoryActionHelpers.openWhatsApp(
@@ -4488,9 +4467,9 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                               ),
                               child: const SizedBox(
                                 width: 52,
-                                height: 50,
+                                height: 48,
                                 child: Center(
-                                  child: WhatsAppIcon(size: 26),
+                                  child: WhatsAppIcon(size: 24),
                                 ),
                               ),
                             ),
@@ -4500,7 +4479,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                       ] else if (hasWa && !hasPhone)
                         Expanded(
                           child: SizedBox(
-                            height: 50,
+                            height: 48,
                             child: ElevatedButton.icon(
                               onPressed: () =>
                                   DirectoryActionHelpers.openWhatsApp(
@@ -4543,7 +4522,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                       if (hasPhone)
                         Expanded(
                           child: SizedBox(
-                            height: 50,
+                            height: 48,
                             child: ElevatedButton.icon(
                               onPressed: () => DirectoryActionHelpers.callPhone(
                                 ctx,
@@ -4569,7 +4548,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                                 ),
                               ),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF2563EB),
+                                backgroundColor: const Color(0xFF3B82F6),
                                 foregroundColor: Colors.white,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
@@ -5850,7 +5829,7 @@ class _DishPhotoCarouselState extends State<_DishPhotoCarousel> {
           ? BorderRadius.zero
           : BorderRadius.circular(18),
       child: SizedBox(
-        height: widget.edgeToEdge ? 240 : 220,
+        height: widget.edgeToEdge ? 260 : 220,
         width: double.infinity,
         child: Stack(
           fit: StackFit.expand,
@@ -5883,6 +5862,46 @@ class _DishPhotoCarouselState extends State<_DishPhotoCarousel> {
                           : Icons.restaurant_menu_rounded,
                       size: 42,
                       color: const Color(0xFF2563EB),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 64,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.34),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              height: 52,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.28),
+                      ],
                     ),
                   ),
                 ),
