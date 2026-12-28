@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iqmarket/services/translation_service.dart';
@@ -64,10 +63,10 @@ class HomePromoBanner extends StatelessWidget {
             child: Stack(
               children: [
                 Positioned(
-                  right: -4,
+                  right: 2,
                   top: 0,
                   bottom: 0,
-                  width: 110,
+                  width: 118,
                   child: IgnorePointer(
                     child: isAds
                         ? const _AdsBannerArt()
@@ -75,7 +74,7 @@ class HomePromoBanner extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 15, 112, 15),
+                  padding: const EdgeInsets.fromLTRB(18, 15, 118, 15),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -172,8 +171,8 @@ class _AdsBannerArt extends StatelessWidget {
           right: -18,
           top: -22,
           child: Container(
-            width: 112,
-            height: 112,
+            width: 116,
+            height: 116,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white.withValues(alpha: 0.14),
@@ -181,67 +180,26 @@ class _AdsBannerArt extends StatelessWidget {
           ),
         ),
         Positioned(
-          right: -4,
+          right: -2,
           bottom: -24,
           child: Container(
-            width: 72,
-            height: 72,
+            width: 74,
+            height: 74,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white.withValues(alpha: 0.10),
             ),
           ),
         ),
-        Positioned(
-          right: 78,
-          top: 26,
-          child: Transform.rotate(
-            angle: -math.pi / 7,
-            child: Container(
-              width: 14,
-              height: 3.5,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.72),
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          right: 83,
-          top: 42,
-          child: Container(
-            width: 16,
-            height: 3.5,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.65),
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-        ),
-        Positioned(
-          right: 78,
-          top: 58,
-          child: Transform.rotate(
-            angle: math.pi / 7,
-            child: Container(
-              width: 14,
-              height: 3.5,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.72),
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          right: 16,
-          top: 0,
-          bottom: 0,
-          child: Center(
-            child: Transform.rotate(
-              angle: -math.pi / 12,
-              child: const Icon(
+        Positioned.fill(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
+            child: Image.asset(
+              'assets/images/banner_megaphone_3d.png',
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+              isAntiAlias: true,
+              errorBuilder: (_, __, ___) => const Icon(
                 Icons.campaign_rounded,
                 size: 62,
                 color: Colors.white,
