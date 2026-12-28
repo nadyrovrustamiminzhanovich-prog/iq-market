@@ -48,6 +48,15 @@ class DirectoryDishEditorSheet {
     'Другое',
   ];
 
+  static const List<String> hotelsCategories = [
+    'Стандарт',
+    'Полулюкс',
+    'Люкс',
+    'Семейный',
+    'Хостел / Койко-место',
+    'Другое',
+  ];
+
   static const List<String> medicineCategories = [
     'Приём врача',
     'Диагностика',
@@ -164,13 +173,15 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
           ? DirectorySection.hotSprings
           : DirectorySection.cafe);
   bool get _isHotSprings => _effectiveSection == DirectorySection.hotSprings;
+  bool get _isHotels => _effectiveSection == DirectorySection.hotels;
+  bool get _isRoomSection => _isHotSprings || _isHotels;
   bool get _isMedicine => _effectiveSection == DirectorySection.medicine;
   bool get _isAutoServices =>
       _effectiveSection == DirectorySection.autoServices;
   bool get _isMasters => _effectiveSection == DirectorySection.masters;
   bool get _isEmergency => _effectiveSection == DirectorySection.emergency;
   bool get _isService => _isMedicine || _isAutoServices || _isMasters;
-  bool get _priceOptional => _isAutoServices || _isMasters || _isHotSprings;
+  bool get _priceOptional => _isAutoServices || _isMasters || _isRoomSection;
 
   bool get _isEdit => widget.existingDish != null;
   int get _totalPhotos => _existingPhotoUrls.length + _localPhotos.length;
@@ -189,9 +200,11 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
     _descCtrl = TextEditingController(text: dish?.description ?? '');
 
     final existingCat = dish?.category.trim() ?? '';
-    _categories = _isHotSprings
-        ? [...DirectoryDishEditorSheet.hotSpringsCategories]
-        : _isMedicine
+    _categories = _isHotels
+        ? [...DirectoryDishEditorSheet.hotelsCategories]
+        : _isHotSprings
+            ? [...DirectoryDishEditorSheet.hotSpringsCategories]
+            : _isMedicine
             ? [...DirectoryDishEditorSheet.medicineCategories]
             : _isAutoServices
                 ? [...DirectoryDishEditorSheet.autoServicesCategories]
@@ -224,24 +237,34 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
   InputDecoration _deco(String label, String hint) => InputDecoration(
         labelText: label,
         hintText: hint,
+        floatingLabelBehavior: FloatingLabelBehavior.always,
         labelStyle: GoogleFonts.inter(
           fontSize: 13.5,
-          fontWeight: FontWeight.w500,
-          color: const Color(0xFF667085),
+          fontWeight: FontWeight.w700,
+          color: const Color(0xFF172033),
+        ),
+        floatingLabelStyle: GoogleFonts.inter(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+          color: const Color(0xFF172033),
         ),
         hintStyle: GoogleFonts.inter(
           fontSize: 13.5,
           color: const Color(0xFF94A3B8),
         ),
         filled: true,
-        fillColor: const Color(0xFFF4F7FC),
+        fillColor: const Color(0xFFF8FAFC),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE4E9F2)),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE4E9F2)),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
         ),
       );
 
@@ -252,7 +275,12 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            TranslationService.t('dir_dish_photo_max_err', widget.lang),
+            TranslationService.t(
+              (_isRoomSection || _isService || _isEmergency)
+                  ? 'dir_item_photo_max_err'
+                  : 'dir_dish_photo_max_err',
+              widget.lang,
+            ),
           ),
         ),
       );
@@ -334,7 +362,11 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
             TranslationService.t(
               _isEmergency
                   ? 'dir_contact_name_err'
-                  : (_priceOptional ? 'dir_service_name_err' : 'dir_dish_err'),
+                  : (_priceOptional
+                      ? 'dir_service_name_err'
+                      : (_isService
+                          ? 'dir_service_price_err'
+                          : 'dir_dish_err')),
               widget.lang,
             ),
           ),
@@ -374,13 +406,13 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
             imageUrl: _existingPhotoUrls[index],
             fit: BoxFit.cover,
             placeholder: (_, __) => Container(
-              color: const Color(0xFFFFF6E5),
+              color: _effectiveSection.gradientColors.first,
             ),
             errorWidget: (_, __, ___) => Container(
-              color: const Color(0xFFFFF6E5),
-              child: const Icon(
-                Icons.restaurant_menu_rounded,
-                color: Color(0xFFEA580C),
+              color: _effectiveSection.gradientColors.first,
+              child: Icon(
+                _effectiveSection.fallbackIcon,
+                color: _effectiveSection.accentColor,
               ),
             ),
           )
@@ -462,7 +494,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                 Expanded(
                   child: Text(
                     TranslationService.t(
-                      _isHotSprings
+                      _isRoomSection
                           ? (_isEdit
                               ? 'dir_edit_room_title'
                               : 'dir_add_room_title')
@@ -552,48 +584,54 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                                 child: GestureDetector(
                                   key: const ValueKey('dish_add_photo_btn'),
                                   onTap: _pickPhotos,
-                                  child: Container(
-                                    width: 82,
-                                    height: 82,
-                                    padding: const EdgeInsets.all(4),
-                                    decoration: BoxDecoration(
+                                  child: CustomPaint(
+                                    painter: _DashedRRectPainter(
                                       color: canAddMore
-                                          ? const Color(0xFFF2F6FE)
-                                          : const Color(0xFFF1F5F9),
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: canAddMore
-                                            ? const Color(0xFFC7D9FA)
-                                            : const Color(0xFFE2E8F0),
-                                      ),
+                                          ? const Color(0xFF93B4F5)
+                                          : const Color(0xFFCBD5E1),
+                                      radius: 14,
+                                      strokeWidth: 1.4,
+                                      dashLength: 5,
+                                      gapLength: 4,
                                     ),
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.add_photo_alternate_outlined,
-                                          size: 22,
-                                          color: canAddMore
-                                              ? const Color(0xFF2563EB)
-                                              : const Color(0xFF94A3B8),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            '+ ${TranslationService.t('dir_add_btn', lang)}',
-                                            maxLines: 1,
-                                            style: GoogleFonts.inter(
-                                              fontSize: 10.5,
-                                              fontWeight: FontWeight.w600,
-                                              color: canAddMore
-                                                  ? const Color(0xFF2563EB)
-                                                  : const Color(0xFF94A3B8),
+                                    child: Container(
+                                      width: 84,
+                                      height: 84,
+                                      padding: const EdgeInsets.all(6),
+                                      decoration: BoxDecoration(
+                                        color: canAddMore
+                                            ? const Color(0xFFF4F8FF)
+                                            : const Color(0xFFF1F5F9),
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            Icons.add_photo_alternate_outlined,
+                                            size: 24,
+                                            color: canAddMore
+                                                ? const Color(0xFF2563EB)
+                                                : const Color(0xFF94A3B8),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              '+ ${TranslationService.t('dir_add_btn', lang)}',
+                                              maxLines: 1,
+                                              style: GoogleFonts.inter(
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: canAddMore
+                                                    ? const Color(0xFF2563EB)
+                                                    : const Color(0xFF94A3B8),
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -606,13 +644,13 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Card 2: Main info
+                  // Card 2: Unified main info & description
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFEEF2F8)),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFFE6EDF7)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -631,7 +669,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                           ),
                           decoration: _deco(
                             TranslationService.t(
-                              _isHotSprings
+                              _isRoomSection
                                   ? 'dir_room_name_label'
                                   : _isEmergency
                                       ? 'dir_contact_name_label'
@@ -643,7 +681,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                               lang,
                             ),
                             TranslationService.t(
-                              _isHotSprings
+                              _isRoomSection
                                   ? 'dir_room_name_hint'
                                   : _isEmergency
                                       ? 'dir_contact_name_hint'
@@ -693,14 +731,14 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                             ),
                             decoration: _deco(
                               TranslationService.t(
-                                _isHotSprings
+                                _isRoomSection
                                     ? 'dir_room_price_opt_label'
                                     : _priceOptional
                                         ? 'dir_price_optional_label'
                                         : 'dir_dish_price_label',
                                 lang,
                               ),
-                              _isHotSprings
+                              _isRoomSection
                                   ? TranslationService.t(
                                       'dir_room_price_opt_hint',
                                       lang,
@@ -723,7 +761,16 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                             ),
                           ),
                         if (!_isService) ...[
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 16),
+                          Text(
+                            TranslationService.t('category', lang),
+                            style: GoogleFonts.inter(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF172033),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
                           Wrap(
                             spacing: 7,
                             runSpacing: 7,
@@ -760,57 +807,47 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                             }).toList(),
                           ),
                         ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Card 3: Description
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFEEF2F8)),
-                    ),
-                    child: TextField(
-                      controller: _descCtrl,
-                      minLines: 2,
-                      maxLines: 6,
-                      maxLength: 2000,
-                      autofocus: widget.focusDescription,
-                      textCapitalization: TextCapitalization.sentences,
-                      inputFormatters: const [
-                        CapitalizeFirstLetterFormatter(),
-                      ],
-                      textInputAction: TextInputAction.newline,
-                      style: GoogleFonts.inter(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xFF172033),
-                      ),
-                      decoration: _deco(
-                        TranslationService.t(
-                          _isHotSprings
-                              ? 'dir_room_desc_label'
-                              : _isEmergency
-                                  ? 'dir_contact_desc_label'
-                                  : _isService
-                                      ? 'dir_service_desc_label'
-                                      : 'dir_dish_desc_label',
-                          lang,
+                        const SizedBox(height: 16),
+                        TextField(
+                          controller: _descCtrl,
+                          minLines: 2,
+                          maxLines: 6,
+                          maxLength: 2000,
+                          autofocus: widget.focusDescription,
+                          textCapitalization: TextCapitalization.sentences,
+                          inputFormatters: const [
+                            CapitalizeFirstLetterFormatter(),
+                          ],
+                          textInputAction: TextInputAction.newline,
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: const Color(0xFF172033),
+                          ),
+                          decoration: _deco(
+                            TranslationService.t(
+                              _isRoomSection
+                                  ? 'dir_room_desc_label'
+                                  : _isEmergency
+                                      ? 'dir_contact_desc_label'
+                                      : _isService
+                                          ? 'dir_service_desc_label'
+                                          : 'dir_dish_desc_label',
+                              lang,
+                            ),
+                            TranslationService.t(
+                              _isRoomSection
+                                  ? 'dir_room_desc_hint'
+                                  : _isEmergency
+                                      ? 'dir_contact_desc_hint'
+                                      : _isService
+                                          ? 'dir_service_desc_hint'
+                                          : 'dir_dish_desc_hint',
+                              lang,
+                            ),
+                          ),
                         ),
-                        TranslationService.t(
-                          _isHotSprings
-                              ? 'dir_room_desc_hint'
-                              : _isEmergency
-                                  ? 'dir_contact_desc_hint'
-                                  : _isService
-                                      ? 'dir_service_desc_hint'
-                                      : 'dir_dish_desc_hint',
-                          lang,
-                        ),
-                      ),
+                      ],
                     ),
                   ),
                 ],
@@ -830,7 +867,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
             ),
             child: SizedBox(
               width: double.infinity,
-              height: 48,
+              height: 50,
               child: ElevatedButton(
                 onPressed: _submit,
                 style: ElevatedButton.styleFrom(
@@ -843,7 +880,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                 ),
                 child: Text(
                   TranslationService.t(
-                    _isHotSprings
+                    _isRoomSection
                         ? 'dir_save_room_btn'
                         : _isEmergency
                             ? 'dir_save_contact_btn'
@@ -864,4 +901,49 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
       ),
     );
   }
+}
+
+class _DashedRRectPainter extends CustomPainter {
+  final Color color;
+  final double radius;
+  final double strokeWidth;
+  final double dashLength;
+  final double gapLength;
+
+  const _DashedRRectPainter({
+    required this.color,
+    this.radius = 14,
+    this.strokeWidth = 1.4,
+    this.dashLength = 5,
+    this.gapLength = 4,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke;
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    );
+    final path = Path()..addRRect(rrect);
+    for (final metric in path.computeMetrics()) {
+      double distance = 0;
+      while (distance < metric.length) {
+        final next = (distance + dashLength).clamp(0.0, metric.length);
+        canvas.drawPath(metric.extractPath(distance, next), paint);
+        distance += dashLength + gapLength;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedRRectPainter oldDelegate) =>
+      oldDelegate.color != color ||
+      oldDelegate.radius != radius ||
+      oldDelegate.strokeWidth != strokeWidth ||
+      oldDelegate.dashLength != dashLength ||
+      oldDelegate.gapLength != gapLength;
 }

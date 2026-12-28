@@ -631,7 +631,14 @@ class AdService {
         .collection('viewLogs')
         .where('listingId', isEqualTo: adId)
         .get();
+    return resolveViewerRecords(snap);
+  }
 
+  /// Resolve viewer log documents into enriched [AdViewerRecord] entries
+  /// with user profiles and private contacts (admin-only by rules).
+  static Future<List<AdViewerRecord>> resolveViewerRecords(
+    QuerySnapshot<Map<String, dynamic>> snap,
+  ) async {
     final rawLogs = <Map<String, dynamic>>[];
     final userIdsSet = <String>{};
 

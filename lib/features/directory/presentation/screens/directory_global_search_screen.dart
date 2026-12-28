@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iqmarket/features/directory/data/directory_service.dart';
@@ -7,11 +6,14 @@ import 'package:iqmarket/features/directory/presentation/screens/directory_detai
 import 'package:iqmarket/features/directory/presentation/widgets/directory_action_helpers.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_photo_viewer.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_section_icon.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_swipeable_photo_box.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
+import 'package:iqmarket/services/storage_service.dart';
 import 'package:iqmarket/services/translation_service.dart';
 import 'package:iqmarket/theme/app_colors.dart';
 import 'package:iqmarket/utils/fuzzy_matcher.dart';
 import 'package:iqmarket/utils/search_normalizer.dart';
+import 'package:iqmarket/widgets/admin/ad_viewers_sheet.dart';
 import 'package:iqmarket/widgets/home/voice_search_bottom_sheet.dart';
 import 'package:iqmarket/widgets/whatsapp_icon.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -52,6 +54,20 @@ class _DirectoryGlobalSearchScreenState
   bool _isLoading = true;
   String? _error;
   List<DirectoryItemModel> _allItems = [];
+
+  bool get _isAdmin => StorageService.getString('account_type') == 'admin';
+
+  void _syncCachedViews(DirectoryItemModel item) {
+    final cachedViews = DirectoryService.getCachedViews(item.id);
+    if (cachedViews != null && cachedViews > item.views && mounted) {
+      setState(() {
+        _allItems = _allItems
+            .map((e) =>
+                e.id == item.id ? e.copyWith(views: cachedViews) : e)
+            .toList();
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -376,6 +392,14 @@ class _DirectoryGlobalSearchScreenState
                                   item: item,
                                   lang: lang,
                                   matchingDishes: _matchingDishes(item),
+                                  isAdmin: _isAdmin,
+                                  onViewsTap: _isAdmin
+                                      ? () => AdViewersSheet.showForDirectory(
+                                            context,
+                                            item: item,
+                                            lang: lang,
+                                          )
+                                      : null,
                                   onTap: () async {
                                     final changed = await Navigator.push<bool>(
                                       context,
@@ -387,8 +411,11 @@ class _DirectoryGlobalSearchScreenState
                                         ),
                                       ),
                                     );
-                                    if (changed == true && mounted) {
+                                    if (!mounted) return;
+                                    if (changed == true) {
                                       _loadAll(forceRefresh: true);
+                                    } else if (_isAdmin) {
+                                      _syncCachedViews(item);
                                     }
                                   },
                                 );
@@ -442,12 +469,16 @@ class _GlobalSearchResultCard extends StatelessWidget {
   final String lang;
   final List<DirectoryMenuItem> matchingDishes;
   final VoidCallback onTap;
+  final bool isAdmin;
+  final VoidCallback? onViewsTap;
 
   const _GlobalSearchResultCard({
     required this.item,
     required this.lang,
     required this.matchingDishes,
     required this.onTap,
+    this.isAdmin = false,
+    this.onViewsTap,
   });
 
   @override
@@ -475,28 +506,21 @@ class _GlobalSearchResultCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  GestureDetector(
-                    onTap: item.photos.isNotEmpty
-                        ? () => DirectoryPhotoViewer.openUrls(
-                              context,
-                              item.photos,
-                              title: item.title,
-                            )
-                        : null,
-                    child: ClipRRect(
+                  SizedBox(
+                    width: 68,
+                    height: 68,
+                    child: DirectorySwipeablePhotoBox(
+                      photos: item.photos,
                       borderRadius: BorderRadius.circular(14),
-                      child: SizedBox(
-                        width: 68,
-                        height: 68,
-                        child: item.photos.isNotEmpty
-                            ? CachedNetworkImage(
-                                imageUrl: item.photos.first,
-                                fit: BoxFit.cover,
-                                errorWidget: (_, __, ___) =>
-                                    _sectionPlaceholder(),
+                      fallback: _sectionPlaceholder(),
+                      onTap: item.photos.isNotEmpty
+                          ? (idx) => DirectoryPhotoViewer.openUrls(
+                                context,
+                                item.photos,
+                                initialIndex: idx,
+                                title: item.title,
                               )
-                            : _sectionPlaceholder(),
-                      ),
+                          : null,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -574,6 +598,51 @@ class _GlobalSearchResultCard extends StatelessWidget {
                                     ),
                                   ),
                                 ],
+                              ),
+                            if (isAdmin && !item.id.startsWith('default_'))
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  AppHaptics.light();
+                                  onViewsTap?.call();
+                                },
+                                child: Container(
+                                  key: ValueKey(
+                                      'directory_search_admin_views_${item.id}'),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEFF6FF),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                        color: const Color(0xFFBFDBFE)),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.visibility_outlined,
+                                        size: 12.5,
+                                        color: Color(0xFF2864E8),
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        '${item.views}',
+                                        style: GoogleFonts.inter(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: const Color(0xFF2864E8),
+                                          height: 1.1,
+                                        ),
+                                      ),
+                                      const Icon(
+                                        Icons.chevron_right_rounded,
+                                        size: 12.5,
+                                        color: Color(0xFF2864E8),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                           ],
                         ),

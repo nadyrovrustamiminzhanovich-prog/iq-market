@@ -40,7 +40,8 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
   DirectoryItemModel get _item => widget.draftItem;
   bool get _hasCatalogSection =>
       _item.section == DirectorySection.cafe ||
-      _item.section == DirectorySection.hotSprings;
+      _item.section == DirectorySection.hotSprings ||
+      _item.section == DirectorySection.hotels;
 
   @override
   Widget build(BuildContext context) {
@@ -552,7 +553,8 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
   }
 
   Widget _buildMenuPreview(String lang) {
-    final headerKey = _item.section == DirectorySection.hotSprings
+    final headerKey = (_item.section == DirectorySection.hotSprings ||
+            _item.section == DirectorySection.hotels)
         ? 'dir_price_list'
         : 'dir_menu';
     return Container(
@@ -711,7 +713,9 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
 
   Widget _buildAboutPreview(String lang, DirectoryOpenStatus openStatus) {
     final bool hasHotSpringsTags =
-        _item.section == DirectorySection.hotSprings && _item.tags.isNotEmpty;
+        (_item.section == DirectorySection.hotSprings ||
+                _item.section == DirectorySection.hotels) &&
+            _item.tags.isNotEmpty;
     final validSources = widget.coverSources.where((s) => s.isValid).toList();
 
     return Container(

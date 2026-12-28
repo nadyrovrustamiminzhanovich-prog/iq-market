@@ -4,6 +4,7 @@ import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iqmarket/features/directory/data/directory_draft_service.dart';
 import 'package:iqmarket/features/directory/data/models/directory_models.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_detail_screen.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_global_search_screen.dart';
@@ -29,6 +30,10 @@ void main() {
     setupFirebaseCoreMocks();
     await Firebase.initializeApp();
     await StorageService.init();
+  });
+
+  setUp(() async {
+    await DirectoryDraftService.clear();
   });
 
   group('DirectoryItemModel', () {
@@ -607,14 +612,18 @@ void main() {
       expect(find.text('Гуйру лагман'), findsOneWidget);
       expect(find.text('1 600 ₸'), findsOneWidget);
       expect(find.text('Шашлык из баранины'), findsOneWidget);
-      // Rate button moved inside Reviews tab (no sticky bottomNavigationBar)
+      // Catalog tab displays sticky order bar; Reviews tab hides it
       expect(
         tester.widget<Scaffold>(find.byType(Scaffold).first).bottomNavigationBar,
-        isNull,
+        isNotNull,
       );
       expect(find.text('Оценить'), findsNothing);
       await tester.tap(find.text('Отзывы (2)'));
       await tester.pumpAndSettle();
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold).first).bottomNavigationBar,
+        isNull,
+      );
       expect(find.text('Оценить'), findsOneWidget);
     });
 
@@ -876,7 +885,10 @@ void main() {
       );
 
       // Reopen dish for editing by tapping the dish row
-      await tester.tap(find.text('Плов по-домашнему • 1 800 ₸'));
+      final addedDishRow = find.text('Плов по-домашнему • 1 800 ₸');
+      await tester.ensureVisible(addedDishRow);
+      await tester.pumpAndSettle();
+      await tester.tap(addedDishRow);
       await tester.pumpAndSettle();
       expect(find.text('Редактировать блюдо'), findsOneWidget);
       expect(

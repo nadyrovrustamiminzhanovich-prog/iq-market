@@ -3,6 +3,7 @@ import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iqmarket/features/directory/data/directory_draft_service.dart';
 import 'package:iqmarket/features/directory/data/models/directory_models.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_submit_screen.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
@@ -18,6 +19,10 @@ void main() {
     setupFirebaseCoreMocks();
     await Firebase.initializeApp();
     await StorageService.init();
+  });
+
+  setUp(() async {
+    await DirectoryDraftService.clear();
   });
 
   Widget buildApp(AppConfigProvider config, {bool stress = false}) {

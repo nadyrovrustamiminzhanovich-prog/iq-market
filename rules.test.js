@@ -1969,6 +1969,74 @@ describe("ads stats and viewLogs", () => {
 });
 
 // ──────────────────────────────────────────
+// ТЕСТЫ: directory_items views and directory_viewLogs
+// ──────────────────────────────────────────
+describe("directory_items views and directory_viewLogs", () => {
+  const itemId = "dir_test_001";
+  const userId = "user_001";
+  const adminId = "admin_001";
+
+  beforeEach(async () => {
+    await adminSet(`directory_items/${itemId}`, {
+      section: "cafe",
+      title: "Кафе Арман",
+      authorId: "owner_123",
+      status: "approved",
+      city: "Чунджа",
+      views: 0,
+    });
+    await adminSet(`users/${adminId}`, { accountType: "admin" });
+    await adminSet(`users/${userId}`, { accountType: "user" });
+  });
+
+  test("обычный пользователь НЕ может читать directory_viewLogs и stats/counters", async () => {
+    await assertFails(getDoc(doc(userDb(userId), "directory_viewLogs", `${userId}_${itemId}`)));
+    await assertFails(getDoc(doc(userDb(userId), `directory_items/${itemId}/stats/counters`)));
+  });
+
+  test("админ МОЖЕТ читать directory_viewLogs и stats/counters", async () => {
+    await assertSucceeds(getDoc(doc(userDb(adminId), "directory_viewLogs", `${userId}_${itemId}`)));
+    await assertSucceeds(getDoc(doc(userDb(adminId), `directory_items/${itemId}/stats/counters`)));
+  });
+
+  test("авторизованный незабаненный пользователь МОЖЕТ создать свой лог просмотра и увеличить views на +1", async () => {
+    const logRef = doc(userDb(userId), "directory_viewLogs", `${userId}_${itemId}`);
+    await assertSucceeds(
+      setDoc(logRef, {
+        itemId,
+        userId,
+        firstViewedAt: new Date(),
+      })
+    );
+    await assertSucceeds(
+      updateDoc(doc(userDb(userId), "directory_items", itemId), {
+        views: 1,
+      })
+    );
+    await assertFails(
+      updateDoc(logRef, {
+        itemId,
+      })
+    );
+    await assertFails(deleteDoc(logRef));
+  });
+
+  test("пользователь НЕ может накрутить views на +10 или менять другие поля вместе с views", async () => {
+    await assertFails(
+      updateDoc(doc(userDb(userId), "directory_items", itemId), {
+        views: 10,
+      })
+    );
+    await assertFails(
+      updateDoc(doc(userDb(userId), "directory_items", itemId), {
+        views: 1,
+        title: "Hack",
+      })
+    );
+  });
+});
+
+// ──────────────────────────────────────────
 // ТЕСТЫ: забаненный пользователь (users/{uid}.status == 'banned')
 // не может создавать новый контент — объявления/чаты/сообщения/отзывы
 // ──────────────────────────────────────────

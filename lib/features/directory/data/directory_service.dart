@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:iqmarket/features/directory/data/models/directory_models.dart';
+import 'package:iqmarket/models/ad_viewer_model.dart';
+import 'package:iqmarket/services/ad_service.dart';
 import 'package:iqmarket/services/file_service.dart';
 import 'package:iqmarket/services/notification_service.dart';
 import 'package:iqmarket/services/storage_service.dart';
@@ -12,6 +14,7 @@ class DirectoryService {
 
   static const String _collectionItems = 'directory_items';
   static const String _collectionReviews = 'directory_reviews';
+  static const String _collectionViewLogs = 'directory_viewLogs';
   static const String _metaCollection = 'app_config';
   static const String _metaDoc = 'directory_meta';
 
@@ -207,6 +210,7 @@ class DirectoryService {
             ratingAvg: 0.0,
             reviewsCount: 0,
             ratingSum: 0,
+            views: 0,
           );
 
     await docRef.set(sanitized.toFirestoreMap(useServerTimestamps: true));
@@ -225,7 +229,9 @@ class DirectoryService {
     await _db
         .collection(_collectionItems)
         .doc(item.id)
-        .update(item.toFirestoreMap(useServerTimestamps: true)..remove('createdAt'));
+        .update(item.toFirestoreMap(useServerTimestamps: true)
+          ..remove('createdAt')
+          ..remove('views'));
     await _bumpDirectoryVersion();
     _updateMemoryItem(item);
   }
@@ -240,7 +246,9 @@ class DirectoryService {
     await _db
         .collection(_collectionItems)
         .doc(item.id)
-        .update(sanitized.toFirestoreMap(useServerTimestamps: true)..remove('createdAt'));
+        .update(sanitized.toFirestoreMap(useServerTimestamps: true)
+          ..remove('createdAt')
+          ..remove('views'));
     if (_memoryCache != null) {
       _memoryCache!.removeWhere((e) => e.id == item.id);
     }
@@ -420,6 +428,38 @@ class DirectoryService {
         .toList();
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
+  }
+
+  /// Получение списка уникальных просмотров карточки справочника (только для админа).
+  static Future<List<AdViewerRecord>> getItemViewers(String itemId) async {
+    final snap = await _db
+        .collection(_collectionViewLogs)
+        .where('itemId', isEqualTo: itemId)
+        .get();
+    return AdService.resolveViewerRecords(snap);
+  }
+
+  /// Обновить счётчик просмотров в локальном кэше без бампа версии справочника.
+  static void updateCachedViews(String itemId, int views) {
+    if (_memoryCache == null) return;
+    final idx = _memoryCache!.indexWhere((e) => e.id == itemId);
+    if (idx < 0) return;
+    final existing = _memoryCache![idx];
+    if (views <= existing.views) return;
+    _memoryCache![idx] = existing.copyWith(views: views);
+    StorageService.setString(
+      _cacheItemsKey,
+      jsonEncode(_memoryCache!.map((e) => e.toJsonMap()).toList()),
+    );
+  }
+
+  /// Получить закэшированное количество просмотров карточки (если есть в памяти).
+  static int? getCachedViews(String itemId) {
+    if (_memoryCache == null) return null;
+    for (final item in _memoryCache!) {
+      if (item.id == itemId) return item.views;
+    }
+    return null;
   }
 
   static Future<int> getPendingCount() async {

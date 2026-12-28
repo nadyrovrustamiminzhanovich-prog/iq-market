@@ -9,6 +9,7 @@ enum DirectorySection {
   masters,
   emergency,
   hotSprings,
+  hotels,
 }
 
 class DirectorySubCategoryGroup {
@@ -74,6 +75,8 @@ extension DirectorySectionX on DirectorySection {
         return 'emergency';
       case DirectorySection.hotSprings:
         return 'hot_springs';
+      case DirectorySection.hotels:
+        return 'hotels';
     }
   }
 
@@ -89,6 +92,8 @@ extension DirectorySectionX on DirectorySection {
         return DirectorySection.emergency;
       case 'hot_springs':
         return DirectorySection.hotSprings;
+      case 'hotels':
+        return DirectorySection.hotels;
       case 'cafe':
       default:
         return DirectorySection.cafe;
@@ -109,6 +114,8 @@ extension DirectorySectionX on DirectorySection {
         return TranslationService.t('dir_emergency_title', lang);
       case DirectorySection.hotSprings:
         return TranslationService.t('dir_hotsprings_title', lang);
+      case DirectorySection.hotels:
+        return TranslationService.t('dir_hotels_title', lang);
     }
   }
 
@@ -126,6 +133,8 @@ extension DirectorySectionX on DirectorySection {
         return TranslationService.t('dir_emergency_title_flat', lang);
       case DirectorySection.hotSprings:
         return TranslationService.t('dir_hotsprings_title_flat', lang);
+      case DirectorySection.hotels:
+        return TranslationService.t('dir_hotels_title_flat', lang);
     }
   }
 
@@ -143,6 +152,8 @@ extension DirectorySectionX on DirectorySection {
         return TranslationService.t('dir_emergency_sub', lang);
       case DirectorySection.hotSprings:
         return TranslationService.t('dir_hotsprings_sub', lang);
+      case DirectorySection.hotels:
+        return TranslationService.t('dir_hotels_sub', lang);
     }
   }
 
@@ -160,6 +171,8 @@ extension DirectorySectionX on DirectorySection {
         return 'assets/images/directory/emergency_3d.png';
       case DirectorySection.hotSprings:
         return 'assets/images/directory/hotsprings_3d.png';
+      case DirectorySection.hotels:
+        return 'assets/images/directory/hotels_3d.png';
     }
   }
 
@@ -177,6 +190,8 @@ extension DirectorySectionX on DirectorySection {
         return Icons.phone_in_talk_rounded;
       case DirectorySection.hotSprings:
         return Icons.hot_tub_rounded;
+      case DirectorySection.hotels:
+        return Icons.hotel_rounded;
     }
   }
 
@@ -194,6 +209,8 @@ extension DirectorySectionX on DirectorySection {
         return const [Color(0xFFFDF0F3), Color(0xFFFADCE3)];
       case DirectorySection.hotSprings:
         return const [Color(0xFFEBFAFB), Color(0xFFD3F2F5)];
+      case DirectorySection.hotels:
+        return const [Color(0xFFF3F0FF), Color(0xFFE4DEFC)];
     }
   }
 
@@ -211,6 +228,8 @@ extension DirectorySectionX on DirectorySection {
         return const Color(0xFFF3BAC7);
       case DirectorySection.hotSprings:
         return const Color(0xFFA2E2E9);
+      case DirectorySection.hotels:
+        return const Color(0xFFC9BDF8);
     }
   }
 
@@ -228,6 +247,8 @@ extension DirectorySectionX on DirectorySection {
         return const Color(0xFFE45F7C);
       case DirectorySection.hotSprings:
         return const Color(0xFF18A9B8);
+      case DirectorySection.hotels:
+        return const Color(0xFF7C5CE0);
     }
   }
 
@@ -301,6 +322,16 @@ extension DirectorySectionX on DirectorySection {
           'Горячие источники и базы отдыха',
           'Другое',
         ];
+      case DirectorySection.hotels:
+        return const [
+          'Все',
+          'Гостиница',
+          'Отель',
+          'Хостел',
+          'Гостевой дом',
+          'Посуточные номера',
+          'Другое',
+        ];
     }
   }
 
@@ -322,6 +353,16 @@ extension DirectorySectionX on DirectorySection {
           'Мангал и беседки',
           'Парковка',
           'Wi-Fi',
+        ];
+      case DirectorySection.hotels:
+        return const [
+          'Wi-Fi',
+          'Парковка',
+          'Кондиционер',
+          'Завтрак',
+          'Круглосуточный ресепшен',
+          'Душ в номере',
+          'ТВ',
         ];
     }
   }
@@ -495,6 +536,7 @@ class DirectoryItemModel {
   final double ratingAvg;
   final int reviewsCount;
   final int ratingSum;
+  final int views;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -528,6 +570,7 @@ class DirectoryItemModel {
     this.ratingAvg = 0.0,
     this.reviewsCount = 0,
     this.ratingSum = 0,
+    this.views = 0,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -562,6 +605,7 @@ class DirectoryItemModel {
     double? ratingAvg,
     int? reviewsCount,
     int? ratingSum,
+    int? views,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -595,6 +639,7 @@ class DirectoryItemModel {
       ratingAvg: ratingAvg ?? this.ratingAvg,
       reviewsCount: reviewsCount ?? this.reviewsCount,
       ratingSum: ratingSum ?? this.ratingSum,
+      views: views ?? this.views,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -630,6 +675,7 @@ class DirectoryItemModel {
       'ratingAvg': ratingAvg,
       'reviewsCount': reviewsCount,
       'ratingSum': ratingSum,
+      'views': views,
       'createdAt': useServerTimestamps
           ? FieldValue.serverTimestamp()
           : Timestamp.fromDate(createdAt),
@@ -670,6 +716,7 @@ class DirectoryItemModel {
       'ratingAvg': ratingAvg,
       'reviewsCount': reviewsCount,
       'ratingSum': ratingSum,
+      'views': views,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };
@@ -746,6 +793,7 @@ class DirectoryItemModel {
       ratingSum: (map['ratingSum'] is num)
           ? (map['ratingSum'] as num).toInt()
           : 0,
+      views: (map['views'] is num) ? (map['views'] as num).toInt() : 0,
       createdAt: _parseDate(map['createdAt']),
       updatedAt: _parseDate(map['updatedAt']),
     );

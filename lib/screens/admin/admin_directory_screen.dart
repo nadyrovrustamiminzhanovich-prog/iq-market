@@ -6,6 +6,7 @@ import 'package:iqmarket/features/directory/data/models/directory_models.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_detail_screen.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_submit_screen.dart';
 import 'package:iqmarket/models/user_model.dart';
+import 'package:iqmarket/widgets/admin/ad_viewers_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 
@@ -635,13 +636,14 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
           final item = items[index];
           return InkWell(
             borderRadius: BorderRadius.circular(18),
-            onTap: () {
-              Navigator.push(
+            onTap: () async {
+              await Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (_) => DirectoryDetailScreen(item: item),
                 ),
               );
+              if (mounted) _loadAll();
             },
             child: Container(
               padding: const EdgeInsets.all(14),
@@ -737,7 +739,7 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
                       !item.id.startsWith('default_')) ...[
                     const SizedBox(height: 4),
                     Text(
-                      '${item.authorName.isNotEmpty ? 'Владелец: ${item.authorName}' : ''}${item.section == DirectorySection.cafe ? ' • Меню: ${item.menuItems.length} поз.' : (item.section == DirectorySection.hotSprings ? ' • Прайс: ${item.menuItems.length} поз.' : '')}${DirectoryItemModel.directoryChatEnabled && !item.id.startsWith('default_') ? (item.allowChat ? ' • Чат вкл' : ' • Чат выкл') : ''}',
+                      '${item.authorName.isNotEmpty ? 'Владелец: ${item.authorName}' : ''}${item.section == DirectorySection.cafe ? ' • Меню: ${item.menuItems.length} поз.' : ((item.section == DirectorySection.hotSprings || item.section == DirectorySection.hotels) ? ' • Прайс: ${item.menuItems.length} поз.' : '')}${DirectoryItemModel.directoryChatEnabled && !item.id.startsWith('default_') ? (item.allowChat ? ' • Чат вкл' : ' • Чат выкл') : ''}',
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -745,6 +747,52 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
                                 item.allowChat
                             ? const Color(0xFF16A879)
                             : const Color(0xFF94A3B8),
+                      ),
+                    ),
+                  ],
+                  if (!item.id.startsWith('default_')) ...[
+                    const SizedBox(height: 8),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => AdViewersSheet.showForDirectory(
+                        context,
+                        item: item,
+                        lang: lang,
+                      ),
+                      child: Container(
+                        key: ValueKey('admin_directory_views_${item.id}'),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFFBFDBFE)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.visibility_outlined,
+                              size: 13.5,
+                              color: Color(0xFF2864E8),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Просмотры: ${item.views}',
+                              style: GoogleFonts.inter(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF2864E8),
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            const Icon(
+                              Icons.chevron_right_rounded,
+                              size: 13.5,
+                              color: Color(0xFF2864E8),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iqmarket/features/directory/data/models/directory_models.dart';
+import 'package:iqmarket/features/directory/presentation/screens/directory_detail_screen.dart';
+import 'package:iqmarket/features/directory/presentation/screens/directory_submit_screen.dart';
 import 'package:iqmarket/features/directory/presentation/screens/useful_nearby_screen.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/storage_service.dart';
@@ -58,6 +60,8 @@ void main() {
     expect(find.text('Мастера'), findsOneWidget);
     expect(find.text('Справочник'), findsOneWidget);
     expect(find.text('Базы\nотдыха'), findsOneWidget);
+    // Hotels category is hidden from the 6-tile Home grid
+    expect(find.text('Гостиницы'), findsNothing);
 
     // Verify 2-row geometry: row 1 above row 2
     expect(
@@ -80,7 +84,7 @@ void main() {
     expect(find.byType(UsefulNearbyScreen), findsOneWidget);
     expect(find.text('Поиск по категориям...'), findsOneWidget);
 
-    // Exact titles & updated subtitles
+    // Exact titles & updated subtitles (all 7 categories including Hotels)
     final titles = [
       'Кафе и еда',
       'Медицина',
@@ -88,17 +92,28 @@ void main() {
       'Мастера',
       'Справочник',
       'Базы отдыха',
+      'Гостиницы',
     ];
     for (int i = 0; i < titles.length; i++) {
-      expect(find.text(titles[i]), findsOneWidget);
-      if (i > 0) {
-        expect(
-          tester.getTopLeft(find.text(titles[i - 1])).dy,
-          lessThan(tester.getTopLeft(find.text(titles[i])).dy),
+      final finder = find.text(titles[i]);
+      if (finder.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          finder,
+          150,
+          scrollable: find.byType(Scrollable).first,
         );
+        await tester.pumpAndSettle();
       }
+      expect(finder, findsOneWidget);
     }
 
+    expect(find.text('Отели, хостелы, гостевые дома'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Кафе, столовые, доставка'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Кафе, столовые, доставка'), findsOneWidget);
     expect(find.text('Аптеки, клиники, оптика'), findsOneWidget);
     expect(find.text('СТО, автострахование, эвакуатор'), findsOneWidget);
@@ -217,5 +232,101 @@ void main() {
       isNull,
       reason: 'Overflow on UsefulNearbyScreen: ${captured.join('\n')}',
     );
+  });
+
+  testWidgets(
+      'Hotels section round-trips, submits with room editor, and renders detail screen cleanly at 320x640/1.10x',
+      (tester) async {
+    expect(DirectorySectionX.fromId('hotels'), DirectorySection.hotels);
+    expect(DirectorySection.hotels.id, 'hotels');
+
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final config = AppConfigProvider(useFirebase: false);
+    config.setLanguage('Русский');
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppConfigProvider>.value(
+        value: config,
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.10),
+            ),
+            child: child!,
+          ),
+          home: const DirectorySubmitScreen(
+            initialSection: DirectorySection.hotels,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Гостиницы'), findsOneWidget);
+    expect(find.text('Название гостиницы *'), findsOneWidget);
+
+    await tester.tap(find.text('Дополнительная'));
+    await tester.pumpAndSettle();
+    final addRoomBtn = find.text('Добавить номер');
+    await tester.scrollUntilVisible(
+      addRoomBtn,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(addRoomBtn, findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    final now = DateTime(2026, 12, 29);
+    final hotel = DirectoryItemModel(
+      id: 'hotel_1',
+      section: DirectorySection.hotels,
+      subCategory: 'Гостиница',
+      title: 'Гостиница Достык',
+      description: 'Уютные номера в центре',
+      city: 'Чунджа',
+      phone: '+7 700 111 22 33',
+      tags: const ['Wi-Fi', 'Парковка'],
+      menuItems: const [
+        DirectoryMenuItem(
+          id: 'r1',
+          name: 'Стандарт 2-местный',
+          category: 'Стандарт',
+          price: 15000,
+        ),
+      ],
+      status: 'approved',
+      authorId: 'u1',
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppConfigProvider>.value(
+        value: config,
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.10),
+            ),
+            child: child!,
+          ),
+          home: DirectoryDetailScreen(
+            item: hotel,
+            initialReviews: const [],
+            trackViews: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Номера и цены'), findsWidgets);
+    expect(find.text('О гостинице'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

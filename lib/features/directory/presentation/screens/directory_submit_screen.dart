@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 import 'package:iqmarket/data/kazakhstan_locations.dart';
+import 'package:iqmarket/features/directory/data/directory_draft_service.dart';
 import 'package:iqmarket/features/directory/data/directory_service.dart';
 import 'package:iqmarket/features/directory/data/models/directory_models.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_preview_screen.dart';
@@ -38,7 +40,8 @@ class DirectorySubmitScreen extends StatefulWidget {
   State<DirectorySubmitScreen> createState() => _DirectorySubmitScreenState();
 }
 
-class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
+class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
+    with WidgetsBindingObserver {
   final _formKey = GlobalKey<FormState>();
   final _picker = ImagePicker();
 
@@ -56,6 +59,11 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   bool _sameWhatsApp = true;
   bool _submitting = false;
   bool _pickingPhotos = false;
+
+  Timer? _draftDebounce;
+  bool _draftClearedOnSubmit = false;
+  bool _hadDraftContent = false;
+  bool _isRestoringOrResettingDraft = false;
 
   final _phoneMask = MaskTextInputFormatter(
     mask: '(###) ###-##-##',
@@ -102,7 +110,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       _section == DirectorySection.medicine ||
       _section == DirectorySection.autoServices ||
       _section == DirectorySection.masters ||
-      _section == DirectorySection.hotSprings;
+      _section == DirectorySection.hotSprings ||
+      _section == DirectorySection.hotels;
   bool get _supportsMenuItems => _hasCatalog || _hasOptionalServices;
 
   String _formatDraftPrice(int price, String lang) => price > 0
@@ -112,6 +121,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final existing = widget.existingItem;
     if (existing != null) {
       _section = existing.section;
@@ -210,6 +220,379 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
           : widget.initialCity;
       _is24Hours = false;
       _allowChat = !widget.isAdminMode;
+      _loadDraftSync();
+    }
+    _attachDraftListeners();
+  }
+
+  List<TextEditingController> get _baseTextControllers => [
+        _titleController,
+        _phoneController,
+        _whatsappController,
+        _addressController,
+        _hoursController,
+        _twoGisController,
+        _instagramController,
+        _tiktokController,
+        _tagsController,
+        _descController,
+      ];
+
+  void _onDraftFieldChanged() {
+    if (_isRestoringOrResettingDraft) return;
+    _saveDraft();
+  }
+
+  void _attachDraftListeners() {
+    if (widget.existingItem != null) return;
+    for (final ctrl in _baseTextControllers) {
+      ctrl.addListener(_onDraftFieldChanged);
+    }
+    for (final ctrl in _extraPhoneControllers) {
+      ctrl.addListener(_onDraftFieldChanged);
+    }
+  }
+
+  void _detachDraftListeners() {
+    if (widget.existingItem != null) return;
+    for (final ctrl in _baseTextControllers) {
+      ctrl.removeListener(_onDraftFieldChanged);
+    }
+    for (final ctrl in _extraPhoneControllers) {
+      ctrl.removeListener(_onDraftFieldChanged);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      if (widget.existingItem == null && !_draftClearedOnSubmit) {
+        _flushDraftNow();
+      }
+    }
+  }
+
+  bool get _hasDraftContent =>
+      widget.existingItem == null &&
+      _buildCurrentDraft().hasMeaningfulContent;
+
+  DirectoryDraftData _buildCurrentDraft() {
+    final extraPhones = _extraPhoneControllers
+        .map((c) => c.text.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    final photoPaths = _newPhotoFiles.map((f) => f.path).toList();
+    final menuItems = _menuDrafts
+        .map(
+          (m) => DirectoryMenuDraftData(
+            item: m.item,
+            localPhotoPaths: m.localPhotos.map((f) => f.path).toList(),
+          ),
+        )
+        .toList();
+
+    return DirectoryDraftData(
+      sectionId: _section.id,
+      subCategory: _subCategory,
+      city: _city,
+      title: _titleController.text,
+      phone: _phoneController.text,
+      extraPhones: extraPhones,
+      sameWhatsApp: _sameWhatsApp,
+      whatsapp: _whatsappController.text,
+      address: _addressController.text,
+      is24Hours: _is24Hours,
+      workingHours: _hoursController.text,
+      workDays: _workDays.toList()..sort(),
+      openHour: _openTime?.hour,
+      openMinute: _openTime?.minute,
+      closeHour: _closeTime?.hour,
+      closeMinute: _closeTime?.minute,
+      deliveryType: _supportsDelivery ? _deliveryType : 'none',
+      allowChat: _allowChat,
+      twoGisUrl: _twoGisController.text,
+      instagramUrl: _instagramController.text,
+      tiktokUrl: _tiktokController.text,
+      tags: _tagsController.text,
+      description: _descController.text,
+      paymentMethods: List<String>.from(_paymentMethods),
+      photoPaths: photoPaths,
+      menuItems: menuItems,
+      activeTab: _activeTab,
+    );
+  }
+
+  void _syncDraftButtonVisibility() {
+    if (!mounted) return;
+    final hasNow = _hasDraftContent;
+    if (hasNow != _hadDraftContent) {
+      setState(() => _hadDraftContent = hasNow);
+    }
+  }
+
+  void _saveDraft({bool immediate = false}) {
+    if (widget.existingItem != null ||
+        _draftClearedOnSubmit ||
+        _isRestoringOrResettingDraft) {
+      return;
+    }
+    _syncDraftButtonVisibility();
+    _draftDebounce?.cancel();
+    if (immediate) {
+      _flushDraftNow();
+    } else {
+      _draftDebounce = Timer(const Duration(milliseconds: 350), _flushDraftNow);
+    }
+  }
+
+  void _flushDraftNow() {
+    if (widget.existingItem != null ||
+        _draftClearedOnSubmit ||
+        _isRestoringOrResettingDraft) {
+      return;
+    }
+    unawaited(DirectoryDraftService.save(_buildCurrentDraft()));
+  }
+
+  void _loadDraftSync() {
+    final draft = DirectoryDraftService.loadSync();
+    if (draft == null) {
+      _hadDraftContent = false;
+      return;
+    }
+
+    _isRestoringOrResettingDraft = true;
+    try {
+      _section = DirectorySectionX.fromId(draft.sectionId);
+      final validSubs = _section.subCategories.where((c) => c != 'Все');
+      _subCategory = validSubs.contains(draft.subCategory)
+          ? draft.subCategory
+          : _defaultSubCategory(_section);
+      _city = draft.city.isNotEmpty ? draft.city : 'Чунджа';
+      _titleController.text = draft.title;
+
+      final localPhone = _extractLocalKzDigits(draft.phone);
+      _phoneController.text = localPhone.isNotEmpty
+          ? _phoneMask.maskText(localPhone)
+          : draft.phone;
+
+      for (final ctrl in _extraPhoneControllers) {
+        ctrl.dispose();
+      }
+      _extraPhoneControllers.clear();
+      _extraPhoneMasks.clear();
+      for (final extra in draft.extraPhones.take(_maxPhones - 1)) {
+        final localExtra = _extractLocalKzDigits(extra);
+        final mask = MaskTextInputFormatter(
+          mask: '(###) ###-##-##',
+          filter: {'#': RegExp(r'[0-9]')},
+        );
+        _extraPhoneMasks.add(mask);
+        _extraPhoneControllers.add(
+          TextEditingController(
+            text: localExtra.isNotEmpty ? mask.maskText(localExtra) : extra,
+          ),
+        );
+      }
+
+      _sameWhatsApp = draft.sameWhatsApp;
+      final localWa = _extractLocalKzDigits(draft.whatsapp);
+      _whatsappController.text = localWa.isNotEmpty
+          ? _whatsappMask.maskText(localWa)
+          : draft.whatsapp;
+
+      _addressController.text = draft.address;
+      _is24Hours = draft.is24Hours;
+      _hoursController.text = draft.workingHours;
+      if (draft.workDays.isNotEmpty) {
+        _workDays
+          ..clear()
+          ..addAll(draft.workDays.where((d) => d >= 1 && d <= 7));
+      }
+      if (draft.openHour != null) {
+        _openTime = TimeOfDay(
+          hour: draft.openHour!.clamp(0, 23),
+          minute: (draft.openMinute ?? 0).clamp(0, 59),
+        );
+      }
+      if (draft.closeHour != null) {
+        _closeTime = TimeOfDay(
+          hour: draft.closeHour!.clamp(0, 23),
+          minute: (draft.closeMinute ?? 0).clamp(0, 59),
+        );
+      }
+      if (!_is24Hours &&
+          _openTime == null &&
+          _closeTime == null &&
+          draft.workingHours.isNotEmpty) {
+        final parsed =
+            DirectoryScheduleHelpers.parseSchedule(draft.workingHours);
+        if (parsed.days.isNotEmpty) {
+          _workDays
+            ..clear()
+            ..addAll(parsed.days);
+        }
+        _openTime = parsed.open;
+        _closeTime = parsed.close;
+      }
+
+      _deliveryType = (_supportsDelivery &&
+              (draft.deliveryType == 'free' ||
+                  draft.deliveryType == 'courier'))
+          ? draft.deliveryType
+          : 'none';
+      _allowChat = draft.allowChat;
+      _twoGisController.text = draft.twoGisUrl;
+      _instagramController.text = draft.instagramUrl;
+      _tiktokController.text = draft.tiktokUrl;
+      _tagsController.text = draft.tags;
+      _descController.text = draft.description;
+
+      _paymentMethods
+        ..clear()
+        ..addAll(
+          draft.paymentMethods.where(
+            DirectoryItemModel.standardPaymentMethods.contains,
+          ),
+        );
+
+      _newPhotoFiles.clear();
+      final seenPhotos = <String>{};
+      for (final filePath in draft.photoPaths) {
+        if (_newPhotoFiles.length >= _maxPhotos) break;
+        final file = File(filePath);
+        if (file.existsSync() && seenPhotos.add(file.path)) {
+          _newPhotoFiles.add(file);
+        }
+      }
+
+      _menuDrafts.clear();
+      for (final m in draft.menuItems) {
+        final existingFiles = m.localPhotoPaths
+            .map((p) => File(p))
+            .where((f) => f.existsSync())
+            .toList();
+        _menuDrafts.add(_MenuDraft(item: m.item, localPhotos: existingFiles));
+      }
+
+      _expandPayment = _paymentMethods.isNotEmpty;
+      _expandSchedule = _is24Hours ||
+          draft.workingHours.isNotEmpty ||
+          _openTime != null ||
+          _closeTime != null;
+      _expandSocialAndMap = draft.twoGisUrl.isNotEmpty ||
+          draft.instagramUrl.isNotEmpty ||
+          draft.tiktokUrl.isNotEmpty;
+      _activeTab = draft.activeTab.clamp(0, 1);
+      _hadDraftContent = _hasDraftContent;
+    } finally {
+      _isRestoringOrResettingDraft = false;
+    }
+  }
+
+  void _clearDraft() {
+    _draftDebounce?.cancel();
+    _hadDraftContent = false;
+    unawaited(DirectoryDraftService.clear());
+  }
+
+  String _clearDraftTooltip(String lang) {
+    if (lang == 'Қазақша') return 'Жобаны тазалау';
+    if (lang == 'Уйғурчә') return 'Қолязмини тазилаш';
+    return 'Очистить черновик';
+  }
+
+  Future<void> _confirmClearDraft(String lang) async {
+    final isKk = lang == 'Қазақша';
+    final isUg = lang == 'Уйғурчә';
+    final title = isKk
+        ? 'Жобаны тазалау?'
+        : (isUg ? 'Қолязмини тазилаш?' : 'Очистить черновик?');
+    final body = isKk
+        ? 'Барлық толтырылған өрістер мен фотосуреттер өшіріледі.'
+        : (isUg
+            ? 'Толтурулған барлиқ мәлуматлар вә рәсимләр өчүрилиду.'
+            : 'Все введённые поля и выбранные фото будут сброшены.');
+    final clearBtn = isKk ? 'Тазалау' : (isUg ? 'Тазилаш' : 'Очистить');
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(title, style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
+        content: Text(body, style: GoogleFonts.inter(fontSize: 14)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(TranslationService.t('cancel', lang)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              clearBtn,
+              style: const TextStyle(
+                color: Color(0xFFEF4444),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    _draftDebounce?.cancel();
+    await DirectoryDraftService.clear();
+    if (!mounted) return;
+
+    _isRestoringOrResettingDraft = true;
+    try {
+      setState(() {
+        _activeTab = 0;
+        _section = widget.initialSection;
+        _subCategory = _defaultSubCategory(_section);
+        _city = (widget.initialCity == 'Все' || widget.initialCity.isEmpty)
+            ? 'Чунджа'
+            : widget.initialCity;
+        _is24Hours = false;
+        _deliveryType = 'none';
+        _allowChat = !widget.isAdminMode;
+        _sameWhatsApp = true;
+        _expandPayment = false;
+        _expandSchedule = false;
+        _expandSocialAndMap = false;
+        _workDays
+          ..clear()
+          ..addAll(const [1, 2, 3, 4, 5, 6, 7]);
+        _openTime = null;
+        _closeTime = null;
+        _paymentMethods.clear();
+        _newPhotoFiles.clear();
+        _menuDrafts.clear();
+        _phoneMask.clear();
+        _whatsappMask.clear();
+        for (final ctrl in _baseTextControllers) {
+          ctrl.clear();
+        }
+        for (final ctrl in _extraPhoneControllers) {
+          ctrl.removeListener(_onDraftFieldChanged);
+          ctrl.dispose();
+        }
+        _extraPhoneControllers.clear();
+        _extraPhoneMasks.clear();
+        _hadDraftContent = false;
+      });
+    } finally {
+      _isRestoringOrResettingDraft = false;
+    }
+  }
+
+  void _setActiveTab(int tab) {
+    if (_activeTab == tab) return;
+    setState(() => _activeTab = tab);
+    if (_hasDraftContent) {
+      _saveDraft(immediate: true);
     }
   }
 
@@ -249,6 +632,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       }
       _syncScheduleText();
     });
+    _saveDraft(immediate: true);
   }
 
   List<String> _currentTagsList() {
@@ -288,6 +672,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
     setState(() {
       _tagsController.text = list.join(', ');
     });
+    _saveDraft(immediate: true);
   }
 
   String _featuresLabel(String lang) {
@@ -304,6 +689,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         return TranslationService.t('dir_features_label_emerg', lang);
       case DirectorySection.hotSprings:
         return TranslationService.t('dir_features_label_hotsprings', lang);
+      case DirectorySection.hotels:
+        return TranslationService.t('dir_features_label_hotels', lang);
     }
   }
 
@@ -321,6 +708,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         return TranslationService.t('dir_features_hint_emerg', lang);
       case DirectorySection.hotSprings:
         return TranslationService.t('dir_features_hint_hotsprings', lang);
+      case DirectorySection.hotels:
+        return TranslationService.t('dir_features_hint_hotels', lang);
     }
   }
 
@@ -332,6 +721,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         _paymentMethods.add(method);
       }
     });
+    _saveDraft(immediate: true);
   }
 
   String _paymentDisplayLabel(String canonical, String lang) {
@@ -361,6 +751,10 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
 
   void _addExtraPhoneField() {
     if (_extraPhoneControllers.length >= _maxPhones - 1) return;
+    final ctrl = TextEditingController();
+    if (widget.existingItem == null) {
+      ctrl.addListener(_onDraftFieldChanged);
+    }
     setState(() {
       _extraPhoneMasks.add(
         MaskTextInputFormatter(
@@ -368,18 +762,21 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
           filter: {'#': RegExp(r'[0-9]')},
         ),
       );
-      _extraPhoneControllers.add(TextEditingController());
+      _extraPhoneControllers.add(ctrl);
     });
+    _saveDraft(immediate: true);
   }
 
   void _removeExtraPhoneField(int index) {
     if (index < 0 || index >= _extraPhoneControllers.length) return;
     final ctrl = _extraPhoneControllers[index];
+    ctrl.removeListener(_onDraftFieldChanged);
     setState(() {
       _extraPhoneControllers.removeAt(index);
       _extraPhoneMasks.removeAt(index);
     });
     ctrl.dispose();
+    _saveDraft(immediate: true);
   }
 
   List<String> _collectExtraPhones(String primaryPhone) {
@@ -400,6 +797,12 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _draftDebounce?.cancel();
+    if (widget.existingItem == null && !_draftClearedOnSubmit) {
+      _flushDraftNow();
+    }
+    _detachDraftListeners();
     _titleController.dispose();
     _phoneController.dispose();
     for (final ctrl in _extraPhoneControllers) {
@@ -437,6 +840,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         );
         if (single != null && mounted) {
           setState(() => _newPhotoFiles.add(File(single.path)));
+          _saveDraft(immediate: true);
         }
         return;
       }
@@ -452,6 +856,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
             _newPhotoFiles.add(File(x.path));
           }
         });
+        _saveDraft(immediate: true);
       }
     } on PlatformException {
       // Игнорируем повторное нажатие, если системный выбор фото уже открыт.
@@ -467,7 +872,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       lang: lang,
       existingDish: existing?.item,
       existingLocalPhotos: existing?.localPhotos ?? const [],
-      isHotSprings: _section == DirectorySection.hotSprings,
+      isHotSprings: _section == DirectorySection.hotSprings ||
+          _section == DirectorySection.hotels,
       section: _section,
       maxPhotos: DirectoryDishEditorSheet.maxDishPhotos,
     );
@@ -483,6 +889,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         _menuDrafts.add(nextDraft);
       }
     });
+    _saveDraft(immediate: true);
   }
 
   String? _validateMainTabFields(String lang) {
@@ -569,7 +976,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         }
       }
 
-      final tags = _section == DirectorySection.hotSprings
+      final tags = (_section == DirectorySection.hotSprings ||
+              _section == DirectorySection.hotels)
           ? _tagsController.text
               .split(',')
               .map(DirectoryActionHelpers.capitalizeFirst)
@@ -665,6 +1073,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
           updatedAt: now,
         );
         await DirectoryService.submitItem(item, isAdmin: widget.isAdminMode);
+        _draftClearedOnSubmit = true;
+        _clearDraft();
       }
 
       if (!mounted) return;
@@ -756,6 +1166,9 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         _deliveryType = 'none';
       }
     });
+    if (_hasDraftContent) {
+      _saveDraft(immediate: true);
+    }
   }
 
   Future<void> _showSectionPickerSheet(String lang) async {
@@ -989,6 +1402,9 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
             _subCategory = cat;
             if (!_supportsDelivery) _deliveryType = 'none';
           });
+          if (_hasDraftContent) {
+            _saveDraft(immediate: true);
+          }
           Navigator.pop(ctx);
         },
         child: Container(
@@ -1040,7 +1456,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         leading: IconButton(
           onPressed: () {
             if (_activeTab == 1) {
-              setState(() => _activeTab = 0);
+              _setActiveTab(0);
             } else {
               Navigator.pop(context);
             }
@@ -1051,23 +1467,36 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
             color: Color(0xFF2563EB),
           ),
         ),
-        title: Text(
-          widget.existingItem != null
-              ? (widget.isAdminMode
-                  ? TranslationService.t('dir_edit_title', lang)
-                  : TranslationService.t('dir_edit_my_title', lang))
-              : (widget.isAdminMode
-                  ? TranslationService.t('dir_admin_add_title', lang)
-                  : TranslationService.t('dir_user_add_title', lang)),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.inter(
-            fontSize: 19,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textDark,
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            widget.existingItem != null
+                ? (widget.isAdminMode
+                    ? TranslationService.t('dir_edit_title', lang)
+                    : TranslationService.t('dir_edit_my_title', lang))
+                : (widget.isAdminMode
+                    ? TranslationService.t('dir_admin_add_title', lang)
+                    : TranslationService.t('dir_user_add_title', lang)),
+            maxLines: 1,
+            style: GoogleFonts.inter(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textDark,
+            ),
           ),
         ),
         actions: [
+          if (_hasDraftContent && !_submitting && widget.existingItem == null)
+            IconButton(
+              key: const ValueKey('dir_clear_draft_btn'),
+              icon: const Icon(
+                Icons.delete_sweep_outlined,
+                color: Color(0xFF667085),
+                size: 22,
+              ),
+              tooltip: _clearDraftTooltip(lang),
+              onPressed: () => _confirmClearDraft(lang),
+            ),
           if (widget.isAdminMode)
             Center(
               child: Container(
@@ -1128,8 +1557,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
 
     Widget stepCircle(int index, {required bool done, required bool current}) {
       return Container(
-        width: 26,
-        height: 26,
+        width: 30,
+        height: 30,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
@@ -1140,11 +1569,11 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
           ),
         ),
         child: done
-            ? const Icon(Icons.check_rounded, size: 15, color: Colors.white)
+            ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
             : Text(
                 '${index + 1}',
                 style: GoogleFonts.inter(
-                  fontSize: 12.5,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                   color: current ? Colors.white : const Color(0xFF64748B),
                 ),
@@ -1169,19 +1598,35 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
               children: [
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() => _activeTab = 0),
+                  onTap: () => _setActiveTab(0),
                   child: stepCircle(0, done: onStep2, current: !onStep2),
                 ),
                 Expanded(
-                  child: Container(
-                    height: 2,
-                    margin: const EdgeInsets.symmetric(horizontal: 8),
-                    color: onStep2 ? activeBlue : mutedLine,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(2),
+                      child: SizedBox(
+                        height: 3,
+                        child: onStep2
+                            ? const ColoredBox(color: activeBlue)
+                            : const Row(
+                                children: [
+                                  Expanded(
+                                    child: ColoredBox(color: activeBlue),
+                                  ),
+                                  Expanded(
+                                    child: ColoredBox(color: mutedLine),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ),
                   ),
                 ),
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() => _activeTab = 1),
+                  onTap: () => _setActiveTab(1),
                   child: stepCircle(1, done: false, current: onStep2),
                 ),
               ],
@@ -1193,7 +1638,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
               Expanded(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() => _activeTab = 0),
+                  onTap: () => _setActiveTab(0),
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: FittedBox(
@@ -1203,7 +1648,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                         TranslationService.t('dir_tab_main_info', lang),
                         maxLines: 1,
                         style: GoogleFonts.inter(
-                          fontSize: 12.5,
+                          fontSize: 13,
                           fontWeight:
                               !onStep2 ? FontWeight.w700 : FontWeight.w500,
                           color: !onStep2
@@ -1219,7 +1664,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
               Expanded(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() => _activeTab = 1),
+                  onTap: () => _setActiveTab(1),
                   child: Align(
                     alignment: Alignment.centerRight,
                     child: FittedBox(
@@ -1229,7 +1674,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                         TranslationService.t('dir_tab_additional', lang),
                         maxLines: 1,
                         style: GoogleFonts.inter(
-                          fontSize: 12.5,
+                          fontSize: 13,
                           fontWeight:
                               onStep2 ? FontWeight.w700 : FontWeight.w500,
                           color: onStep2
@@ -1249,10 +1694,13 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
   }
 
   Widget _buildMainInfoTab(String lang) {
-    return ListView(
-      key: const ValueKey('dir_submit_tab_0'),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+    return Column(
       children: [
+        Expanded(
+          child: ListView(
+            key: const ValueKey('dir_submit_tab_0'),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+            children: [
         Container(
           margin: const EdgeInsets.only(bottom: _cardGap),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -1279,6 +1727,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                       DirectorySection.emergency => 'dir_submit_info_emerg',
                       DirectorySection.hotSprings =>
                         'dir_submit_info_hotsprings',
+                      DirectorySection.hotels => 'dir_submit_info_hotels',
                       DirectorySection.cafe => 'dir_submit_info_banner',
                     },
                     lang,
@@ -1339,6 +1788,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                     DirectorySection.masters => 'dir_master_name_req',
                     DirectorySection.emergency => 'dir_emerg_name_req',
                     DirectorySection.hotSprings => 'dir_hotsprings_name_req',
+                    DirectorySection.hotels => 'dir_hotels_name_req',
                     _ => 'dir_org_name_req',
                   },
                   lang,
@@ -1398,8 +1848,12 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                                     ? TranslationService.t(
                                         'dir_all_district', lang)
                                     : item,
-                                onLocationSelected: (c) =>
-                                    setState(() => _city = c),
+                                onLocationSelected: (c) {
+                                  setState(() => _city = c);
+                                  if (_hasDraftContent) {
+                                    _saveDraft(immediate: true);
+                                  }
+                                },
                               );
                             },
                             child: Container(
@@ -1627,7 +2081,10 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                   visualDensity: VisualDensity.compact,
                   contentPadding: EdgeInsets.zero,
                   value: _sameWhatsApp,
-                  onChanged: (v) => setState(() => _sameWhatsApp = v ?? true),
+                  onChanged: (v) {
+                    setState(() => _sameWhatsApp = v ?? true);
+                    _saveDraft(immediate: true);
+                  },
                   title: Text(
                     TranslationService.t('dir_same_wa_cb', lang),
                     style: GoogleFonts.inter(
@@ -1685,25 +2142,37 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
             ],
           ),
         ),
-        const SizedBox(height: _cardGap),
-        SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: ElevatedButton(
-            onPressed: () => setState(() => _activeTab = 1),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
+            ],
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: Color(0xFFEEF2F8))),
             ),
-            child: Text(
-              TranslationService.t('dir_next_btn', lang),
-              style: GoogleFonts.inter(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
+            child: SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                onPressed: () => _setActiveTab(1),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Text(
+                  TranslationService.t('dir_next_btn', lang),
+                  style: GoogleFonts.inter(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
           ),
@@ -1771,17 +2240,23 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                   TranslationService.t('dir_make_main_photo', lang),
               onMakeMain: (_existingPhotoUrls.isEmpty && i == 0)
                   ? null
-                  : () => setState(() {
+                  : () {
+                      setState(() {
                         final file = _newPhotoFiles.removeAt(i);
                         _newPhotoFiles.insert(0, file);
-                      }),
+                      });
+                      _saveDraft(immediate: true);
+                    },
               onTap: () => DirectoryPhotoViewer.openSources(
                 context,
                 allSources,
                 initialIndex: _existingPhotoUrls.length + i,
                 title: _titleController.text.trim(),
               ),
-              onRemove: () => setState(() => _newPhotoFiles.removeAt(i)),
+              onRemove: () {
+                setState(() => _newPhotoFiles.removeAt(i));
+                _saveDraft(immediate: true);
+              },
             ),
           if (allSources.length < _maxPhotos)
             GestureDetector(
@@ -2077,8 +2552,10 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                               color: Colors.redAccent,
                               size: 20,
                             ),
-                            onPressed: () =>
-                                setState(() => _menuDrafts.removeAt(e.key)),
+                            onPressed: () {
+                              setState(() => _menuDrafts.removeAt(e.key));
+                              _saveDraft(immediate: true);
+                            },
                           ),
                         ],
                       ),
@@ -2114,7 +2591,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                 const SizedBox(height: _cardGap),
                 _buildDeliveryCard(lang),
               ],
-              if (_section == DirectorySection.hotSprings) ...[
+              if (_section == DirectorySection.hotSprings ||
+                  _section == DirectorySection.hotels) ...[
                 const SizedBox(height: _cardGap),
                 _buildHotSpringsTagsCard(lang),
               ],
@@ -2511,7 +2989,10 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                   ),
                   if (_expandSchedule) ...[
                     GestureDetector(
-                      onTap: () => setState(() => _is24Hours = !_is24Hours),
+                      onTap: () {
+                        setState(() => _is24Hours = !_is24Hours);
+                        _saveDraft(immediate: true);
+                      },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 11,
@@ -2565,14 +3046,17 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                         child: Padding(
                           padding: EdgeInsets.only(right: idx < 6 ? 5 : 0),
                           child: GestureDetector(
-                            onTap: () => setState(() {
-                              if (selected && _workDays.length > 1) {
-                                _workDays.remove(dayNum);
-                              } else {
-                                _workDays.add(dayNum);
-                              }
-                              _syncScheduleText();
-                            }),
+                            onTap: () {
+                              setState(() {
+                                if (selected && _workDays.length > 1) {
+                                  _workDays.remove(dayNum);
+                                } else {
+                                  _workDays.add(dayNum);
+                                }
+                                _syncScheduleText();
+                              });
+                              _saveDraft(immediate: true);
+                            },
                             child: Container(
                               height: 36,
                               alignment: Alignment.center,
@@ -2634,11 +3118,14 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                         ),
                         InkWell(
                           borderRadius: BorderRadius.circular(16),
-                          onTap: () => setState(() {
-                            _openTime = null;
-                            _closeTime = null;
-                            _hoursController.clear();
-                          }),
+                          onTap: () {
+                            setState(() {
+                              _openTime = null;
+                              _closeTime = null;
+                              _hoursController.clear();
+                            });
+                            _saveDraft(immediate: true);
+                          },
                           child: const Padding(
                             padding: EdgeInsets.all(4),
                             child: Icon(
@@ -2686,6 +3173,11 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
           Icons.hotel_outlined,
           'dir_hotsprings_rooms_card_title',
           'dir_hotsprings_add_room_btn',
+        ),
+      DirectorySection.hotels => (
+          Icons.hotel_outlined,
+          'dir_hotsprings_rooms_card_title',
+          'dir_hotels_add_room_btn',
         ),
       DirectorySection.cafe => (
           Icons.restaurant_menu_rounded,
@@ -2811,7 +3303,15 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                       ),
                     ),
                     IconButton(
-                      tooltip: TranslationService.t('dir_dish_edit_btn', lang),
+                      tooltip: TranslationService.t(
+                        (_section == DirectorySection.hotSprings ||
+                                _section == DirectorySection.hotels)
+                            ? 'dir_edit_room_title'
+                            : _section == DirectorySection.emergency
+                                ? 'dir_edit_contact_title'
+                                : 'dir_edit_service_title',
+                        lang,
+                      ),
                       visualDensity: VisualDensity.compact,
                       constraints: const BoxConstraints(
                         minWidth: 34,
@@ -2838,8 +3338,10 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                         color: Colors.redAccent,
                         size: 20,
                       ),
-                      onPressed: () =>
-                          setState(() => _menuDrafts.removeAt(e.key)),
+                      onPressed: () {
+                        setState(() => _menuDrafts.removeAt(e.key));
+                        _saveDraft(immediate: true);
+                      },
                     ),
                   ],
                 ),
@@ -2859,9 +3361,12 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
       return InkWell(
         key: ValueKey('delivery_opt_$code'),
         borderRadius: BorderRadius.circular(10),
-        onTap: () => setState(
-          () => _deliveryType = selected ? 'none' : code,
-        ),
+        onTap: () {
+          setState(
+            () => _deliveryType = selected ? 'none' : code,
+          );
+          _saveDraft(immediate: true);
+        },
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Row(
@@ -2945,9 +3450,12 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
               Switch.adaptive(
                 value: hasDelivery,
                 activeTrackColor: AppColors.primary,
-                onChanged: (enabled) => setState(
-                  () => _deliveryType = enabled ? 'free' : 'none',
-                ),
+                onChanged: (enabled) {
+                  setState(
+                    () => _deliveryType = enabled ? 'free' : 'none',
+                  );
+                  _saveDraft(immediate: true);
+                },
               ),
             ],
           ),
@@ -3299,7 +3807,12 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
                         Switch.adaptive(
                           value: _allowChat,
                           activeTrackColor: AppColors.primary,
-                          onChanged: (v) => setState(() => _allowChat = v),
+                          onChanged: (v) {
+                            setState(() => _allowChat = v);
+                            if (_hasDraftContent) {
+                              _saveDraft(immediate: true);
+                            }
+                          },
                         ),
                       ],
                     ),
@@ -3384,6 +3897,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         return TranslationService.t('dir_desc_hint_masters', lang);
       case DirectorySection.hotSprings:
         return TranslationService.t('dir_desc_hint_hotsprings', lang);
+      case DirectorySection.hotels:
+        return TranslationService.t('dir_desc_hint_hotels', lang);
       case DirectorySection.emergency:
         return TranslationService.t('dir_desc_hint_emerg', lang);
     }
@@ -3400,7 +3915,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         : (_whatsappController.text.replaceAll(RegExp(r'\D'), '').isNotEmpty
             ? _assembleKzPhone(_whatsappController.text)
             : '');
-    final tags = _section == DirectorySection.hotSprings
+    final tags = (_section == DirectorySection.hotSprings ||
+            _section == DirectorySection.hotels)
         ? _tagsController.text
             .split(',')
             .map(DirectoryActionHelpers.capitalizeFirst)
@@ -3503,18 +4019,18 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
         filled: true,
-        fillColor: AppColors.bgLight,
+        fillColor: const Color(0xFFF8FAFC),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE8EEF7)),
+          borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE8EEF7)),
+          borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
         ),
       );
 
@@ -3551,18 +4067,18 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen> {
         ),
         prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
         filled: true,
-        fillColor: AppColors.bgLight,
+        fillColor: const Color(0xFFF8FAFC),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE8EEF7)),
+          borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE8EEF7)),
+          borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
         ),
       );
 

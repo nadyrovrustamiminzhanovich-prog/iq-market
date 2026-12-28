@@ -21,9 +21,9 @@ class HomeTabSwitcher extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 44,
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5FD),
+        color: const Color(0xFFEEF3FB),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -49,8 +49,8 @@ class HomeTabSwitcher extends StatelessWidget {
     required bool showPin,
   }) {
     final bool isSelected = selectedIndex == index;
-    const Color primaryBlue = Color(0xFF2864E8);
-    const Color inactiveText = Color(0xFF1E3A8A);
+    const Color primaryBlue = Color(0xFF1F5FEB);
+    const Color inactiveText = Color(0xFF172033);
 
     return Expanded(
       child: GestureDetector(
@@ -71,7 +71,7 @@ class HomeTabSwitcher extends StatelessWidget {
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: primaryBlue.withValues(alpha: 0.20),
+                      color: primaryBlue.withValues(alpha: 0.22),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
@@ -82,7 +82,14 @@ class HomeTabSwitcher extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (showPin) ...[
+              if (index == 0 && isSelected) ...[
+                const Icon(
+                  Icons.campaign_rounded,
+                  size: 16,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: 5),
+              ] else if (showPin) ...[
                 Icon(
                   Icons.location_on_rounded,
                   size: 16,

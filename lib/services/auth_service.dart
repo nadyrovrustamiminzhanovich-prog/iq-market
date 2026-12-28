@@ -199,7 +199,7 @@ class AuthService {
       'taxi_verified', 'taxi_verif_status', 'taxi_tg_chat_id', 'taxi_phone',
       'taxi_car', 'taxi_plate', 'taxi_notif',
       // Незавершённые пользовательские флоу текущей сессии
-      'ad_draft', 'lost_picker_driver_wizard', 'lost_picker_profile',
+      'ad_draft', 'directory_draft', 'lost_picker_driver_wizard', 'lost_picker_profile',
     ];
     for (final key in sessionKeys) {
       await prefs.remove(key);

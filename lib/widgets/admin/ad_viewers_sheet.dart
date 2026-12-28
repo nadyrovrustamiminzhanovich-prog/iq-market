@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iqmarket/features/directory/data/directory_service.dart';
+import 'package:iqmarket/features/directory/data/models/directory_models.dart';
 import 'package:iqmarket/models/ad_model.dart';
 import 'package:iqmarket/models/ad_viewer_model.dart';
 import 'package:iqmarket/screens/admin/admin_user_card_screen.dart';
@@ -9,18 +11,41 @@ import 'package:iqmarket/services/ad_service.dart';
 import 'package:iqmarket/services/translation_service.dart';
 
 class AdViewersSheet extends StatefulWidget {
-  final AdModel ad;
+  final String targetId;
+  final String title;
+  final int views;
+  final String authorId;
+  final String emptySubtitleKey;
   final String lang;
-  final Future<List<AdViewerRecord>> Function(String adId)? viewersLoader;
+  final Future<List<AdViewerRecord>> Function(String targetId)? viewersLoader;
+  final Future<List<AdViewerRecord>> Function(String targetId) defaultLoader;
   final void Function(String uid)? onOpenUserCard;
 
-  const AdViewersSheet({
+  AdViewersSheet({
     super.key,
-    required this.ad,
+    required AdModel ad,
     required this.lang,
     this.viewersLoader,
     this.onOpenUserCard,
-  });
+  })  : targetId = ad.id,
+        title = ad.title,
+        views = ad.views,
+        authorId = ad.userId,
+        emptySubtitleKey = 'views_empty_sub',
+        defaultLoader = AdService.getAdViewers;
+
+  AdViewersSheet.forDirectory({
+    super.key,
+    required DirectoryItemModel item,
+    required this.lang,
+    this.viewersLoader,
+    this.onOpenUserCard,
+  })  : targetId = item.id,
+        title = item.title,
+        views = item.views,
+        authorId = item.authorId,
+        emptySubtitleKey = 'dir_views_empty_sub',
+        defaultLoader = DirectoryService.getItemViewers;
 
   static Future<void> show(
     BuildContext context, {
@@ -35,6 +60,26 @@ class AdViewersSheet extends StatefulWidget {
       backgroundColor: Colors.transparent,
       builder: (_) => AdViewersSheet(
         ad: ad,
+        lang: lang,
+        viewersLoader: viewersLoader,
+        onOpenUserCard: onOpenUserCard,
+      ),
+    );
+  }
+
+  static Future<void> showForDirectory(
+    BuildContext context, {
+    required DirectoryItemModel item,
+    required String lang,
+    Future<List<AdViewerRecord>> Function(String itemId)? viewersLoader,
+    void Function(String uid)? onOpenUserCard,
+  }) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => AdViewersSheet.forDirectory(
+        item: item,
         lang: lang,
         viewersLoader: viewersLoader,
         onOpenUserCard: onOpenUserCard,
@@ -66,8 +111,8 @@ class _AdViewersSheetState extends State<AdViewersSheet> {
       });
     }
     try {
-      final loader = widget.viewersLoader ?? AdService.getAdViewers;
-      final list = await loader(widget.ad.id);
+      final loader = widget.viewersLoader ?? widget.defaultLoader;
+      final list = await loader(widget.targetId);
       if (!mounted) return;
       setState(() {
         _viewers = list;
@@ -160,8 +205,8 @@ class _AdViewersSheetState extends State<AdViewersSheet> {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
     final registeredCount = _registeredViewers.length;
     final guestCount = _guestViewers.length;
-    final totalCount = math.max(widget.ad.views, _viewers.length);
-    final unloggedCount = widget.ad.views - _viewers.length;
+    final totalCount = math.max(widget.views, _viewers.length);
+    final unloggedCount = widget.views - _viewers.length;
 
     return Container(
       constraints: BoxConstraints(maxHeight: maxHeight),
@@ -219,7 +264,7 @@ class _AdViewersSheetState extends State<AdViewersSheet> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          widget.ad.title,
+                          widget.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(
@@ -503,7 +548,7 @@ class _AdViewersSheetState extends State<AdViewersSheet> {
             ),
             const SizedBox(height: 6),
             Text(
-              TranslationService.t('views_empty_sub', widget.lang),
+              TranslationService.t(widget.emptySubtitleKey, widget.lang),
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
                 fontSize: 13,
@@ -535,7 +580,9 @@ class _AdViewersSheetState extends State<AdViewersSheet> {
     final name = viewer.displayName.isNotEmpty
         ? viewer.displayName
         : 'Пользователь';
-    final isAuthor = viewer.userId == widget.ad.userId;
+    final isAuthor = widget.authorId.isNotEmpty &&
+        widget.authorId != 'system' &&
+        viewer.userId == widget.authorId;
     final isAdminUser = viewer.accountType == 'admin';
     final contactSubtitle =
         viewer.phone.isNotEmpty ? viewer.phone : viewer.email;

@@ -1539,6 +1539,91 @@ exports.incrementViewCount = functions.https.onCall(async (data, context) => {
   });
 });
 
+// ─── HTTPS CALLABLE: incrementDirectoryViewCount ───────────────────────────────
+exports.incrementDirectoryViewCount = functions.https.onCall(async (data, context) => {
+  const itemId = typeof data?.itemId === 'string' ? data.itemId.trim() : '';
+  if (!itemId) {
+    throw new functions.https.HttpsError(
+      'invalid-argument',
+      'Не указан itemId'
+    );
+  }
+
+  const rawViewerId = typeof data?.viewerId === 'string' ? data.viewerId.trim() : '';
+  const hasValidViewerId = /^[a-zA-Z0-9_-]{8,64}$/.test(rawViewerId);
+
+  let userId = null;
+  let logDocId = null;
+  if (context.auth && context.auth.uid) {
+    userId = context.auth.uid;
+    logDocId = `${userId}_${itemId}`;
+  } else if (hasValidViewerId) {
+    logDocId = `guest_${rawViewerId}_${itemId}`;
+  } else {
+    throw new functions.https.HttpsError(
+      'unauthenticated',
+      'Пользователь должен быть авторизован или передать viewerId'
+    );
+  }
+
+  const itemRef = db.collection('directory_items').doc(itemId);
+  const logRef = db.collection('directory_viewLogs').doc(logDocId);
+  const statsRef = db.collection('directory_items').doc(itemId).collection('stats').doc('counters');
+
+  return db.runTransaction(async (transaction) => {
+    const itemSnap = await transaction.get(itemRef);
+    if (!itemSnap.exists) {
+      throw new functions.https.HttpsError(
+        'not-found',
+        'Запись справочника не найдена'
+      );
+    }
+
+    const itemData = itemSnap.data() || {};
+    const logSnap = await transaction.get(logRef);
+    const statsSnap = await transaction.get(statsRef);
+
+    const itemViews = typeof itemData.views === 'number' ? itemData.views : 0;
+    const statsViews = statsSnap.exists && typeof statsSnap.data()?.viewsCount === 'number'
+      ? statsSnap.data().viewsCount
+      : 0;
+    const baseViews = Math.max(itemViews, statsViews);
+
+    if (itemData.status && itemData.status !== 'approved') {
+      return { success: true, reason: 'not_approved', views: baseViews };
+    }
+
+    if (logSnap.exists) {
+      if (itemViews < baseViews) {
+        transaction.set(itemRef, { views: baseViews }, { merge: true });
+      }
+      if (statsViews < baseViews) {
+        transaction.set(statsRef, { viewsCount: baseViews }, { merge: true });
+      }
+      return { success: true, reason: 'duplicate', views: baseViews };
+    }
+
+    transaction.set(logRef, {
+      firstViewedAt: admin.firestore.FieldValue.serverTimestamp(),
+      userId: userId,
+      viewerId: hasValidViewerId ? rawViewerId : null,
+      itemId: itemId
+    });
+
+    const newViews = baseViews + 1;
+
+    transaction.set(itemRef, {
+      views: newViews
+    }, { merge: true });
+
+    transaction.set(statsRef, {
+      viewsCount: newViews
+    }, { merge: true });
+
+    return { success: true, views: newViews };
+  });
+});
+
 // ─── HTTPS CALLABLE: incrementCallCount ────────────────────────────────────────
 exports.incrementCallCount = functions.https.onCall(async (data, context) => {
   // Требование авторизации

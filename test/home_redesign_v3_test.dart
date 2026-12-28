@@ -192,9 +192,12 @@ void main() {
         for (final el in catTileFinder.evaluate()) {
           final box = el.widget as AnimatedContainer;
           final dec = box.decoration as BoxDecoration;
-          expect(dec.color, const Color(0xFFF4F5F7));
+          expect(dec.color, const Color(0xFFF1F5FD));
           expect(dec.borderRadius, BorderRadius.circular(16));
-          expect(dec.border, isNull);
+          expect(
+            dec.border,
+            Border.all(color: const Color(0xFFE4ECF8), width: 1),
+          );
           expect(tester.getSize(find.byWidget(box)).height, expectedTileHeight);
         }
 
@@ -204,8 +207,19 @@ void main() {
             (w) =>
                 w is Container &&
                 w.decoration is BoxDecoration &&
-                (w.decoration as BoxDecoration).color ==
-                    const Color(0xFFF4F5F7),
+                (w.decoration as BoxDecoration).gradient is LinearGradient &&
+                ((w.decoration as BoxDecoration).gradient as LinearGradient)
+                        .colors
+                        .length ==
+                    2 &&
+                ((w.decoration as BoxDecoration).gradient as LinearGradient)
+                        .colors
+                        .first ==
+                    const Color(0xFFFFFFFF) &&
+                ((w.decoration as BoxDecoration).gradient as LinearGradient)
+                        .colors
+                        .last ==
+                    const Color(0xFFF3F7FE),
           ),
         );
         expect(dirTileFinder, findsNWidgets(6));
@@ -213,7 +227,10 @@ void main() {
           final box = el.widget as Container;
           final dec = box.decoration as BoxDecoration;
           expect(dec.borderRadius, BorderRadius.circular(16));
-          expect(dec.border, isNull);
+          expect(
+            dec.border,
+            Border.all(color: const Color(0xFFE5EDF9), width: 1),
+          );
           expect(tester.getSize(find.byWidget(box)).height, expectedTileHeight);
         }
 

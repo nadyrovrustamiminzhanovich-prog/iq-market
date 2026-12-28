@@ -22,6 +22,7 @@ import 'package:iqmarket/features/directory/presentation/screens/directory_detai
 import 'package:iqmarket/features/directory/presentation/screens/directory_global_search_screen.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_list_screen.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_submit_screen.dart';
+import 'package:iqmarket/features/directory/presentation/screens/useful_nearby_screen.dart';
 import 'package:iqmarket/widgets/home/categories_home.dart';
 import 'package:iqmarket/widgets/home/home_promo_banner.dart';
 import 'package:iqmarket/widgets/home/home_tab_switcher.dart';
@@ -801,6 +802,22 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
               ),
             ),
             SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+                child: Text(
+                  TranslationService.t('categories', config.language),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF172033),
+                    letterSpacing: -0.3,
+                  ),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
               child: CategoriesHome(
                 embedded: false,
                 monochromeBlue: true,
@@ -852,16 +869,100 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
-                child: Text(
-                  TranslationService.t('categories', config.language),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF172033),
-                    letterSpacing: -0.3,
-                  ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        TranslationService.t('categories', config.language),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF172033),
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(10),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => UsefulNearbyScreen(
+                              onSectionTap: (section) async {
+                                await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => DirectoryListScreen(
+                                      section: section,
+                                      initialCity: config.city,
+                                    ),
+                                  ),
+                                );
+                                if (mounted) {
+                                  _loadDirectoryItems(
+                                    config.city,
+                                    forceRefresh: true,
+                                  );
+                                }
+                              },
+                              onAddTap: () => _openDirectorySubmit(config),
+                              onSearchTap: () async {
+                                await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => DirectoryGlobalSearchScreen(
+                                      initialCity: config.city,
+                                      initialItems: _directoryItems.isNotEmpty
+                                          ? _directoryItems
+                                          : null,
+                                    ),
+                                  ),
+                                );
+                                if (mounted) {
+                                  _loadDirectoryItems(
+                                    config.city,
+                                    forceRefresh: true,
+                                  );
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 4,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                TranslationService.t('all', config.language),
+                                maxLines: 1,
+                                style: GoogleFonts.inter(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF2563EB),
+                                ),
+                              ),
+                              const SizedBox(width: 3),
+                              const Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 16,
+                                color: Color(0xFF2563EB),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -910,6 +1011,14 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
                 error: _directoryError,
                 isFiltering: _dirSearchQuery.trim().isNotEmpty,
                 lang: config.language,
+                isAdmin: _isAdmin,
+                onViewsTap: _isAdmin
+                    ? (item) => AdViewersSheet.showForDirectory(
+                          context,
+                          item: item,
+                          lang: config.language,
+                        )
+                    : null,
                 onRetry: () =>
                     _loadDirectoryItems(config.city, forceRefresh: true),
                 onAddTap: () => _openDirectorySubmit(config),
@@ -935,8 +1044,21 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
                       builder: (_) => DirectoryDetailScreen(item: item),
                     ),
                   );
-                  if (changed == true && mounted) {
+                  if (!mounted) return;
+                  if (changed == true) {
                     _loadDirectoryItems(config.city, forceRefresh: true);
+                  } else if (_isAdmin) {
+                    final cachedViews =
+                        DirectoryService.getCachedViews(item.id);
+                    if (cachedViews != null && cachedViews > item.views) {
+                      setState(() {
+                        _directoryItems = _directoryItems
+                            .map((e) => e.id == item.id
+                                ? e.copyWith(views: cachedViews)
+                                : e)
+                            .toList();
+                      });
+                    }
                   }
                 },
               ),

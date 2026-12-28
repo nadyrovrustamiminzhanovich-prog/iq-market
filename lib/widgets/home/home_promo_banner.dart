@@ -41,16 +41,16 @@ class HomePromoBanner extends StatelessWidget {
     );
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(20),
       child: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
             colors: [
-              Color(0xFF0A58FA),
-              Color(0xFF2680FF),
-              Color(0xFF4BB1FF),
+              Color(0xFF185CEB),
+              Color(0xFF277CF9),
+              Color(0xFF3C9BFF),
             ],
           ),
         ),
@@ -67,7 +67,7 @@ class HomePromoBanner extends StatelessWidget {
                   right: -4,
                   top: 0,
                   bottom: 0,
-                  width: 104,
+                  width: 110,
                   child: IgnorePointer(
                     child: isAds
                         ? const _AdsBannerArt()
@@ -75,7 +75,7 @@ class HomePromoBanner extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 13, 108, 13),
+                  padding: const EdgeInsets.fromLTRB(18, 15, 112, 15),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -85,7 +85,7 @@ class HomePromoBanner extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.inter(
-                          fontSize: 16.5,
+                          fontSize: 17,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
                           height: 1.2,
@@ -93,24 +93,24 @@ class HomePromoBanner extends StatelessWidget {
                         ),
                       ),
                       if (subtitle != null) ...[
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 4),
                         Text(
                           subtitle,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(
-                            fontSize: 12,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w400,
                             color: Colors.white.withValues(alpha: 0.90),
-                            height: 1.2,
+                            height: 1.22,
                           ),
                         ),
                       ],
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 11),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 13,
-                          vertical: 7,
+                          horizontal: 14,
+                          vertical: 8,
                         ),
                         decoration: BoxDecoration(
                           color: Colors.white,
@@ -118,7 +118,7 @@ class HomePromoBanner extends StatelessWidget {
                           boxShadow: [
                             BoxShadow(
                               color: const Color(0xFF0B3EA8)
-                                  .withValues(alpha: 0.14),
+                                  .withValues(alpha: 0.16),
                               blurRadius: 8,
                               offset: const Offset(0, 2),
                             ),
@@ -129,8 +129,8 @@ class HomePromoBanner extends StatelessWidget {
                           children: [
                             const Icon(
                               Icons.add_rounded,
-                              size: 15,
-                              color: Color(0xFF145BE8),
+                              size: 16,
+                              color: Color(0xFF1D5EEB),
                             ),
                             const SizedBox(width: 4),
                             Flexible(
@@ -139,9 +139,9 @@ class HomePromoBanner extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.inter(
-                                  fontSize: 12.5,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF145BE8),
+                                  color: const Color(0xFF1D5EEB),
                                 ),
                               ),
                             ),
@@ -169,11 +169,11 @@ class _AdsBannerArt extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Positioned(
-          right: -12,
-          top: -18,
+          right: -18,
+          top: -22,
           child: Container(
-            width: 88,
-            height: 88,
+            width: 112,
+            height: 112,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white.withValues(alpha: 0.14),
@@ -181,31 +181,61 @@ class _AdsBannerArt extends StatelessWidget {
           ),
         ),
         Positioned(
-          right: 12,
-          bottom: -10,
+          right: -4,
+          bottom: -24,
           child: Container(
-            width: 28,
-            height: 36,
+            width: 72,
+            height: 72,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.22),
-              borderRadius: BorderRadius.circular(6),
+              shape: BoxShape.circle,
+              color: Colors.white.withValues(alpha: 0.10),
             ),
           ),
         ),
         Positioned(
-          right: 44,
-          bottom: -14,
-          child: Container(
-            width: 24,
-            height: 28,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(6),
+          right: 78,
+          top: 26,
+          child: Transform.rotate(
+            angle: -math.pi / 7,
+            child: Container(
+              width: 14,
+              height: 3.5,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.72),
+                borderRadius: BorderRadius.circular(4),
+              ),
             ),
           ),
         ),
         Positioned(
-          right: 18,
+          right: 83,
+          top: 42,
+          child: Container(
+            width: 16,
+            height: 3.5,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.65),
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+        ),
+        Positioned(
+          right: 78,
+          top: 58,
+          child: Transform.rotate(
+            angle: math.pi / 7,
+            child: Container(
+              width: 14,
+              height: 3.5,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.72),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          right: 16,
           top: 0,
           bottom: 0,
           child: Center(
@@ -213,7 +243,7 @@ class _AdsBannerArt extends StatelessWidget {
               angle: -math.pi / 12,
               child: const Icon(
                 Icons.campaign_rounded,
-                size: 56,
+                size: 62,
                 color: Colors.white,
               ),
             ),
@@ -233,11 +263,11 @@ class _UsefulBannerArt extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Positioned(
-          right: -14,
-          top: -16,
+          right: -18,
+          top: -20,
           child: Container(
-            width: 96,
-            height: 96,
+            width: 112,
+            height: 112,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white.withValues(alpha: 0.14),
@@ -245,30 +275,66 @@ class _UsefulBannerArt extends StatelessWidget {
           ),
         ),
         Positioned(
-          right: 48,
-          bottom: 12,
-          child: Icon(
-            Icons.storefront_rounded,
-            size: 32,
-            color: Colors.white.withValues(alpha: 0.72),
-          ),
-        ),
-        Positioned(
-          right: 10,
-          top: 16,
-          child: Icon(
-            Icons.build_rounded,
-            size: 20,
-            color: Colors.white.withValues(alpha: 0.75),
+          right: 16,
+          bottom: 14,
+          child: Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()
+              ..rotateZ(-0.14)
+              ..multiply(Matrix4.diagonal3Values(1.0, 0.56, 1.0)),
+            child: Container(
+              width: 78,
+              height: 78,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.88),
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF0A3A9E).withValues(alpha: 0.22),
+                    blurRadius: 12,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 37,
+                    child: Container(
+                      height: 3,
+                      color: const Color(0xFFBFDBFE),
+                    ),
+                  ),
+                  Positioned(
+                    top: 0,
+                    bottom: 0,
+                    left: 37,
+                    child: Container(
+                      width: 3,
+                      color: const Color(0xFFBFDBFE),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
         const Positioned(
-          right: 18,
-          bottom: 24,
+          right: 26,
+          bottom: 34,
           child: Icon(
             Icons.location_on_rounded,
-            size: 50,
+            size: 56,
             color: Colors.white,
+            shadows: [
+              Shadow(
+                color: Color(0x400A3A9E),
+                blurRadius: 12,
+                offset: Offset(0, 6),
+              ),
+            ],
           ),
         ),
       ],

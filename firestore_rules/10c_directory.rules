@@ -11,6 +11,7 @@
           && request.resource.data.get('ratingAvg', 0) == 0
           && request.resource.data.get('reviewsCount', 0) == 0
           && request.resource.data.get('ratingSum', 0) == 0
+          && request.resource.data.get('views', 0) == 0
           && request.resource.data.keys().hasAll(['section', 'title', 'authorId', 'status', 'city'])
         )
       );
@@ -28,6 +29,7 @@
         && request.resource.data.get('ratingAvg', 0) == resource.data.get('ratingAvg', 0)
         && request.resource.data.get('reviewsCount', 0) == resource.data.get('reviewsCount', 0)
         && request.resource.data.get('ratingSum', 0) == resource.data.get('ratingSum', 0)
+        && request.resource.data.get('views', 0) == resource.data.get('views', 0)
         && request.resource.data.keys().hasAll(['section', 'title', 'authorId', 'status', 'city'])
       ) || (
         isSignedIn()
@@ -42,10 +44,36 @@
         && request.resource.data.reviewsCount >= 0
         && request.resource.data.ratingSum is int
         && request.resource.data.ratingSum >= 0
+      ) || (
+        // Безопасный фоллбэк-инкремент счётчика просмотров (+1) на случай,
+        // если Cloud Function incrementDirectoryViewCount недоступна или не задеплоена:
+        // можно изменить ТОЛЬКО поле views и строго на +1.
+        isSignedIn()
+        && !isBanned()
+        && resource.data.status == 'approved'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
+        && request.resource.data.views is int
+        && request.resource.data.views == resource.data.get('views', 0) + 1
       );
 
       allow delete: if isAdmin()
         || (isSignedIn() && resource.data.authorId == request.auth.uid && resource.data.status != 'approved');
+
+      match /stats/counters {
+        allow read: if isAdmin();
+        allow write: if false;
+      }
+    }
+
+    match /directory_viewLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isSignedIn()
+        && !isBanned()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasAll(['itemId', 'userId', 'firstViewedAt'])
+        && request.resource.data.itemId is string
+        && logId == request.auth.uid + '_' + request.resource.data.itemId;
+      allow update, delete: if false;
     }
 
     match /directory_reviews/{reviewId} {

@@ -193,7 +193,7 @@ void main() {
       expect(find.text('(32)'), findsOneWidget);
       expect(find.text('Гагарина 15 • Чунджа'), findsOneWidget);
       expect(find.text('Позвонить'), findsOneWidget);
-      expect(find.byTooltip('WhatsApp'), findsOneWidget);
+      expect(find.byTooltip('WhatsApp'), findsNWidgets(2));
       expect(find.text('2GIS'), findsOneWidget);
       // Menu grid (scroll slightly on compact 320x640 with 44px status bar)
       await tester.drag(find.byType(NestedScrollView), const Offset(0, -300));
@@ -667,6 +667,9 @@ void main() {
       } else if (sec == DirectorySection.hotSprings) {
         await tester.tap(find.text('О базе'));
         await tester.pumpAndSettle();
+      } else if (sec == DirectorySection.hotels) {
+        await tester.tap(find.text('О гостинице'));
+        await tester.pumpAndSettle();
       }
 
       await tester.drag(find.byType(NestedScrollView), const Offset(0, -350));
@@ -926,6 +929,77 @@ void main() {
 
     expect(find.text('Пожаловаться'), findsOneWidget);
     expect(find.text('Сообщить об ошибке'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Medicine service detail sheet and editor use service wording instead of dish wording',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final config = AppConfigProvider(useFirebase: false);
+    config.setLanguage('Русский');
+    final now = DateTime(2026, 12, 29);
+    final clinic = DirectoryItemModel(
+      id: 'med_service_edit_test',
+      section: DirectorySection.medicine,
+      subCategory: 'Частная клиника',
+      title: 'Клиника Шипа',
+      city: 'Чунджа',
+      phone: '+7 700 111 22 33',
+      menuItems: const [
+        DirectoryMenuItem(
+          id: 's1',
+          name: 'Консультация терапевта',
+          category: '',
+          price: 5000,
+          description: 'Первичный осмотр врача',
+        ),
+      ],
+      status: 'approved',
+      authorId: 'owner_med_1',
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppConfigProvider>.value(
+        value: config,
+        child: MaterialApp(
+          home: DirectoryDetailScreen(
+            item: clinic,
+            initialReviews: const [],
+            isAdminOverride: true,
+            trackViews: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Open service detail sheet
+    final serviceTile = find.text('Консультация терапевта');
+    await tester.scrollUntilVisible(
+      serviceTile,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(serviceTile);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Описание услуги'), findsOneWidget);
+    expect(find.text('Редактировать услугу'), findsOneWidget);
+    expect(find.text('Описание блюда'), findsNothing);
+    expect(find.text('Редактировать блюдо'), findsNothing);
+
+    // Open editor from detail sheet
+    await tester.tap(find.text('Редактировать услугу'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Редактировать услугу'), findsOneWidget);
+    expect(find.text('Редактировать блюдо'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

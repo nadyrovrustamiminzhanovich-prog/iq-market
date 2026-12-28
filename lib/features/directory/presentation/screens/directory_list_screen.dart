@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iqmarket/features/directory/data/directory_service.dart';
@@ -9,6 +8,7 @@ import 'package:iqmarket/features/directory/presentation/screens/my_directory_su
 import 'package:iqmarket/features/directory/presentation/widgets/directory_action_helpers.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_photo_viewer.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_section_icon.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_swipeable_photo_box.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/storage_service.dart';
 import 'package:iqmarket/services/translation_service.dart';
@@ -16,6 +16,7 @@ import 'package:iqmarket/services/user_service.dart';
 import 'package:iqmarket/theme/app_colors.dart';
 import 'package:iqmarket/utils/fuzzy_matcher.dart';
 import 'package:iqmarket/utils/search_normalizer.dart';
+import 'package:iqmarket/widgets/admin/ad_viewers_sheet.dart';
 import 'package:iqmarket/widgets/auth_gate_bottom_sheet.dart';
 import 'package:iqmarket/widgets/home/voice_search_bottom_sheet.dart';
 import 'package:iqmarket/widgets/whatsapp_icon.dart';
@@ -56,6 +57,20 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
   String? _error;
   List<DirectoryItemModel> _items = [];
   List<DirectoryItemModel> _quickEmergencyStrip = [];
+
+  bool get _isAdmin => StorageService.getString('account_type') == 'admin';
+
+  void _syncCachedViews(DirectoryItemModel item) {
+    final cachedViews = DirectoryService.getCachedViews(item.id);
+    if (cachedViews != null && cachedViews > item.views && mounted) {
+      setState(() {
+        _items = _items
+            .map((e) =>
+                e.id == item.id ? e.copyWith(views: cachedViews) : e)
+            .toList();
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -734,7 +749,11 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
                                                           DirectorySection
                                                               .hotSprings
                                                       ? 'dir_search_hotsprings_hint'
-                                                      : 'dir_search_hint',
+                                                      : widget.section ==
+                                                              DirectorySection
+                                                                  .hotels
+                                                          ? 'dir_search_hotels_hint'
+                                                          : 'dir_search_hint',
                               lang,
                             ),
                             hintStyle: GoogleFonts.inter(
@@ -933,6 +952,14 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
                   ? _EmergencyDirectoryRow(
                       item: item,
                       lang: lang,
+                      isAdmin: _isAdmin,
+                      onViewsTap: _isAdmin
+                          ? () => AdViewersSheet.showForDirectory(
+                                context,
+                                item: item,
+                                lang: lang,
+                              )
+                          : null,
                       onTap: () async {
                         final changed = await Navigator.push<bool>(
                           context,
@@ -943,14 +970,25 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
                             ),
                           ),
                         );
-                        if (changed == true && mounted) {
+                        if (!mounted) return;
+                        if (changed == true) {
                           _loadData(forceRefresh: true);
+                        } else if (_isAdmin) {
+                          _syncCachedViews(item);
                         }
                       },
                     )
                   : _DirectoryItemCard(
                       item: item,
                       lang: lang,
+                      isAdmin: _isAdmin,
+                      onViewsTap: _isAdmin
+                          ? () => AdViewersSheet.showForDirectory(
+                                context,
+                                item: item,
+                                lang: lang,
+                              )
+                          : null,
                       onTap: () async {
                         final changed = await Navigator.push<bool>(
                           context,
@@ -961,8 +999,11 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
                             ),
                           ),
                         );
-                        if (changed == true && mounted) {
+                        if (!mounted) return;
+                        if (changed == true) {
                           _loadData(forceRefresh: true);
+                        } else if (_isAdmin) {
+                          _syncCachedViews(item);
                         }
                       },
                     )),
@@ -1076,11 +1117,15 @@ class _DirectoryItemCard extends StatelessWidget {
   final DirectoryItemModel item;
   final String lang;
   final VoidCallback onTap;
+  final bool isAdmin;
+  final VoidCallback? onViewsTap;
 
   const _DirectoryItemCard({
     required this.item,
     required this.lang,
     required this.onTap,
+    this.isAdmin = false,
+    this.onViewsTap,
   });
 
   @override
@@ -1118,33 +1163,25 @@ class _DirectoryItemCard extends StatelessWidget {
     final bool hasWa = item.whatsapp.trim().isNotEmpty;
     final bool has2Gis = addressTrim.isNotEmpty || item.twoGisUrl.trim().isNotEmpty;
 
-    final Widget thumbBase = item.photos.isNotEmpty
-        ? GestureDetector(
-            onTap: () {
+    final Widget thumbBase = DirectorySwipeablePhotoBox(
+      photos: item.photos,
+      borderRadius: BorderRadius.circular(14),
+      fallback: _thumbFallback(thumbSize),
+      dotsAlignment: (isAdmin && !item.id.startsWith('default_'))
+          ? Alignment.bottomLeft
+          : Alignment.bottomCenter,
+      onTap: item.photos.isNotEmpty
+          ? (idx) {
               AppHaptics.light();
               DirectoryPhotoViewer.openUrls(
                 context,
                 item.photos,
-                initialIndex: 0,
+                initialIndex: idx,
                 title: item.title,
               );
-            },
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: CachedNetworkImage(
-                imageUrl: item.photos.first,
-                width: thumbSize,
-                height: thumbSize,
-                fit: BoxFit.cover,
-                placeholder: (_, __) => _thumbFallback(thumbSize),
-                errorWidget: (_, __, ___) => _thumbFallback(thumbSize),
-              ),
-            ),
-          )
-        : ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: _thumbFallback(thumbSize),
-          );
+            }
+          : null,
+    );
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -1219,6 +1256,54 @@ class _DirectoryItemCard extends StatelessWidget {
                                       ),
                                     ),
                                   ],
+                                ),
+                              ),
+                            ),
+                          if (isAdmin && !item.id.startsWith('default_'))
+                            Positioned(
+                              bottom: 5,
+                              right: 5,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  AppHaptics.light();
+                                  onViewsTap?.call();
+                                },
+                                child: Container(
+                                  key: ValueKey(
+                                      'directory_list_admin_views_${item.id}'),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color:
+                                        Colors.black.withValues(alpha: 0.62),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.25),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.visibility_outlined,
+                                        color: Colors.white,
+                                        size: 11,
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        '${item.views}',
+                                        style: GoogleFonts.inter(
+                                          color: Colors.white,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                          height: 1.1,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -1379,7 +1464,8 @@ class _DirectoryItemCard extends StatelessWidget {
                               ),
                             ),
                           ],
-                          if (item.section == DirectorySection.hotSprings)
+                          if (item.section == DirectorySection.hotSprings ||
+                              item.section == DirectorySection.hotels)
                             Builder(
                               builder: (_) {
                                 final prices = item.menuItems
@@ -1643,11 +1729,15 @@ class _EmergencyDirectoryRow extends StatelessWidget {
   final DirectoryItemModel item;
   final String lang;
   final VoidCallback onTap;
+  final bool isAdmin;
+  final VoidCallback? onViewsTap;
 
   const _EmergencyDirectoryRow({
     required this.item,
     required this.lang,
     required this.onTap,
+    this.isAdmin = false,
+    this.onViewsTap,
   });
 
   @override
@@ -1690,33 +1780,26 @@ class _EmergencyDirectoryRow extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
             child: Row(
               children: [
-                item.photos.isNotEmpty
-                    ? GestureDetector(
-                        onTap: () {
-                          AppHaptics.light();
-                          DirectoryPhotoViewer.openUrls(
-                            context,
-                            item.photos,
-                            initialIndex: 0,
-                            title: item.title,
-                          );
-                        },
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: CachedNetworkImage(
-                            imageUrl: item.photos.first,
-                            width: 56,
-                            height: 56,
-                            fit: BoxFit.cover,
-                            placeholder: (_, __) => _thumbFallback(),
-                            errorWidget: (_, __, ___) => _thumbFallback(),
-                          ),
-                        ),
-                      )
-                    : ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: _thumbFallback(),
-                      ),
+                SizedBox(
+                  width: 56,
+                  height: 56,
+                  child: DirectorySwipeablePhotoBox(
+                    photos: item.photos,
+                    borderRadius: BorderRadius.circular(12),
+                    fallback: _thumbFallback(),
+                    onTap: item.photos.isNotEmpty
+                        ? (idx) {
+                            AppHaptics.light();
+                            DirectoryPhotoViewer.openUrls(
+                              context,
+                              item.photos,
+                              initialIndex: idx,
+                              title: item.title,
+                            );
+                          }
+                        : null,
+                  ),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -1758,6 +1841,53 @@ class _EmergencyDirectoryRow extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                             color: const Color(0xFF2563EB),
                             height: 1.2,
+                          ),
+                        ),
+                      ],
+                      if (isAdmin && !item.id.startsWith('default_')) ...[
+                        const SizedBox(height: 5),
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            AppHaptics.light();
+                            onViewsTap?.call();
+                          },
+                          child: Container(
+                            key: ValueKey(
+                                'directory_list_admin_views_${item.id}'),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEFF6FF),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                  color: const Color(0xFFBFDBFE)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.visibility_outlined,
+                                  size: 13,
+                                  color: Color(0xFF2864E8),
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${item.views}',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF2864E8),
+                                    height: 1.1,
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 13,
+                                  color: Color(0xFF2864E8),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],

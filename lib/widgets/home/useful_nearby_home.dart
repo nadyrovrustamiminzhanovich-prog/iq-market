@@ -201,6 +201,8 @@ List<Color> _tileGradientFor(DirectorySection section) {
       return const [Color(0xFFFDF0F3), Color(0xFFFADCE3)];
     case DirectorySection.hotSprings:
       return const [Color(0xFFEBFAFB), Color(0xFFD3F2F5)];
+    case DirectorySection.hotels:
+      return const [Color(0xFFF3F0FF), Color(0xFFE4DEFC)];
   }
 }
 
@@ -239,20 +241,32 @@ class _DirectoryGridTile extends StatelessWidget {
       height: tileHeight,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(monochromeBlue ? 16 : 18),
-        color: monochromeBlue ? const Color(0xFFF4F5F7) : null,
         gradient: monochromeBlue
-            ? null
+            ? const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFFFFFFF), Color(0xFFF3F7FE)],
+              )
             : LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: _tileGradientFor(section),
               ),
-        border: monochromeBlue
-            ? null
-            : Border.all(
-                color: section.borderColor.withValues(alpha: 0.25),
-                width: 0.8,
-              ),
+        border: Border.all(
+          color: monochromeBlue
+              ? const Color(0xFFE5EDF9)
+              : section.borderColor.withValues(alpha: 0.25),
+          width: monochromeBlue ? 1 : 0.8,
+        ),
+        boxShadow: monochromeBlue
+            ? [
+                BoxShadow(
+                  color: const Color(0xFF172033).withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : null,
       ),
       child: Material(
         color: Colors.transparent,

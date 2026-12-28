@@ -25,6 +25,8 @@ function sectionLabel(sectionId) {
       return 'Справочник';
     case 'hot_springs':
       return 'Базы отдыха';
+    case 'hotels':
+      return 'Гостиницы';
     default:
       return String(sectionId || 'Справочник');
   }

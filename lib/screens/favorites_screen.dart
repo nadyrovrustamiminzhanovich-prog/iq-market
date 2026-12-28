@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +7,7 @@ import 'package:iqmarket/features/directory/presentation/screens/directory_detai
 import 'package:iqmarket/features/directory/presentation/widgets/directory_action_helpers.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_photo_viewer.dart';
 import 'package:iqmarket/features/directory/presentation/widgets/directory_section_icon.dart';
+import 'package:iqmarket/features/directory/presentation/widgets/directory_swipeable_photo_box.dart';
 import 'package:iqmarket/models/ad_model.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/ad_service.dart';
@@ -339,33 +339,26 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
-                    item.photos.isNotEmpty
-                        ? GestureDetector(
-                            onTap: () {
-                              AppHaptics.light();
-                              DirectoryPhotoViewer.openUrls(
-                                context,
-                                item.photos,
-                                initialIndex: 0,
-                                title: item.title,
-                              );
-                            },
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: CachedNetworkImage(
-                                imageUrl: item.photos.first,
-                                width: 56,
-                                height: 56,
-                                fit: BoxFit.cover,
-                                errorWidget: (_, __, ___) =>
-                                    _dirThumbFallback(item),
-                              ),
-                            ),
-                          )
-                        : ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: _dirThumbFallback(item),
-                          ),
+                    SizedBox(
+                      width: 56,
+                      height: 56,
+                      child: DirectorySwipeablePhotoBox(
+                        photos: item.photos,
+                        borderRadius: BorderRadius.circular(12),
+                        fallback: _dirThumbFallback(item),
+                        onTap: item.photos.isNotEmpty
+                            ? (idx) {
+                                AppHaptics.light();
+                                DirectoryPhotoViewer.openUrls(
+                                  context,
+                                  item.photos,
+                                  initialIndex: idx,
+                                  title: item.title,
+                                );
+                              }
+                            : null,
+                      ),
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
