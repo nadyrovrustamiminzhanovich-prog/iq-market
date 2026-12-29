@@ -56,6 +56,9 @@ void main() {
           const DirectoryDraftData(is24Hours: true).hasMeaningfulContent,
           isTrue);
       expect(
+          const DirectoryDraftData(hasBreak: true).hasMeaningfulContent,
+          isTrue);
+      expect(
           const DirectoryDraftData(deliveryType: 'free').hasMeaningfulContent,
           isTrue);
       expect(
@@ -98,6 +101,11 @@ void main() {
         openMinute: 0,
         closeHour: 21,
         closeMinute: 0,
+        hasBreak: true,
+        breakStartHour: 13,
+        breakStartMinute: 0,
+        breakEndHour: 14,
+        breakEndMinute: 0,
         deliveryType: 'courier',
         allowChat: false,
         twoGisUrl: 'https://2gis.kz/test',
@@ -138,6 +146,11 @@ void main() {
       expect(decoded.workDays, [1, 2, 3, 4, 5]);
       expect(decoded.openHour, 9);
       expect(decoded.closeHour, 21);
+      expect(decoded.hasBreak, isTrue);
+      expect(decoded.breakStartHour, 13);
+      expect(decoded.breakStartMinute, 0);
+      expect(decoded.breakEndHour, 14);
+      expect(decoded.breakEndMinute, 0);
       expect(decoded.deliveryType, 'courier');
       expect(decoded.allowChat, isFalse);
       expect(decoded.twoGisUrl, 'https://2gis.kz/test');

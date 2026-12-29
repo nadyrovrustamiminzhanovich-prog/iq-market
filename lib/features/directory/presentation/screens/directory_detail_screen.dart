@@ -2208,13 +2208,20 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
         : null;
     final bool hasStatus = openStatus != null && openStatus.isOpen != null;
     final bool isOpen = openStatus?.isOpen == true;
-    final Color statusFg =
-        isOpen ? const Color(0xFF16A879) : const Color(0xFFEF4444);
+    final bool isOnBreak = openStatus?.isOnBreak == true;
+    final Color statusFg = isOnBreak
+        ? const Color(0xFFD97706)
+        : (isOpen ? const Color(0xFF16A879) : const Color(0xFFEF4444));
     final String statusText;
     if (!hasStatus) {
       statusText = '';
     } else if (openStatus.is24Hours) {
       statusText = '${TranslationService.t('dir_open_now', lang)} · 24/7';
+    } else if (isOnBreak && openStatus.breakEndsAt != null) {
+      statusText =
+          '${TranslationService.t('dir_on_break', lang)} · ${TranslationService.t('dir_open_until', lang).replaceAll('{time}', openStatus.breakEndsAt!)}';
+    } else if (isOnBreak) {
+      statusText = TranslationService.t('dir_on_break', lang);
     } else if (isOpen && openStatus.closesAt != null) {
       statusText =
           '${TranslationService.t('dir_open_now', lang)} · ${TranslationService.t('dir_open_until', lang).replaceAll('{time}', openStatus.closesAt!)}';
@@ -3282,10 +3289,13 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
         : null;
     final bool hasStatus = openStatus != null && openStatus.isOpen != null;
     final bool isOpen = openStatus?.isOpen == true;
-    final Color statusFg =
-        isOpen ? const Color(0xFF16A879) : const Color(0xFFEF4444);
-    final String statusLabel =
-        TranslationService.t(isOpen ? 'dir_open_now' : 'dir_closed_now', lang);
+    final bool isOnBreak = openStatus?.isOnBreak == true;
+    final Color statusFg = isOnBreak
+        ? const Color(0xFFD97706)
+        : (isOpen ? const Color(0xFF16A879) : const Color(0xFFEF4444));
+    final String statusLabel = isOnBreak
+        ? TranslationService.t('dir_on_break', lang)
+        : TranslationService.t(isOpen ? 'dir_open_now' : 'dir_closed_now', lang);
     final bool hasActionRow =
         phone.isNotEmpty || whatsapp.isNotEmpty || has2Gis;
 

@@ -103,6 +103,9 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
   final Set<int> _workDays = {1, 2, 3, 4, 5, 6, 7};
   TimeOfDay? _openTime;
   TimeOfDay? _closeTime;
+  bool _hasBreak = false;
+  TimeOfDay? _breakStartTime;
+  TimeOfDay? _breakEndTime;
 
   bool get _supportsDelivery => _section == DirectorySection.cafe;
   bool get _hasCatalog => _section == DirectorySection.cafe;
@@ -192,6 +195,9 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
           ..addAll(parsed.days);
         _openTime = parsed.open;
         _closeTime = parsed.close;
+        _breakStartTime = parsed.breakStart;
+        _breakEndTime = parsed.breakEnd;
+        _hasBreak = parsed.breakStart != null && parsed.breakEnd != null;
       }
       _twoGisController.text = existing.twoGisUrl;
       _instagramController.text = existing.instagramUrl;
@@ -309,6 +315,11 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
       openMinute: _openTime?.minute,
       closeHour: _closeTime?.hour,
       closeMinute: _closeTime?.minute,
+      hasBreak: _hasBreak,
+      breakStartHour: _breakStartTime?.hour,
+      breakStartMinute: _breakStartTime?.minute,
+      breakEndHour: _breakEndTime?.hour,
+      breakEndMinute: _breakEndTime?.minute,
       deliveryType: _supportsDelivery ? _deliveryType : 'none',
       allowChat: _allowChat,
       twoGisUrl: _twoGisController.text,
@@ -422,6 +433,22 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
           minute: (draft.closeMinute ?? 0).clamp(0, 59),
         );
       }
+      _hasBreak = draft.hasBreak;
+      if (draft.breakStartHour != null) {
+        _breakStartTime = TimeOfDay(
+          hour: draft.breakStartHour!.clamp(0, 23),
+          minute: (draft.breakStartMinute ?? 0).clamp(0, 59),
+        );
+      }
+      if (draft.breakEndHour != null) {
+        _breakEndTime = TimeOfDay(
+          hour: draft.breakEndHour!.clamp(0, 23),
+          minute: (draft.breakEndMinute ?? 0).clamp(0, 59),
+        );
+      }
+      if (!_hasBreak && _breakStartTime != null && _breakEndTime != null) {
+        _hasBreak = true;
+      }
       if (!_is24Hours &&
           _openTime == null &&
           _closeTime == null &&
@@ -435,6 +462,9 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
         }
         _openTime = parsed.open;
         _closeTime = parsed.close;
+        _breakStartTime = parsed.breakStart;
+        _breakEndTime = parsed.breakEnd;
+        _hasBreak = parsed.breakStart != null && parsed.breakEnd != null;
       }
 
       _deliveryType = (_supportsDelivery &&
@@ -480,7 +510,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
       _expandSchedule = _is24Hours ||
           draft.workingHours.isNotEmpty ||
           _openTime != null ||
-          _closeTime != null;
+          _closeTime != null ||
+          _hasBreak;
       _expandSocialAndMap = draft.twoGisUrl.isNotEmpty ||
           draft.instagramUrl.isNotEmpty ||
           draft.tiktokUrl.isNotEmpty;
@@ -567,6 +598,9 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
           ..addAll(const [1, 2, 3, 4, 5, 6, 7]);
         _openTime = null;
         _closeTime = null;
+        _hasBreak = false;
+        _breakStartTime = null;
+        _breakEndTime = null;
         _paymentMethods.clear();
         _newPhotoFiles.clear();
         _menuDrafts.clear();
@@ -606,6 +640,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
       _workDays,
       _openTime,
       _closeTime,
+      breakStart: _hasBreak ? _breakStartTime : null,
+      breakEnd: _hasBreak ? _breakEndTime : null,
     );
   }
 
@@ -629,6 +665,33 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
       } else {
         _closeTime = picked;
         _openTime ??= const TimeOfDay(hour: 9, minute: 0);
+      }
+      _syncScheduleText();
+    });
+    _saveDraft(immediate: true);
+  }
+
+  Future<void> _pickBreakTime({required bool isStart}) async {
+    final initial = isStart
+        ? (_breakStartTime ?? const TimeOfDay(hour: 13, minute: 0))
+        : (_breakEndTime ?? const TimeOfDay(hour: 14, minute: 0));
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: initial,
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _hasBreak = true;
+      if (isStart) {
+        _breakStartTime = picked;
+        _breakEndTime ??= const TimeOfDay(hour: 14, minute: 0);
+      } else {
+        _breakEndTime = picked;
+        _breakStartTime ??= const TimeOfDay(hour: 13, minute: 0);
       }
       _syncScheduleText();
     });
@@ -2836,7 +2899,12 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
                 ? _hoursController.text.trim()
                 : TranslationService.t('dir_schedule_card_sub_closed', lang)));
 
-    Widget timePickerCard(String label, TimeOfDay? value, VoidCallback onTap) {
+    Widget timePickerCard(
+      String label,
+      TimeOfDay? value,
+      VoidCallback onTap, {
+      Key? key,
+    }) {
       return Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2853,6 +2921,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
             ),
             const SizedBox(height: 6),
             Material(
+              key: key,
               color: AppColors.bgLight,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -3102,6 +3171,101 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
                       ),
                     ],
                   ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _hasBreak
+                          ? const Color(0xFFFFFBEB)
+                          : AppColors.bgLight,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: _hasBreak
+                            ? const Color(0xFFFDE68A)
+                            : const Color(0xFFE4E9F2),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.free_breakfast_outlined,
+                          size: 18,
+                          color: _hasBreak
+                              ? const Color(0xFFD97706)
+                              : AppColors.subtextLight,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            TranslationService.t(
+                              'dir_sched_break_label',
+                              lang,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textDark,
+                            ),
+                          ),
+                        ),
+                        Switch.adaptive(
+                          key: const ValueKey('dir_sched_break_switch'),
+                          value: _hasBreak,
+                          activeTrackColor: AppColors.primary,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          onChanged: (enabled) {
+                            setState(() {
+                              _hasBreak = enabled;
+                              if (enabled) {
+                                _breakStartTime ??=
+                                    const TimeOfDay(hour: 13, minute: 0);
+                                _breakEndTime ??=
+                                    const TimeOfDay(hour: 14, minute: 0);
+                              } else {
+                                _breakStartTime = null;
+                                _breakEndTime = null;
+                              }
+                              _syncScheduleText();
+                            });
+                            _saveDraft(immediate: true);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_hasBreak) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        timePickerCard(
+                          TranslationService.t(
+                            'dir_sched_break_start_label',
+                            lang,
+                          ),
+                          _breakStartTime,
+                          () => _pickBreakTime(isStart: true),
+                          key: const ValueKey('dir_sched_break_start_btn'),
+                        ),
+                        const SizedBox(width: 10),
+                        timePickerCard(
+                          TranslationService.t(
+                            'dir_sched_break_end_label',
+                            lang,
+                          ),
+                          _breakEndTime,
+                          () => _pickBreakTime(isStart: false),
+                          key: const ValueKey('dir_sched_break_end_btn'),
+                        ),
+                      ],
+                    ),
+                  ],
                   if (_openTime != null || _closeTime != null) ...[
                     const SizedBox(height: 8),
                     Row(
@@ -3122,6 +3286,9 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
                             setState(() {
                               _openTime = null;
                               _closeTime = null;
+                              _hasBreak = false;
+                              _breakStartTime = null;
+                              _breakEndTime = null;
                               _hoursController.clear();
                             });
                             _saveDraft(immediate: true);

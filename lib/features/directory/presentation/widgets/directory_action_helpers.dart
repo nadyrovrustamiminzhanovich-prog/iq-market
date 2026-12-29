@@ -373,14 +373,20 @@ class DirectoryOpenStatus {
   /// `true` — открыто, `false` — закрыто, `null` — график не указан или не распознан.
   final bool? isOpen;
   final bool is24Hours;
+  final bool isOnBreak;
   final String? closesAt;
   final String? opensAt;
+  final String? breakStartsAt;
+  final String? breakEndsAt;
 
   const DirectoryOpenStatus({
     required this.isOpen,
     required this.is24Hours,
+    this.isOnBreak = false,
     this.closesAt,
     this.opensAt,
+    this.breakStartsAt,
+    this.breakEndsAt,
   });
 }
 
@@ -438,22 +444,50 @@ extension DirectoryScheduleHelpers on DirectoryActionHelpers {
       }
 
       final effectiveCloseMin = closeMin == 0 ? 1440 : closeMin;
-      final bool isOpenNow;
+      final bool isInWorkingWindow;
       if (openMin < effectiveCloseMin) {
-        isOpenNow = parsed.days.contains(dt.weekday) &&
+        isInWorkingWindow = parsed.days.contains(dt.weekday) &&
             nowMin >= openMin &&
             nowMin < effectiveCloseMin;
       } else {
         // График через полночь, например 18:00 – 03:00
-        isOpenNow = (parsed.days.contains(dt.weekday) && nowMin >= openMin) ||
-            (parsed.days.contains(prevWeekday) && nowMin < closeMin);
+        isInWorkingWindow =
+            (parsed.days.contains(dt.weekday) && nowMin >= openMin) ||
+                (parsed.days.contains(prevWeekday) && nowMin < closeMin);
+      }
+
+      bool isInBreakWindow = false;
+      final breakStartStr = parsed.breakStart != null
+          ? formatTimeOfDay(parsed.breakStart!)
+          : null;
+      final breakEndStr = parsed.breakEnd != null
+          ? formatTimeOfDay(parsed.breakEnd!)
+          : null;
+      if (isInWorkingWindow &&
+          parsed.breakStart != null &&
+          parsed.breakEnd != null) {
+        final bsMin =
+            parsed.breakStart!.hour * 60 + parsed.breakStart!.minute;
+        final beMin = parsed.breakEnd!.hour * 60 + parsed.breakEnd!.minute;
+        if (bsMin != beMin) {
+          final effectiveBeMin = beMin == 0 ? 1440 : beMin;
+          if (bsMin < effectiveBeMin) {
+            isInBreakWindow = nowMin >= bsMin && nowMin < effectiveBeMin;
+          } else {
+            // Перерыв через полночь, например 23:30 – 00:30
+            isInBreakWindow = nowMin >= bsMin || nowMin < beMin;
+          }
+        }
       }
 
       return DirectoryOpenStatus(
-        isOpen: isOpenNow,
+        isOpen: isInWorkingWindow && !isInBreakWindow,
         is24Hours: false,
+        isOnBreak: isInBreakWindow,
         closesAt: formatTimeOfDay(close),
-        opensAt: formatTimeOfDay(open),
+        opensAt: isInBreakWindow ? breakEndStr : formatTimeOfDay(open),
+        breakStartsAt: breakStartStr,
+        breakEndsAt: breakEndStr,
       );
     }
 
@@ -482,8 +516,10 @@ extension DirectoryScheduleHelpers on DirectoryActionHelpers {
   static String formatSchedule(
     Set<int> days,
     TimeOfDay? open,
-    TimeOfDay? close,
-  ) {
+    TimeOfDay? close, {
+    TimeOfDay? breakStart,
+    TimeOfDay? breakEnd,
+  }) {
     if (open == null || close == null || days.isEmpty) return '';
     final sorted = days.where((d) => d >= 1 && d <= 7).toSet().toList()..sort();
     if (sorted.isEmpty) return '';
@@ -498,14 +534,55 @@ extension DirectoryScheduleHelpers on DirectoryActionHelpers {
     } else {
       daysLabel = sorted.map((d) => shortWeekdaysRu[d - 1]).join(', ');
     }
-    return '$daysLabel, ${formatTimeOfDay(open)} – ${formatTimeOfDay(close)}';
+    final base =
+        '$daysLabel, ${formatTimeOfDay(open)} – ${formatTimeOfDay(close)}';
+    if (breakStart != null &&
+        breakEnd != null &&
+        (breakStart.hour != breakEnd.hour ||
+            breakStart.minute != breakEnd.minute)) {
+      return '$base, перерыв ${formatTimeOfDay(breakStart)} – ${formatTimeOfDay(breakEnd)}';
+    }
+    return base;
   }
 
-  static ({Set<int> days, TimeOfDay? open, TimeOfDay? close}) parseSchedule(
+  static ({
+    Set<int> days,
+    TimeOfDay? open,
+    TimeOfDay? close,
+    TimeOfDay? breakStart,
+    TimeOfDay? breakEnd,
+  }) parseSchedule(
     String raw,
   ) {
     final text = raw.trim();
-    final timeMatches = RegExp(r'(\d{1,2}):(\d{2})').allMatches(text).toList();
+    String mainText = text;
+    TimeOfDay? breakStart;
+    TimeOfDay? breakEnd;
+
+    final breakRegex = RegExp(
+      r'(?:перерыв|обед|түскі\s+үзіліс|үзіліс|дәм\s+елиш|break)\s*(?:с\s*)?(\d{1,2}):(\d{2})\s*(?:[–\-—]|до)\s*(\d{1,2}):(\d{2})',
+      caseSensitive: false,
+    );
+    final breakMatch = breakRegex.firstMatch(text);
+    if (breakMatch != null) {
+      final bh1 = int.tryParse(breakMatch.group(1)!) ?? -1;
+      final bm1 = int.tryParse(breakMatch.group(2)!) ?? -1;
+      final bh2 = int.tryParse(breakMatch.group(3)!) ?? -1;
+      final bm2 = int.tryParse(breakMatch.group(4)!) ?? -1;
+      final validStart = bh1 >= 0 && bh1 < 24 && bm1 >= 0 && bm1 < 60;
+      final validEnd = bh2 >= 0 && bh2 < 24 && bm2 >= 0 && bm2 < 60;
+      if (validStart && validEnd) {
+        final startMin = bh1 * 60 + bm1;
+        final endMin = bh2 * 60 + bm2;
+        if (startMin != endMin) {
+          breakStart = TimeOfDay(hour: bh1, minute: bm1);
+          breakEnd = TimeOfDay(hour: bh2, minute: bm2);
+        }
+        mainText = text.replaceFirst(breakMatch.group(0)!, ' ');
+      }
+    }
+
+    final timeMatches = RegExp(r'(\d{1,2}):(\d{2})').allMatches(mainText).toList();
     TimeOfDay? open;
     TimeOfDay? close;
     if (timeMatches.isNotEmpty) {
@@ -524,14 +601,21 @@ extension DirectoryScheduleHelpers on DirectoryActionHelpers {
     }
 
     const allDays = {1, 2, 3, 4, 5, 6, 7};
-    if (text.isEmpty || text.toLowerCase().contains('ежедневно')) {
-      return (days: Set<int>.from(allDays), open: open, close: close);
+    if (mainText.trim().isEmpty ||
+        mainText.toLowerCase().contains('ежедневно')) {
+      return (
+        days: Set<int>.from(allDays),
+        open: open,
+        close: close,
+        breakStart: breakStart,
+        breakEnd: breakEnd,
+      );
     }
 
     final rangeMatch = RegExp(
       r'(Пн|Вт|Ср|Чт|Пт|Сб|Вс)\s*[–\-—]\s*(Пн|Вт|Ср|Чт|Пт|Сб|Вс)',
       caseSensitive: false,
-    ).firstMatch(text);
+    ).firstMatch(mainText);
     if (rangeMatch != null) {
       final start = shortWeekdaysRu.indexWhere(
             (d) => d.toLowerCase() == rangeMatch.group(1)!.toLowerCase(),
@@ -546,12 +630,14 @@ extension DirectoryScheduleHelpers on DirectoryActionHelpers {
           days: {for (int d = start; d <= end; d++) d},
           open: open,
           close: close,
+          breakStart: breakStart,
+          breakEnd: breakEnd,
         );
       }
     }
 
     final foundDays = <int>{};
-    final lower = text.toLowerCase();
+    final lower = mainText.toLowerCase();
     for (int i = 0; i < shortWeekdaysRu.length; i++) {
       final token = shortWeekdaysRu[i].toLowerCase();
       if (RegExp('(^|[^а-яё])$token([^а-яё]|\$)', caseSensitive: false)
@@ -563,6 +649,8 @@ extension DirectoryScheduleHelpers on DirectoryActionHelpers {
       days: foundDays.isNotEmpty ? foundDays : Set<int>.from(allDays),
       open: open,
       close: close,
+      breakStart: breakStart,
+      breakEnd: breakEnd,
     );
   }
 }

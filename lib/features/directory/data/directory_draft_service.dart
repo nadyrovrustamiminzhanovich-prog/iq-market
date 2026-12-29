@@ -62,6 +62,11 @@ class DirectoryDraftData {
   final int? openMinute;
   final int? closeHour;
   final int? closeMinute;
+  final bool hasBreak;
+  final int? breakStartHour;
+  final int? breakStartMinute;
+  final int? breakEndHour;
+  final int? breakEndMinute;
   final String deliveryType;
   final bool allowChat;
   final String twoGisUrl;
@@ -91,6 +96,11 @@ class DirectoryDraftData {
     this.openMinute,
     this.closeHour,
     this.closeMinute,
+    this.hasBreak = false,
+    this.breakStartHour,
+    this.breakStartMinute,
+    this.breakEndHour,
+    this.breakEndMinute,
     this.deliveryType = 'none',
     this.allowChat = true,
     this.twoGisUrl = '',
@@ -117,6 +127,9 @@ class DirectoryDraftData {
       is24Hours ||
       openHour != null ||
       closeHour != null ||
+      hasBreak ||
+      breakStartHour != null ||
+      breakEndHour != null ||
       _hasNonEmpty(workingHours) ||
       deliveryType != 'none' ||
       _hasNonEmpty(twoGisUrl) ||
@@ -146,6 +159,11 @@ class DirectoryDraftData {
       'openMinute': openMinute,
       'closeHour': closeHour,
       'closeMinute': closeMinute,
+      'hasBreak': hasBreak,
+      'breakStartHour': breakStartHour,
+      'breakStartMinute': breakStartMinute,
+      'breakEndHour': breakEndHour,
+      'breakEndMinute': breakEndMinute,
       'deliveryType': deliveryType,
       'allowChat': allowChat,
       'twoGisUrl': twoGisUrl,
@@ -217,6 +235,11 @@ class DirectoryDraftData {
       openMinute: _optInt(map['openMinute']),
       closeHour: _optInt(map['closeHour']),
       closeMinute: _optInt(map['closeMinute']),
+      hasBreak: map['hasBreak'] == true,
+      breakStartHour: _optInt(map['breakStartHour']),
+      breakStartMinute: _optInt(map['breakStartMinute']),
+      breakEndHour: _optInt(map['breakEndHour']),
+      breakEndMinute: _optInt(map['breakEndMinute']),
       deliveryType: (rawDelivery == 'free' || rawDelivery == 'courier')
           ? rawDelivery
           : 'none',

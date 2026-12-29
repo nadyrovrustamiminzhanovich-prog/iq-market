@@ -753,11 +753,21 @@ class _GlobalSearchResultCard extends StatelessWidget {
 
   Widget _statusPill(DirectoryOpenStatus status) {
     final bool open = status.isOpen == true;
+    final bool onBreak = status.isOnBreak;
     final String label = status.is24Hours
         ? '24/7'
-        : TranslationService.t(open ? 'dir_open_now' : 'dir_closed_now', lang);
-    final Color fg = open ? AppColors.success : AppColors.danger;
-    final Color bg = open ? AppColors.successLight : AppColors.dangerLight;
+        : (onBreak
+            ? TranslationService.t('dir_on_break', lang)
+            : TranslationService.t(
+                open ? 'dir_open_now' : 'dir_closed_now',
+                lang,
+              ));
+    final Color fg = onBreak
+        ? const Color(0xFFD97706)
+        : (open ? AppColors.success : AppColors.danger);
+    final Color bg = onBreak
+        ? const Color(0xFFFEF3C7)
+        : (open ? AppColors.successLight : AppColors.dangerLight);
 
     return Container(
       margin: const EdgeInsets.only(left: 6),

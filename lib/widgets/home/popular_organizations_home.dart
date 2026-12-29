@@ -258,6 +258,10 @@ class _PopularOrgCard extends StatelessWidget {
     );
     final bool hasStatus = openStatus.isOpen != null;
     final bool isOpen = openStatus.isOpen == true;
+    final bool isOnBreak = openStatus.isOnBreak;
+    final Color statusColor = isOnBreak
+        ? const Color(0xFFD97706)
+        : (isOpen ? const Color(0xFF16A879) : const Color(0xFFEF4444));
     final bool hasRating = item.ratingAvg > 0 && item.reviewsCount > 0;
     final bool hasPhone = item.phone.trim().isNotEmpty;
     final bool hasWa = item.whatsapp.trim().isNotEmpty;
@@ -432,27 +436,30 @@ class _PopularOrgCard extends StatelessWidget {
                               width: 6.5,
                               height: 6.5,
                               decoration: BoxDecoration(
-                                color: isOpen
-                                    ? const Color(0xFF16A879)
-                                    : const Color(0xFFEF4444),
+                                color: statusColor,
                                 shape: BoxShape.circle,
                               ),
                             ),
                             const SizedBox(width: 5),
                             Flexible(
                               child: Text(
-                                TranslationService.t(
-                                  isOpen ? 'dir_open_now' : 'dir_closed_now',
-                                  lang,
-                                ),
+                                isOnBreak
+                                    ? TranslationService.t(
+                                        'dir_on_break',
+                                        lang,
+                                      )
+                                    : TranslationService.t(
+                                        isOpen
+                                            ? 'dir_open_now'
+                                            : 'dir_closed_now',
+                                        lang,
+                                      ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.inter(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w600,
-                                  color: isOpen
-                                      ? const Color(0xFF16A879)
-                                      : const Color(0xFFEF4444),
+                                  color: statusColor,
                                 ),
                               ),
                             ),

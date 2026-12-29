@@ -135,6 +135,19 @@ void main() {
     }
     expect(find.text('Открытие'), findsOneWidget);
     expect(find.text('Закрытие'), findsOneWidget);
+    expect(find.text('Перерыв'), findsOneWidget);
+    expect(find.byKey(const ValueKey('dir_sched_break_switch')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dir_sched_break_start_btn')), findsNothing);
+
+    // Toggle break switch on and verify default 13:00 / 14:00 pickers appear
+    await tester.tap(find.byKey(const ValueKey('dir_sched_break_switch')));
+    await tester.pumpAndSettle();
+    expect(find.text('Начало'), findsOneWidget);
+    expect(find.text('Конец'), findsOneWidget);
+    expect(find.text('13:00'), findsOneWidget);
+    expect(find.text('14:00'), findsOneWidget);
+    expect(find.byKey(const ValueKey('dir_sched_break_start_btn')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dir_sched_break_end_btn')), findsOneWidget);
 
     // Description is directly open on Tab 1
     expect(find.text('Описание'), findsOneWidget);
@@ -191,9 +204,15 @@ void main() {
     await tester.tap(find.text('Способы оплаты'));
     await tester.pumpAndSettle();
 
-    // Expand Schedule
+    // Expand Schedule and toggle break on
     await tester.tap(find.text('График работы'));
     await tester.pumpAndSettle();
+    final breakSwitch = find.byKey(const ValueKey('dir_sched_break_switch'));
+    await tester.ensureVisible(breakSwitch);
+    await tester.pumpAndSettle();
+    await tester.tap(breakSwitch);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(breakSwitch).value, isTrue);
 
     // Scroll to and expand Socials & 2GIS
     final socialsHeader = find.text('Соцсети и 2GIS');
@@ -611,6 +630,60 @@ void main() {
     expect(find.text('2-местный стандарт'), findsOneWidget);
     expect(find.textContaining('По договорённости'), findsOneWidget);
     expect(find.textContaining('0 ₸'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Editing existing item with break restores break switch ON and shows 13:00 / 14:00',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final config = AppConfigProvider(useFirebase: false);
+    config.setLanguage('Русский');
+    final now = DateTime(2026, 12, 20);
+    final existing = DirectoryItemModel(
+      id: 'cafe_break',
+      section: DirectorySection.cafe,
+      subCategory: 'Кафе',
+      title: 'Кафе С Перерывом',
+      city: 'Чунджа',
+      phone: '+77071112233',
+      workingHours: 'Пн–Пт, 09:00 – 18:00, перерыв 13:00 – 14:00',
+      authorId: 'u1',
+      status: 'approved',
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppConfigProvider>.value(
+        value: config,
+        child: MaterialApp(
+          home: DirectorySubmitScreen(
+            initialSection: DirectorySection.cafe,
+            existingItem: existing,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Дополнительная'));
+    await tester.pumpAndSettle();
+
+    final switchFinder = find.byKey(const ValueKey('dir_sched_break_switch'));
+    expect(switchFinder, findsOneWidget);
+    final switchWidget = tester.widget<Switch>(switchFinder);
+    expect(switchWidget.value, isTrue);
+    expect(find.text('09:00'), findsOneWidget);
+    expect(find.text('18:00'), findsOneWidget);
+    expect(find.text('13:00'), findsOneWidget);
+    expect(find.text('14:00'), findsOneWidget);
+    expect(
+      find.text('Пн–Пт, 09:00 – 18:00, перерыв 13:00 – 14:00'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }

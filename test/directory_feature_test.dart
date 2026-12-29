@@ -185,6 +185,57 @@ void main() {
       expect(parsedCustom.days, {1, 3, 5});
       expect(parsedCustom.open, const TimeOfDay(hour: 10, minute: 0));
       expect(parsedCustom.close, const TimeOfDay(hour: 19, minute: 0));
+      expect(parsedCustom.breakStart, isNull);
+      expect(parsedCustom.breakEnd, isNull);
+
+      // Schedule formatting & roundtrip with break
+      final formattedWithBreak = DirectoryScheduleHelpers.formatSchedule(
+        {1, 2, 3, 4, 5},
+        const TimeOfDay(hour: 9, minute: 0),
+        const TimeOfDay(hour: 18, minute: 0),
+        breakStart: const TimeOfDay(hour: 13, minute: 0),
+        breakEnd: const TimeOfDay(hour: 14, minute: 0),
+      );
+      expect(formattedWithBreak, 'Пн–Пт, 09:00 – 18:00, перерыв 13:00 – 14:00');
+
+      final parsedWithBreak =
+          DirectoryScheduleHelpers.parseSchedule(formattedWithBreak);
+      expect(parsedWithBreak.days, {1, 2, 3, 4, 5});
+      expect(parsedWithBreak.open, const TimeOfDay(hour: 9, minute: 0));
+      expect(parsedWithBreak.close, const TimeOfDay(hour: 18, minute: 0));
+      expect(parsedWithBreak.breakStart, const TimeOfDay(hour: 13, minute: 0));
+      expect(parsedWithBreak.breakEnd, const TimeOfDay(hour: 14, minute: 0));
+
+      // Equal break start & end is ignored in formatSchedule
+      expect(
+        DirectoryScheduleHelpers.formatSchedule(
+          {1, 2, 3, 4, 5},
+          const TimeOfDay(hour: 9, minute: 0),
+          const TimeOfDay(hour: 18, minute: 0),
+          breakStart: const TimeOfDay(hour: 13, minute: 0),
+          breakEnd: const TimeOfDay(hour: 13, minute: 0),
+        ),
+        'Пн–Пт, 09:00 – 18:00',
+      );
+
+      // Alternate break wording variants
+      final parsedObed = DirectoryScheduleHelpers.parseSchedule(
+        'Пн–Сб, 09:00 – 19:00, обед 13:00-14:00',
+      );
+      expect(parsedObed.days, {1, 2, 3, 4, 5, 6});
+      expect(parsedObed.open, const TimeOfDay(hour: 9, minute: 0));
+      expect(parsedObed.close, const TimeOfDay(hour: 19, minute: 0));
+      expect(parsedObed.breakStart, const TimeOfDay(hour: 13, minute: 0));
+      expect(parsedObed.breakEnd, const TimeOfDay(hour: 14, minute: 0));
+
+      final parsedFromTo = DirectoryScheduleHelpers.parseSchedule(
+        'Ежедневно, 08:00 – 20:00, перерыв с 13:00 до 14:00',
+      );
+      expect(parsedFromTo.days, {1, 2, 3, 4, 5, 6, 7});
+      expect(parsedFromTo.open, const TimeOfDay(hour: 8, minute: 0));
+      expect(parsedFromTo.close, const TimeOfDay(hour: 20, minute: 0));
+      expect(parsedFromTo.breakStart, const TimeOfDay(hour: 13, minute: 0));
+      expect(parsedFromTo.breakEnd, const TimeOfDay(hour: 14, minute: 0));
     });
 
     test('AutoServices and Masters subcategories are separated with 2 groups in Masters and 3 payment methods', () {
@@ -1733,6 +1784,59 @@ void main() {
       );
       expect(stEmpty.isOpen, isNull);
       expect(stEmpty.is24Hours, false);
+      expect(stEmpty.isOnBreak, false);
+
+      // Break handling
+      const schedWithBreak = 'Пн–Пт, 09:00 – 18:00, перерыв 13:00 – 14:00';
+      final stBeforeBreak = DirectoryScheduleHelpers.evaluateOpenStatus(
+        schedWithBreak,
+        now: DateTime(2026, 12, 21, 12, 30),
+      );
+      expect(stBeforeBreak.isOpen, true);
+      expect(stBeforeBreak.isOnBreak, false);
+
+      final stOnBreak = DirectoryScheduleHelpers.evaluateOpenStatus(
+        schedWithBreak,
+        now: DateTime(2026, 12, 21, 13, 30),
+      );
+      expect(stOnBreak.isOpen, false);
+      expect(stOnBreak.isOnBreak, true);
+      expect(stOnBreak.breakStartsAt, '13:00');
+      expect(stOnBreak.breakEndsAt, '14:00');
+      expect(stOnBreak.opensAt, '14:00');
+
+      final stAfterBreak = DirectoryScheduleHelpers.evaluateOpenStatus(
+        schedWithBreak,
+        now: DateTime(2026, 12, 21, 14, 0),
+      );
+      expect(stAfterBreak.isOpen, true);
+      expect(stAfterBreak.isOnBreak, false);
+
+      // Day off during break hours must be closed, NOT on break
+      final stDayOffBreak = DirectoryScheduleHelpers.evaluateOpenStatus(
+        schedWithBreak,
+        now: DateTime(2026, 12, 20, 13, 30),
+      );
+      expect(stDayOffBreak.isOpen, false);
+      expect(stDayOffBreak.isOnBreak, false);
+
+      // Overnight shift with midnight-crossing break
+      const overnightBreak = 'Ежедневно, 18:00 – 03:00, перерыв 23:30 – 00:30';
+      final stOvernightOnBreak = DirectoryScheduleHelpers.evaluateOpenStatus(
+        overnightBreak,
+        now: DateTime(2026, 12, 21, 0, 15),
+      );
+      expect(stOvernightOnBreak.isOpen, false);
+      expect(stOvernightOnBreak.isOnBreak, true);
+      expect(stOvernightOnBreak.breakEndsAt, '00:30');
+      expect(stOvernightOnBreak.opensAt, '00:30');
+
+      final stOvernightAfterBreak = DirectoryScheduleHelpers.evaluateOpenStatus(
+        overnightBreak,
+        now: DateTime(2026, 12, 21, 0, 30),
+      );
+      expect(stOvernightAfterBreak.isOpen, true);
+      expect(stOvernightAfterBreak.isOnBreak, false);
     });
 
     test('DirectoryReviewModel roundtrip with photos and ownerReply', () {

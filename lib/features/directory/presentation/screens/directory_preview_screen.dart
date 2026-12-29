@@ -322,12 +322,21 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
   ) {
     final bool hasStatus = openStatus.isOpen != null;
     final bool isOpen = openStatus.isOpen == true;
-    final Color statusFg = isOpen ? AppColors.success : AppColors.danger;
-    final Color statusBg =
-        isOpen ? AppColors.successLight : AppColors.dangerLight;
+    final bool isOnBreak = openStatus.isOnBreak;
+    final Color statusFg = isOnBreak
+        ? const Color(0xFFD97706)
+        : (isOpen ? AppColors.success : AppColors.danger);
+    final Color statusBg = isOnBreak
+        ? const Color(0xFFFEF3C7)
+        : (isOpen ? AppColors.successLight : AppColors.dangerLight);
     final String statusLabel = openStatus.is24Hours
         ? '24/7'
-        : TranslationService.t(isOpen ? 'dir_open_now' : 'dir_closed_now', lang);
+        : (isOnBreak
+            ? TranslationService.t('dir_on_break', lang)
+            : TranslationService.t(
+                isOpen ? 'dir_open_now' : 'dir_closed_now',
+                lang,
+              ));
     final String locationText = _item.address.isNotEmpty
         ? '${DirectoryActionHelpers.capitalizeFirst(_item.address)} • ${_item.city}'
         : _item.city;
