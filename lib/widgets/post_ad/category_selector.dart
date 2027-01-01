@@ -14,6 +14,8 @@ class CategorySelector extends StatelessWidget {
   final Function(String? subCategoryId) onSubCategorySelected;
 
   final bool isAutoDetected;
+  final bool isRequired;
+  final String? errorText;
 
   const CategorySelector({
     super.key,
@@ -23,6 +25,8 @@ class CategorySelector extends StatelessWidget {
     required this.onCategorySelected,
     required this.onSubCategorySelected,
     this.isAutoDetected = false,
+    this.isRequired = false,
+    this.errorText,
   });
 
   String _autoBadgeLabel(String lang) {
@@ -73,6 +77,15 @@ class CategorySelector extends StatelessWidget {
                       color: const Color(0xFF0F172A),
                     ),
                   ),
+                  if (isRequired)
+                    const Text(
+                      ' *',
+                      style: TextStyle(
+                        color: Color(0xFFE11D48),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
                   const SizedBox(width: 2),
                   const Icon(
                     Icons.chevron_right_rounded,
@@ -109,9 +122,21 @@ class CategorySelector extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          height: 48,
-          child: Stack(
+        Container(
+          padding: errorText != null ? const EdgeInsets.all(4) : EdgeInsets.zero,
+          decoration: errorText != null
+              ? BoxDecoration(
+                  color: const Color(0xFFFFF5F5),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: const Color(0xFFE11D48),
+                    width: 1.5,
+                  ),
+                )
+              : null,
+          child: SizedBox(
+            height: 48,
+            child: Stack(
             children: [
               ListView(
                 padding: const EdgeInsets.only(right: 36),
@@ -235,7 +260,23 @@ class CategorySelector extends StatelessWidget {
               ),
             ],
           ),
+          ),
         ),
+        if (errorText != null) ...[
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.only(left: 12),
+            child: Text(
+              errorText!,
+              maxLines: 2,
+              style: GoogleFonts.inter(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFFE11D48),
+              ),
+            ),
+          ),
+        ],
         AnimatedSize(
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeInOut,

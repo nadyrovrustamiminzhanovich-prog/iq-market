@@ -21,17 +21,33 @@ class DirectoryService {
   static const String _cacheItemsKey = 'cached_directory_items_v1';
   static const String _cacheVersionKey = 'cached_directory_version_v1';
   static const Duration _checkCooldown = Duration(minutes: 5);
+  static const Duration _networkTimeout = Duration(seconds: 6);
 
   static List<DirectoryItemModel>? _memoryCache;
   static int _cachedVersion = -1;
   static DateTime? _lastVersionCheck;
+  static Future<List<DirectoryItemModel>>? _inFlightFetch;
 
   /// Очистить оперативный кэш (например, в тестах или после смены данных)
   static void clearMemoryCache() {
     _memoryCache = null;
     _cachedVersion = -1;
     _lastVersionCheck = null;
+    _inFlightFetch = null;
   }
+
+  /// Синхронно возвращает одобренные организации из локального кэша (0 мс)
+  /// для мгновенного открытия «Полезное рядом» и работы без интернета.
+  static List<DirectoryItemModel> getCachedApprovedItems({
+    DirectorySection? section,
+    String? city,
+  }) {
+    final localItems = _readLocalCache();
+    if (localItems.isEmpty) return const [];
+    return _filterApproved(localItems, section: section, city: city);
+  }
+
+  static bool get hasLocalCache => _readLocalCache().isNotEmpty;
 
   static List<DirectoryItemModel> _readLocalCache() {
     if (_memoryCache != null) return List<DirectoryItemModel>.from(_memoryCache!);
@@ -88,10 +104,69 @@ class DirectoryService {
     return filtered;
   }
 
+  static Future<List<DirectoryItemModel>> _fetchAllFromServer(
+    List<DirectoryItemModel> localItems, {
+    required bool forceRefresh,
+  }) {
+    if (!forceRefresh && _inFlightFetch != null) {
+      return _inFlightFetch!;
+    }
+    final future = () async {
+      try {
+        final metaSnap = await _db
+            .collection(_metaCollection)
+            .doc(_metaDoc)
+            .get()
+            .timeout(_networkTimeout);
+        final int serverVersion = (metaSnap.data()?['version'] is num)
+            ? (metaSnap.data()!['version'] as num).toInt()
+            : 0;
+        _lastVersionCheck = DateTime.now();
+
+        if (!forceRefresh &&
+            localItems.isNotEmpty &&
+            _cachedVersion >= 0 &&
+            _cachedVersion == serverVersion) {
+          return localItems;
+        }
+
+        final snap = await _db
+            .collection(_collectionItems)
+            .where('status', isEqualTo: 'approved')
+            .limit(300)
+            .get()
+            .timeout(_networkTimeout);
+
+        final fresh = snap.docs
+            .map((doc) => DirectoryItemModel.fromMap(doc.data(), doc.id))
+            .toList();
+
+        await _writeLocalCache(fresh, serverVersion);
+        return fresh;
+      } catch (e) {
+        debugPrint('[DirectoryService] Fetch error, falling back to cache: $e');
+        if (localItems.isNotEmpty) {
+          return localItems;
+        }
+        rethrow;
+      }
+    }();
+    if (!forceRefresh) {
+      _inFlightFetch = future;
+      future.whenComplete(() {
+        if (identical(_inFlightFetch, future)) {
+          _inFlightFetch = null;
+        }
+      });
+    }
+    return future;
+  }
+
   /// Получение одобренных записей справочника с Version-Stamped Cache.
   /// - В пределах 5 минут после последней проверки: 0 чтений Firestore.
   /// - При проверке: 1 чтение `app_config/directory_meta`. Если версия не менялась,
   ///   весь список отдаётся из SharedPreferences (0 чтений коллекции).
+  /// - При медленном/отсутствующем интернете: таймаут 6 с и фоллбэк на локальный кэш.
   static Future<List<DirectoryItemModel>> getApprovedItems({
     DirectorySection? section,
     String? city,
@@ -106,39 +181,11 @@ class DirectoryService {
       return _filterApproved(localItems, section: section, city: city);
     }
 
-    try {
-      final metaSnap = await _db.collection(_metaCollection).doc(_metaDoc).get();
-      final int serverVersion = (metaSnap.data()?['version'] is num)
-          ? (metaSnap.data()!['version'] as num).toInt()
-          : 0;
-      _lastVersionCheck = DateTime.now();
-
-      if (!forceRefresh &&
-          localItems.isNotEmpty &&
-          _cachedVersion == serverVersion &&
-          serverVersion > 0) {
-        return _filterApproved(localItems, section: section, city: city);
-      }
-
-      final snap = await _db
-          .collection(_collectionItems)
-          .where('status', isEqualTo: 'approved')
-          .limit(300)
-          .get();
-
-      final fresh = snap.docs
-          .map((doc) => DirectoryItemModel.fromMap(doc.data(), doc.id))
-          .toList();
-
-      await _writeLocalCache(fresh, serverVersion);
-      return _filterApproved(fresh, section: section, city: city);
-    } catch (e) {
-      debugPrint('[DirectoryService] Fetch error, falling back to cache: $e');
-      if (localItems.isNotEmpty) {
-        return _filterApproved(localItems, section: section, city: city);
-      }
-      rethrow;
-    }
+    final all = await _fetchAllFromServer(
+      localItems,
+      forceRefresh: forceRefresh,
+    );
+    return _filterApproved(all, section: section, city: city);
   }
 
   /// Поиск карточки справочника по ID (сначала в локальном кэше, затем в Firestore).

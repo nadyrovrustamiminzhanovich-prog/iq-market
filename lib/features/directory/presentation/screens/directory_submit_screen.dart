@@ -43,9 +43,13 @@ class DirectorySubmitScreen extends StatefulWidget {
 class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
     with WidgetsBindingObserver {
   final _formKey = GlobalKey<FormState>();
+  final _titleFieldKey = GlobalKey();
+  final _phoneFieldKey = GlobalKey();
+  final _whatsappFieldKey = GlobalKey();
   final _picker = ImagePicker();
 
   int _activeTab = 0;
+  bool _showValidationErrors = false;
   late DirectorySection _section;
   late String _subCategory;
   late String _city;
@@ -107,8 +111,12 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
   TimeOfDay? _breakStartTime;
   TimeOfDay? _breakEndTime;
 
-  bool get _supportsDelivery => _section == DirectorySection.cafe;
-  bool get _hasCatalog => _section == DirectorySection.cafe;
+  bool get _supportsDelivery =>
+      _section == DirectorySection.cafe ||
+      _section == DirectorySection.flowers;
+  bool get _hasCatalog =>
+      _section == DirectorySection.cafe ||
+      _section == DirectorySection.flowers;
   bool get _hasOptionalServices =>
       _section == DirectorySection.medicine ||
       _section == DirectorySection.autoServices ||
@@ -754,6 +762,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
         return TranslationService.t('dir_features_label_hotsprings', lang);
       case DirectorySection.hotels:
         return TranslationService.t('dir_features_label_hotels', lang);
+      case DirectorySection.flowers:
+        return TranslationService.t('dir_features_label_flowers', lang);
     }
   }
 
@@ -773,6 +783,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
         return TranslationService.t('dir_features_hint_hotsprings', lang);
       case DirectorySection.hotels:
         return TranslationService.t('dir_features_hint_hotels', lang);
+      case DirectorySection.flowers:
+        return TranslationService.t('dir_features_hint_flowers', lang);
     }
   }
 
@@ -955,6 +967,66 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
     _saveDraft(immediate: true);
   }
 
+  bool get _isTitleInvalid => _titleController.text.trim().length < 2;
+
+  bool get _isPhoneInvalid {
+    final d = _phoneController.text.replaceAll(RegExp(r'\D'), '');
+    return _isShortEmergencyNumber ? d.length < 3 : d.length != 10;
+  }
+
+  bool get _isWhatsappInvalid {
+    if (_sameWhatsApp || _isShortEmergencyNumber) return false;
+    final d = _whatsappController.text.replaceAll(RegExp(r'\D'), '');
+    return d.isNotEmpty && d.length != 10;
+  }
+
+  bool _isExtraPhoneInvalid(int index) {
+    final d = _extraPhoneControllers[index].text.replaceAll(RegExp(r'\D'), '');
+    return d.isNotEmpty && d.length != 10;
+  }
+
+  void _scrollToFirstInvalidMainField() {
+    GlobalKey? target;
+    if (_isTitleInvalid) {
+      target = _titleFieldKey;
+    } else if (_isPhoneInvalid) {
+      target = _phoneFieldKey;
+    } else if (_isWhatsappInvalid) {
+      target = _whatsappFieldKey;
+    }
+    final ctx = target?.currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOut,
+        alignment: 0.25,
+      );
+    }
+  }
+
+  void _handleNextTab(String lang) {
+    final bool valid = (_formKey.currentState?.validate() ?? false) &&
+        _validateMainTabFields(lang) == null;
+    if (!valid) {
+      setState(() => _showValidationErrors = true);
+      HapticFeedback.mediumImpact();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(TranslationService.t('dir_fill_required_err', lang)),
+          backgroundColor: AppColors.danger,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _formKey.currentState?.validate();
+        _scrollToFirstInvalidMainField();
+      });
+      return;
+    }
+    _setActiveTab(1);
+  }
+
   String? _validateMainTabFields(String lang) {
     if (_titleController.text.trim().length < 2) {
       return TranslationService.t('dir_title_err', lang);
@@ -966,6 +1038,11 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
       }
     } else if (phoneDigits.length != 10) {
       return TranslationService.t('dir_phone_10_err', lang);
+    }
+    for (int i = 0; i < _extraPhoneControllers.length; i++) {
+      if (_isExtraPhoneInvalid(i)) {
+        return TranslationService.t('dir_phone_10_err', lang);
+      }
     }
     if (!_sameWhatsApp) {
       final waDigits = _whatsappController.text.replaceAll(RegExp(r'\D'), '');
@@ -980,7 +1057,11 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
     if (_activeTab != 0) {
       final error = _validateMainTabFields(lang);
       if (error != null) {
-        setState(() => _activeTab = 0);
+        setState(() {
+          _showValidationErrors = true;
+          _activeTab = 0;
+        });
+        HapticFeedback.mediumImpact();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(error),
@@ -990,10 +1071,23 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
         );
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _formKey.currentState?.validate();
+          _scrollToFirstInvalidMainField();
         });
         return;
       }
     } else if (!(_formKey.currentState?.validate() ?? false)) {
+      setState(() => _showValidationErrors = true);
+      HapticFeedback.mediumImpact();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(TranslationService.t('dir_fill_required_err', lang)),
+          backgroundColor: AppColors.danger,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _scrollToFirstInvalidMainField();
+      });
       return;
     }
 
@@ -1040,7 +1134,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
       }
 
       final tags = (_section == DirectorySection.hotSprings ||
-              _section == DirectorySection.hotels)
+              _section == DirectorySection.hotels ||
+              _section == DirectorySection.flowers)
           ? _tagsController.text
               .split(',')
               .map(DirectoryActionHelpers.capitalizeFirst)
@@ -1596,6 +1691,9 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
       ),
       body: Form(
         key: _formKey,
+        autovalidateMode: _showValidationErrors
+            ? AutovalidateMode.always
+            : AutovalidateMode.disabled,
         child: Column(
           children: [
             _buildTopTabSwitcher(lang),
@@ -1791,6 +1889,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
                       DirectorySection.hotSprings =>
                         'dir_submit_info_hotsprings',
                       DirectorySection.hotels => 'dir_submit_info_hotels',
+                      DirectorySection.flowers => 'dir_submit_info_flowers',
                       DirectorySection.cafe => 'dir_submit_info_banner',
                     },
                     lang,
@@ -1845,40 +1944,56 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
               const SizedBox(height: _fieldGap),
 
               // 3. Название организации *
-              _fieldLabel(
-                TranslationService.t(
-                  switch (_section) {
-                    DirectorySection.masters => 'dir_master_name_req',
-                    DirectorySection.emergency => 'dir_emerg_name_req',
-                    DirectorySection.hotSprings => 'dir_hotsprings_name_req',
-                    DirectorySection.hotels => 'dir_hotels_name_req',
-                    _ => 'dir_org_name_req',
-                  },
-                  lang,
+              KeyedSubtree(
+                key: _titleFieldKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _fieldLabel(
+                      TranslationService.t(
+                        switch (_section) {
+                          DirectorySection.masters => 'dir_master_name_req',
+                          DirectorySection.emergency => 'dir_emerg_name_req',
+                          DirectorySection.hotSprings =>
+                            'dir_hotsprings_name_req',
+                          DirectorySection.hotels => 'dir_hotels_name_req',
+                          DirectorySection.flowers => 'dir_flowers_name_req',
+                          _ => 'dir_org_name_req',
+                        },
+                        lang,
+                      ),
+                    ),
+                    const SizedBox(height: _labelGap),
+                    TextFormField(
+                      controller: _titleController,
+                      maxLength: 100,
+                      textCapitalization: TextCapitalization.sentences,
+                      inputFormatters: const [CapitalizeFirstLetterFormatter()],
+                      onChanged: (_) {
+                        if (_showValidationErrors) setState(() {});
+                      },
+                      style: GoogleFonts.inter(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textDark,
+                      ),
+                      decoration: _softInputDeco(
+                        hint: TranslationService.t('dir_org_name_hint', lang),
+                        hasError: _showValidationErrors && _isTitleInvalid,
+                        prefixIcon: Icon(
+                          Icons.storefront_outlined,
+                          size: 20,
+                          color: (_showValidationErrors && _isTitleInvalid)
+                              ? AppColors.danger
+                              : AppColors.primary,
+                        ),
+                      ).copyWith(counterText: ''),
+                      validator: (v) => (v == null || v.trim().length < 2)
+                          ? TranslationService.t('dir_title_err', lang)
+                          : null,
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: _labelGap),
-              TextFormField(
-                controller: _titleController,
-                maxLength: 100,
-                textCapitalization: TextCapitalization.sentences,
-                inputFormatters: const [CapitalizeFirstLetterFormatter()],
-                style: GoogleFonts.inter(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textDark,
-                ),
-                decoration: _softInputDeco(
-                  hint: TranslationService.t('dir_org_name_hint', lang),
-                  prefixIcon: const Icon(
-                    Icons.storefront_outlined,
-                    size: 20,
-                    color: AppColors.primary,
-                  ),
-                ).copyWith(counterText: ''),
-                validator: (v) => (v == null || v.trim().length < 2)
-                    ? TranslationService.t('dir_title_err', lang)
-                    : null,
               ),
               const SizedBox(height: _fieldGap),
 
@@ -2010,55 +2125,78 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
               const SizedBox(height: _fieldGap),
 
               // 5. Телефон *
-              _fieldLabel(TranslationService.t('dir_phone_req', lang)),
-              const SizedBox(height: _labelGap),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _phoneController,
-                      keyboardType: TextInputType.phone,
-                      inputFormatters: _isShortEmergencyNumber
-                          ? [
-                              FilteringTextInputFormatter.digitsOnly,
-                              LengthLimitingTextInputFormatter(6),
-                            ]
-                          : [
-                              _KzLeadingDigitStripper(),
-                              _phoneMask,
-                            ],
-                      style: GoogleFonts.inter(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textDark,
-                      ),
-                      decoration: _isShortEmergencyNumber
-                          ? _softInputDeco(
-                              hint: TranslationService.t(
-                                'dir_short_num_hint',
-                                lang,
-                              ),
-                              prefixIcon: const Icon(
-                                Icons.call_outlined,
-                                size: 19,
-                                color: AppColors.primary,
-                              ),
-                            )
-                          : _softKzPhoneDeco(),
-                      validator: (v) {
-                        final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
-                        if (_isShortEmergencyNumber) {
-                          return digits.length < 3
-                              ? TranslationService.t('dir_short_num_err', lang)
-                              : null;
-                        }
-                        return digits.length != 10
-                            ? TranslationService.t('dir_phone_10_err', lang)
-                            : null;
-                      },
-                    ),
-                  ),
+              KeyedSubtree(
+                key: _phoneFieldKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _fieldLabel(TranslationService.t('dir_phone_req', lang)),
+                    const SizedBox(height: _labelGap),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: TextFormField(
+                            controller: _phoneController,
+                            keyboardType: TextInputType.phone,
+                            onChanged: (_) {
+                              if (_showValidationErrors) setState(() {});
+                            },
+                            inputFormatters: _isShortEmergencyNumber
+                                ? [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                    LengthLimitingTextInputFormatter(6),
+                                  ]
+                                : [
+                                    _KzLeadingDigitStripper(),
+                                    _phoneMask,
+                                  ],
+                            style: GoogleFonts.inter(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textDark,
+                            ),
+                            decoration: _isShortEmergencyNumber
+                                ? _softInputDeco(
+                                    hint: TranslationService.t(
+                                      'dir_short_num_hint',
+                                      lang,
+                                    ),
+                                    hasError: _showValidationErrors &&
+                                        _isPhoneInvalid,
+                                    prefixIcon: Icon(
+                                      Icons.call_outlined,
+                                      size: 19,
+                                      color: (_showValidationErrors &&
+                                              _isPhoneInvalid)
+                                          ? AppColors.danger
+                                          : AppColors.primary,
+                                    ),
+                                  )
+                                : _softKzPhoneDeco(
+                                    hasError: _showValidationErrors &&
+                                        _isPhoneInvalid,
+                                  ),
+                            validator: (v) {
+                              final digits =
+                                  (v ?? '').replaceAll(RegExp(r'\D'), '');
+                              if (_isShortEmergencyNumber) {
+                                return digits.length < 3
+                                    ? TranslationService.t(
+                                        'dir_short_num_err',
+                                        lang,
+                                      )
+                                    : null;
+                              }
+                              return digits.length != 10
+                                  ? TranslationService.t(
+                                      'dir_phone_10_err',
+                                      lang,
+                                    )
+                                  : null;
+                            },
+                          ),
+                        ),
                   if (!_isShortEmergencyNumber &&
                       _extraPhoneControllers.length < _maxPhones - 1) ...[
                     const SizedBox(width: 8),
@@ -2088,6 +2226,9 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
                   ],
                 ],
               ),
+                  ],
+                ),
+              ),
               for (int i = 0; i < _extraPhoneControllers.length; i++) ...[
                 const SizedBox(height: 8),
                 Row(
@@ -2097,6 +2238,9 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
                       child: TextFormField(
                         controller: _extraPhoneControllers[i],
                         keyboardType: TextInputType.phone,
+                        onChanged: (_) {
+                          if (_showValidationErrors) setState(() {});
+                        },
                         inputFormatters: [
                           _KzLeadingDigitStripper(),
                           _extraPhoneMasks[i],
@@ -2106,7 +2250,10 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
                           fontWeight: FontWeight.w500,
                           color: AppColors.textDark,
                         ),
-                        decoration: _softKzPhoneDeco(),
+                        decoration: _softKzPhoneDeco(
+                          hasError:
+                              _showValidationErrors && _isExtraPhoneInvalid(i),
+                        ),
                         validator: (v) {
                           final digits =
                               (v ?? '').replaceAll(RegExp(r'\D'), '');
@@ -2159,28 +2306,35 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
                 ),
               if (!_sameWhatsApp && !_isShortEmergencyNumber) ...[
                 const SizedBox(height: 6),
-                TextFormField(
-                  controller: _whatsappController,
-                  keyboardType: TextInputType.phone,
-                  inputFormatters: [
-                    _KzLeadingDigitStripper(),
-                    _whatsappMask,
-                  ],
-                  style: GoogleFonts.inter(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.textDark,
+                KeyedSubtree(
+                  key: _whatsappFieldKey,
+                  child: TextFormField(
+                    controller: _whatsappController,
+                    keyboardType: TextInputType.phone,
+                    onChanged: (_) {
+                      if (_showValidationErrors) setState(() {});
+                    },
+                    inputFormatters: [
+                      _KzLeadingDigitStripper(),
+                      _whatsappMask,
+                    ],
+                    style: GoogleFonts.inter(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textDark,
+                    ),
+                    decoration: _softKzPhoneDeco(
+                      hint: TranslationService.t('dir_wa_label', lang),
+                      hasError: _showValidationErrors && _isWhatsappInvalid,
+                    ),
+                    validator: (v) {
+                      final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                      if (digits.isEmpty) return null;
+                      return digits.length != 10
+                          ? TranslationService.t('dir_phone_10_err', lang)
+                          : null;
+                    },
                   ),
-                  decoration: _softKzPhoneDeco(
-                    hint: TranslationService.t('dir_wa_label', lang),
-                  ),
-                  validator: (v) {
-                    final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
-                    if (digits.isEmpty) return null;
-                    return digits.length != 10
-                        ? TranslationService.t('dir_phone_10_err', lang)
-                        : null;
-                  },
                 ),
               ],
               const SizedBox(height: _fieldGap),
@@ -2220,7 +2374,7 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
               width: double.infinity,
               height: 50,
               child: ElevatedButton(
-                onPressed: () => _setActiveTab(1),
+                onPressed: () => _handleNextTab(lang),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
@@ -2374,15 +2528,24 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
 
   Widget _buildMenuCardOnMainTab(String lang) {
     final bool isHotSprings = _section == DirectorySection.hotSprings;
+    final bool isFlowers = _section == DirectorySection.flowers;
     final String baseTitle = TranslationService.t(
-      isHotSprings ? 'dir_price_list' : 'dir_menu_card_title',
+      isHotSprings
+          ? 'dir_price_list'
+          : isFlowers
+              ? 'dir_flowers_catalog_card_title'
+              : 'dir_menu_card_title',
       lang,
     );
     final String titleText = _menuDrafts.isNotEmpty
         ? '$baseTitle (${_menuDrafts.length})'
         : baseTitle;
     final String subtitle = TranslationService.t(
-      isHotSprings ? 'dir_price_card_sub' : 'dir_menu_card_sub',
+      isHotSprings
+          ? 'dir_price_card_sub'
+          : isFlowers
+              ? 'dir_flowers_catalog_card_sub'
+              : 'dir_menu_card_sub',
       lang,
     );
 
@@ -2404,16 +2567,22 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
                 decoration: BoxDecoration(
                   color: isHotSprings
                       ? const Color(0xFFEBFAFB)
-                      : const Color(0xFFFFF5EB),
+                      : isFlowers
+                          ? const Color(0xFFFFF0F6)
+                          : const Color(0xFFFFF5EB),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   isHotSprings
                       ? Icons.hot_tub_rounded
-                      : Icons.restaurant_rounded,
+                      : isFlowers
+                          ? Icons.local_florist_rounded
+                          : Icons.restaurant_rounded,
                   color: isHotSprings
                       ? AppColors.catHotSprings
-                      : AppColors.catCafe,
+                      : isFlowers
+                          ? const Color(0xFFEC4899)
+                          : AppColors.catCafe,
                   size: 20,
                 ),
               ),
@@ -2422,13 +2591,38 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      titleText,
-                      style: GoogleFonts.inter(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textDark,
-                      ),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          titleText,
+                          style: GoogleFonts.inter(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textDark,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEEF2F8),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            TranslationService.t('dir_optional_badge', lang),
+                            style: GoogleFonts.inter(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.subtextLight,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -2454,7 +2648,11 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
                 fit: BoxFit.scaleDown,
                 child: Text(
                   TranslationService.t(
-                    isHotSprings ? 'dir_add_price_btn' : 'dir_add_dish_btn',
+                    isHotSprings
+                        ? 'dir_add_price_btn'
+                        : isFlowers
+                            ? 'dir_flowers_add_item_btn'
+                            : 'dir_add_dish_btn',
                     lang,
                   ),
                   maxLines: 1,
@@ -2655,7 +2853,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
                 _buildDeliveryCard(lang),
               ],
               if (_section == DirectorySection.hotSprings ||
-                  _section == DirectorySection.hotels) ...[
+                  _section == DirectorySection.hotels ||
+                  _section == DirectorySection.flowers) ...[
                 const SizedBox(height: _cardGap),
                 _buildHotSpringsTagsCard(lang),
               ],
@@ -2815,8 +3014,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
                         const SizedBox(height: 2),
                         Text(
                           subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          maxLines: 2,
+                          softWrap: true,
                           style: GoogleFonts.inter(
                             fontSize: 12.5,
                             fontWeight: (!_expandPayment && hasSelection)
@@ -3041,8 +3240,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
                         const SizedBox(height: 2),
                         Text(
                           subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          maxLines: 2,
+                          softWrap: true,
                           style: GoogleFonts.inter(
                             fontSize: 12.5,
                             fontWeight: (!_expandSchedule && hasValue)
@@ -3346,6 +3545,11 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
           'dir_hotsprings_rooms_card_title',
           'dir_hotels_add_room_btn',
         ),
+      DirectorySection.flowers => (
+          Icons.local_florist_outlined,
+          'dir_flowers_catalog_card_title',
+          'dir_flowers_add_item_btn',
+        ),
       DirectorySection.cafe => (
           Icons.restaurant_menu_rounded,
           'dir_menu_card_title',
@@ -3444,8 +3648,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
                         children: [
                           Text(
                             d.item.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2,
+                            softWrap: true,
                             style: GoogleFonts.inter(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,
@@ -3459,8 +3663,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
                                 : d.item.category.trim().isEmpty
                                     ? _formatDraftPrice(d.item.price, lang)
                                     : '${TranslationService.translateDirectorySubCategory(d.item.category, lang)} • ${_formatDraftPrice(d.item.price, lang)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2,
+                            softWrap: true,
                             style: GoogleFonts.inter(
                               fontSize: 12,
                               color: AppColors.subtextLight,
@@ -3845,8 +4049,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
                         const SizedBox(height: 2),
                         Text(
                           subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          maxLines: 2,
+                          softWrap: true,
                           style: GoogleFonts.inter(
                             fontSize: 12.5,
                             fontWeight: (!_expandSocialAndMap && hasAny)
@@ -4066,6 +4270,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
         return TranslationService.t('dir_desc_hint_hotsprings', lang);
       case DirectorySection.hotels:
         return TranslationService.t('dir_desc_hint_hotels', lang);
+      case DirectorySection.flowers:
+        return TranslationService.t('dir_desc_hint_flowers', lang);
       case DirectorySection.emergency:
         return TranslationService.t('dir_desc_hint_emerg', lang);
     }
@@ -4083,7 +4289,8 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
             ? _assembleKzPhone(_whatsappController.text)
             : '');
     final tags = (_section == DirectorySection.hotSprings ||
-            _section == DirectorySection.hotels)
+            _section == DirectorySection.hotels ||
+            _section == DirectorySection.flowers)
         ? _tagsController.text
             .split(',')
             .map(DirectoryActionHelpers.capitalizeFirst)
@@ -4152,20 +4359,38 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
     );
   }
 
-  Widget _fieldLabel(String text) => Text(
-        text,
-        style: GoogleFonts.inter(
-          fontSize: 13.5,
-          fontWeight: FontWeight.w600,
-          height: 1.25,
-          color: AppColors.textDark,
+  Widget _fieldLabel(String text) {
+    final baseStyle = GoogleFonts.inter(
+      fontSize: 13.5,
+      fontWeight: FontWeight.w600,
+      height: 1.25,
+      color: AppColors.textDark,
+    );
+    if (text.endsWith(' *')) {
+      return Text.rich(
+        TextSpan(
+          text: text.substring(0, text.length - 2),
+          style: baseStyle,
+          children: [
+            TextSpan(
+              text: ' *',
+              style: baseStyle.copyWith(
+                color: AppColors.danger,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
         ),
       );
+    }
+    return Text(text, style: baseStyle);
+  }
 
   InputDecoration _softInputDeco({
     required String hint,
     String? label,
     Widget? prefixIcon,
+    bool hasError = false,
   }) =>
       InputDecoration(
         labelText: label,
@@ -4179,6 +4404,13 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
           fontSize: 13.5,
           color: AppColors.subtextDark,
         ),
+        errorMaxLines: 2,
+        errorStyle: GoogleFonts.inter(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: AppColors.danger,
+          height: 1.2,
+        ),
         prefixIcon: prefixIcon,
         prefixIconConstraints:
             const BoxConstraints(minWidth: 38, minHeight: 38),
@@ -4186,26 +4418,45 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
         filled: true,
-        fillColor: const Color(0xFFF8FAFC),
+        fillColor: hasError ? const Color(0xFFFFF5F5) : const Color(0xFFF8FAFC),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
+          borderSide: BorderSide(
+            color: hasError ? AppColors.danger : const Color(0xFFDCE5F2),
+            width: hasError ? 1.5 : 1.0,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
         ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1.8),
+        ),
       );
 
-  InputDecoration _softKzPhoneDeco({String? hint}) => InputDecoration(
+  InputDecoration _softKzPhoneDeco({String? hint, bool hasError = false}) =>
+      InputDecoration(
         hintText: hint ?? '(___) ___-__-__',
         hintStyle: GoogleFonts.inter(
           fontSize: 14,
           color: AppColors.subtextDark,
+        ),
+        errorMaxLines: 2,
+        errorStyle: GoogleFonts.inter(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: AppColors.danger,
+          height: 1.2,
         ),
         isDense: true,
         contentPadding:
@@ -4215,9 +4466,9 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.call_outlined,
-                color: AppColors.primary,
+                color: hasError ? AppColors.danger : AppColors.primary,
                 size: 19,
               ),
               const SizedBox(width: 8),
@@ -4234,18 +4485,29 @@ class _DirectorySubmitScreenState extends State<DirectorySubmitScreen>
         ),
         prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
         filled: true,
-        fillColor: const Color(0xFFF8FAFC),
+        fillColor: hasError ? const Color(0xFFFFF5F5) : const Color(0xFFF8FAFC),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
+          borderSide: BorderSide(
+            color: hasError ? AppColors.danger : const Color(0xFFDCE5F2),
+            width: hasError ? 1.5 : 1.0,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1.8),
         ),
       );
 

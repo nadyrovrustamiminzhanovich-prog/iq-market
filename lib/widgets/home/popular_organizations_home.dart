@@ -405,8 +405,8 @@ class _PopularOrgCard extends StatelessWidget {
                     children: [
                       Text(
                         DirectoryActionHelpers.capitalizeFirst(item.title),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: 2,
+                        softWrap: true,
                         style: GoogleFonts.inter(
                           fontSize: 15.5,
                           fontWeight: FontWeight.w700,
@@ -418,8 +418,8 @@ class _PopularOrgCard extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           metaLine,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          maxLines: 2,
+                          softWrap: true,
                           style: GoogleFonts.inter(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w400,
@@ -442,24 +442,27 @@ class _PopularOrgCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 5),
                             Flexible(
-                              child: Text(
-                                isOnBreak
-                                    ? TranslationService.t(
-                                        'dir_on_break',
-                                        lang,
-                                      )
-                                    : TranslationService.t(
-                                        isOpen
-                                            ? 'dir_open_now'
-                                            : 'dir_closed_now',
-                                        lang,
-                                      ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.inter(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: statusColor,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  isOnBreak
+                                      ? TranslationService.t(
+                                          'dir_on_break',
+                                          lang,
+                                        )
+                                      : TranslationService.t(
+                                          isOpen
+                                              ? 'dir_open_now'
+                                              : 'dir_closed_now',
+                                          lang,
+                                        ),
+                                  maxLines: 1,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: statusColor,
+                                  ),
                                 ),
                               ),
                             ),

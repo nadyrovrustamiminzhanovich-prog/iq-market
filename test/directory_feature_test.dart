@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_core_platform_interface/test.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iqmarket/features/directory/data/directory_draft_service.dart';
+import 'package:iqmarket/features/directory/data/directory_service.dart';
 import 'package:iqmarket/features/directory/data/models/directory_models.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_detail_screen.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_global_search_screen.dart';
@@ -238,7 +240,7 @@ void main() {
       expect(parsedFromTo.breakEnd, const TimeOfDay(hour: 14, minute: 0));
     });
 
-    test('AutoServices and Masters subcategories are separated with 2 groups in Masters and 3 payment methods', () {
+    test('AutoServices and Masters subcategories are separated with 2 groups in Masters and 5 payment methods', () {
       expect(
         DirectorySection.autoServices.subCategories,
         const [
@@ -275,6 +277,8 @@ void main() {
         for (final sec in DirectorySection.values) ...sec.presetTags,
         ...DirectoryDishEditorSheet.defaultCategories,
         ...DirectoryDishEditorSheet.hotSpringsCategories,
+        ...DirectoryDishEditorSheet.hotelsCategories,
+        ...DirectoryDishEditorSheet.flowersCategories,
         ...DirectoryDishEditorSheet.medicineCategories,
         ...DirectoryDishEditorSheet.autoServicesCategories,
         ...DirectoryDishEditorSheet.mastersCategories,
@@ -295,6 +299,57 @@ void main() {
         );
       }
       expect(
+        DirectorySection.flowers.subCategories,
+        const [
+          'Все',
+          'Букеты',
+          'Цветочный магазин',
+          'Комнатные растения',
+          'Шары и подарки',
+          'Свадебная флористика',
+          'Оформление праздников',
+          'Другое',
+        ],
+      );
+      expect(
+        DirectorySection.flowers.presetTags.contains('Доставка за 1 час'),
+        isTrue,
+      );
+      expect(
+        DirectoryItemModel(
+          id: 'fl_test',
+          section: DirectorySection.flowers,
+          subCategory: 'Букеты',
+          title: 'Цветочный рай',
+          description: '',
+          city: 'Чунджа',
+          phone: '+7 700 111 22 33',
+          deliveryType: 'free',
+          status: 'approved',
+          authorId: 'u1',
+          createdAt: DateTime(2026, 12, 31),
+          updatedAt: DateTime(2026, 12, 31),
+        ).hasDelivery,
+        isTrue,
+      );
+      expect(
+        DirectoryItemModel(
+          id: 'fl_test_courier',
+          section: DirectorySection.flowers,
+          subCategory: 'Букеты',
+          title: 'Цветочный рай',
+          description: '',
+          city: 'Чунджа',
+          phone: '+7 700 111 22 33',
+          deliveryType: 'courier',
+          status: 'approved',
+          authorId: 'u1',
+          createdAt: DateTime(2026, 12, 31),
+          updatedAt: DateTime(2026, 12, 31),
+        ).hasDelivery,
+        isTrue,
+      );
+      expect(
         DirectorySection.masters.subCategories,
         const [
           'Все',
@@ -313,7 +368,13 @@ void main() {
           const ['Бытовая техника', 'Телефоны и ПК']);
       expect(
         DirectoryItemModel.standardPaymentMethods,
-        const ['Наличные', 'Kaspi QR', 'Банковская карта'],
+        const [
+          'Наличные',
+          'Kaspi QR',
+          'Freedom Bank',
+          'Народный банк',
+          'Банковская карта',
+        ],
       );
 
       final legacyAuto = DirectoryItemModel.fromMap(
@@ -429,7 +490,7 @@ void main() {
 
       expect(find.text('Полезное рядом'), findsOneWidget);
       expect(find.text('Добавить'), findsNothing);
-      expect(find.textContaining('Кафе'), findsOneWidget);
+      expect(find.text('Еда'), findsOneWidget);
       expect(find.text('Медицина'), findsOneWidget);
       expect(find.textContaining('Авто'), findsOneWidget);
       expect(find.textContaining('Мастера'), findsOneWidget);
@@ -548,7 +609,7 @@ void main() {
     });
 
     testWidgets(
-        'DirectorySubmitScreen hides delivery in Medicine and shows only 3 payment methods',
+        'DirectorySubmitScreen hides delivery in Medicine and shows 5 payment methods',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -580,7 +641,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Доставка'), findsNothing);
 
-      // Switch to Tab 1 and expand payment methods: only 3 standard options remain
+      // Switch to Tab 1 and expand payment methods: 5 standard options
       await tester.tap(find.text('Дополнительная'));
       await tester.pumpAndSettle();
       expect(find.text('Доставка'), findsNothing);
@@ -588,6 +649,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Наличные'), findsOneWidget);
       expect(find.text('Kaspi QR'), findsOneWidget);
+      expect(find.text('Freedom Bank'), findsOneWidget);
+      expect(find.text('Народный банк'), findsOneWidget);
       expect(find.text('Карта'), findsOneWidget);
       expect(find.text('Перевод на карту'), findsNothing);
       expect(find.text('+ Свой вариант'), findsNothing);
@@ -2135,7 +2198,7 @@ void main() {
       // Возвращаемся на первую вкладку и переключаемся на «Медицина»
       await tester.tap(find.text('Основная информация'));
       await tester.pumpAndSettle();
-      final categorySelector = find.text('Кафе и еда');
+      final categorySelector = find.text('Еда');
       await tester.scrollUntilVisible(
         categorySelector,
         -350,
@@ -2248,6 +2311,106 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+  });
+
+  group('DirectoryService offline cache-first', () {
+    tearDown(() async {
+      DirectoryService.clearMemoryCache();
+      await StorageService.remove('cached_directory_items_v1');
+      await StorageService.remove('cached_directory_version_v1');
+    });
+
+    test(
+        'getCachedApprovedItems reads persisted cache synchronously and filters by section/city/status',
+        () async {
+      final now = DateTime(2027, 1, 1);
+      final items = [
+        DirectoryItemModel(
+          id: 'c1',
+          section: DirectorySection.cafe,
+          subCategory: 'Кафе',
+          title: 'Кафе Чунджа',
+          city: 'Чунджа',
+          status: 'approved',
+          authorId: 'u1',
+          createdAt: now,
+          updatedAt: now,
+        ),
+        DirectoryItemModel(
+          id: 'c2',
+          section: DirectorySection.cafe,
+          subCategory: 'Кафе',
+          title: 'Кафе Все Города',
+          city: 'Все',
+          status: 'approved',
+          authorId: 'u1',
+          createdAt: now,
+          updatedAt: now,
+        ),
+        DirectoryItemModel(
+          id: 'c3',
+          section: DirectorySection.cafe,
+          subCategory: 'Кафе',
+          title: 'Кафе Алматы',
+          city: 'Алматы',
+          status: 'approved',
+          authorId: 'u1',
+          createdAt: now,
+          updatedAt: now,
+        ),
+        DirectoryItemModel(
+          id: 'c4',
+          section: DirectorySection.cafe,
+          subCategory: 'Кафе',
+          title: 'Кафе На Модерации',
+          city: 'Чунджа',
+          status: 'pending',
+          authorId: 'u1',
+          createdAt: now,
+          updatedAt: now,
+        ),
+        DirectoryItemModel(
+          id: 'f1',
+          section: DirectorySection.flowers,
+          subCategory: 'Букеты',
+          title: 'Цветы Чунджа',
+          city: 'Чунджа',
+          status: 'approved',
+          authorId: 'u1',
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ];
+
+      await StorageService.setString(
+        'cached_directory_items_v1',
+        jsonEncode(items.map((e) => e.toJsonMap()).toList()),
+      );
+      await StorageService.setInt('cached_directory_version_v1', 0);
+
+      // Simulate cold app restart (in-memory cache wiped)
+      DirectoryService.clearMemoryCache();
+
+      expect(DirectoryService.hasLocalCache, isTrue);
+
+      final chundjaCafes = DirectoryService.getCachedApprovedItems(
+        section: DirectorySection.cafe,
+        city: 'Чунджа',
+      );
+      expect(chundjaCafes.map((e) => e.id).toSet(), {'c1', 'c2'});
+
+      final chundjaAll = DirectoryService.getCachedApprovedItems(
+        section: null,
+        city: 'Чунджа',
+      );
+      expect(chundjaAll.map((e) => e.id).toSet(), {'c1', 'c2', 'f1'});
+
+      final flowersOnly = DirectoryService.getCachedApprovedItems(
+        section: DirectorySection.flowers,
+        city: 'Чунджа',
+      );
+      expect(flowersOnly.map((e) => e.id).toList(), ['f1']);
     });
   });
 }

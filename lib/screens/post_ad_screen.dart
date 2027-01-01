@@ -59,6 +59,17 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
   );
 
   // --- State Variables ---
+  final _categoryFieldKey = GlobalKey();
+  final _titleFieldKey = GlobalKey();
+  final _descFieldKey = GlobalKey();
+  final _priceFieldKey = GlobalKey();
+  final _phoneFieldKey = GlobalKey();
+  String? _categoryError;
+  String? _titleError;
+  String? _descriptionError;
+  String? _priceError;
+  String? _phoneError;
+
   String _selectedCategory = 'all'; // Usually ID or key
   String? _selectedSubCategory;
   bool _isCategoryUserOverridden = false;
@@ -342,15 +353,22 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
                   ),
                   const SizedBox(height: _sectionGap),
                   CategorySelector(
+                    key: _categoryFieldKey,
                     categories: categories,
                     selectedCategoryId: _selectedCategory,
                     selectedSubCategoryId: _selectedSubCategory,
                     isAutoDetected: _isAutoDetectedCategory,
+                    isRequired: true,
+                    errorText: _categoryError,
                     onCategorySelected: (cat) => setState(() { 
                       _selectedCategory = cat; 
                       _selectedSubCategory = null; 
                       _isCategoryUserOverridden = true;
                       _isAutoDetectedCategory = false;
+                      _categoryError = null;
+                      if (_selectedCategory == 'Отдам даром' || _selectedCategory == 'Бюро находок') {
+                        _priceError = null;
+                      }
                       _saveDraft(immediate: true); 
                     }),
                     onSubCategorySelected: (sub) => setState(() { 
@@ -378,37 +396,60 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
 
   Widget _buildFormFields() => Column(children: [
     PostAdInput(
+      key: _titleFieldKey,
       label: TranslationService.t('title_label', widget.lang), 
       controller: _titleController, 
       hint: TranslationService.t('title_hint', widget.lang), 
       isRequired: true, 
+      errorText: _titleError,
       maxLength: 50, 
-      onChanged: (_) => _onTitleOrDescriptionInput(),
+      onChanged: (_) {
+        if (_titleError != null && _titleController.text.trim().length >= 5) {
+          setState(() => _titleError = null);
+        }
+        _onTitleOrDescriptionInput();
+      },
     ),
     const SizedBox(height: _counterFieldGap),
     PostAdInput(
+      key: _descFieldKey,
       label: TranslationService.t('description_label', widget.lang), 
       controller: _descriptionController, 
       hint: TranslationService.t('description_hint', widget.lang), 
+      isRequired: true,
+      errorText: _descriptionError,
       keyboardType: TextInputType.multiline,
       textInputAction: TextInputAction.newline,
       minLines: 4,
       maxLines: 12,
       maxLength: 2000,
-      onChanged: (_) => _onTitleOrDescriptionInput(),
+      onChanged: (_) {
+        if (_descriptionError != null && _descriptionController.text.trim().length >= 10) {
+          setState(() => _descriptionError = null);
+        }
+        _onTitleOrDescriptionInput();
+      },
     ),
     const SizedBox(height: _counterFieldGap),
     if (_selectedCategory != 'Отдам даром' && _selectedCategory != 'Бюро находок') ...[
       if (!_isNegotiablePrice)
         PostAdInput(
+          key: _priceFieldKey,
           label: TranslationService.t('price_label', widget.lang),
           headerTrailing: _buildNegotiableChip(),
           controller: _priceController,
           hint: TranslationService.t('price_hint', widget.lang),
           keyboardType: TextInputType.number,
           isRequired: true,
+          errorText: _priceError,
           inputFormatters: [PriceInputFormatter()],
-          onChanged: (_) => _saveDraft(),
+          onChanged: (_) {
+            final cleaned = _priceController.text.replaceAll(RegExp(r'[^0-9]'), '');
+            if (_priceError != null && (double.tryParse(cleaned) ?? 0) > 0) {
+              setState(() => _priceError = null);
+            }
+            _saveDraft();
+          },
           prefixIcon: const Icon(Icons.local_offer_outlined, color: Color(0xFF667085), size: 20),
           suffixText: '₸',
         )
@@ -434,13 +475,20 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
       const SizedBox(height: _fieldGap),
     ],
     PostAdInput(
+      key: _phoneFieldKey,
       label: TranslationService.t('phone_contact', widget.lang), 
       controller: _phoneController, 
       hint: '+7 (700) 000-00-00', 
       keyboardType: TextInputType.phone, 
       isRequired: true, 
+      errorText: _phoneError,
       inputFormatters: [_phoneMask], 
-      onChanged: (_) => _saveDraft(),
+      onChanged: (_) {
+        if (_phoneError != null && _phoneController.text.replaceAll(RegExp(r'\D'), '').length == 11) {
+          setState(() => _phoneError = null);
+        }
+        _saveDraft();
+      },
       prefixIcon: const Icon(Icons.phone_outlined, color: Color(0xFF667085), size: 20),
     ),
     const SizedBox(height: _fieldGap),
@@ -625,6 +673,7 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
             _isNegotiablePrice = !_isNegotiablePrice;
             if (_isNegotiablePrice) {
               _priceController.clear();
+              _priceError = null;
             }
             _saveDraft(immediate: true);
           });
@@ -984,85 +1033,104 @@ class _PostAdScreenState extends State<PostAdScreen> with WidgetsBindingObserver
           : TranslationService.t('publishing', widget.lang);
     });
 
-    // Validations
-    if (_titleController.text.trim().length < 5) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _isSubmitting = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(TranslationService.t('err_title_short', widget.lang))));
-      } else {
-        _isSubmitting = false;
-      }
-      return;
-    }
-
-    if (_descriptionController.text.trim().length < 10) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _isSubmitting = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(TranslationService.t('err_desc_short', widget.lang))));
-      } else {
-        _isSubmitting = false;
-      }
-      return;
-    }
-
-    if (_selectedCategory == 'all' || _selectedCategory.isEmpty) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _isSubmitting = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(TranslationService.t('err_select_cat', widget.lang))));
-      } else {
-        _isSubmitting = false;
-      }
-      return;
-    }
-
+    // Validations — highlight all skipped required fields in red simultaneously
+    final bool missingCategory = _selectedCategory == 'all' || _selectedCategory.isEmpty;
+    final bool missingTitle = _titleController.text.trim().length < 5;
+    final bool missingDesc = _descriptionController.text.trim().length < 10;
     final priceClean = _priceController.text.replaceAll(RegExp(r'[^0-9]'), '');
     final priceVal = double.tryParse(priceClean) ?? 0;
-    if (_selectedCategory != 'Отдам даром' && _selectedCategory != 'Бюро находок' && !_isNegotiablePrice && priceVal <= 0) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _isSubmitting = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(TranslationService.t('err_invalid_price', widget.lang))));
-      } else {
-        _isSubmitting = false;
-      }
-      return;
-    }
-
-    // 🔒 STRICT Validation: Phone number must be exactly 11 digits
+    final bool needsPrice = _selectedCategory != 'Отдам даром' && _selectedCategory != 'Бюро находок' && !_isNegotiablePrice;
+    final bool missingPrice = needsPrice && priceVal <= 0;
     final unformattedPhone = _phoneController.text.replaceAll(RegExp(r'\D'), '');
-    if (unformattedPhone.length != 11) {
+    final bool missingPhone = unformattedPhone.length != 11;
+
+    if (missingCategory || missingTitle || missingDesc || missingPrice || missingPhone) {
+      // Preserve PhoneRequiredBottomSheet convenience flow when phone is the only missing field
+      if (!missingCategory && !missingTitle && !missingDesc && !missingPrice && missingPhone) {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+            _isSubmitting = false;
+          });
+          final saved = await PhoneRequiredBottomSheet.showInput(
+            context,
+            subtitle: 'Для публикации объявления необходимо указать контактный номер телефона.',
+          );
+          if (saved) {
+            final updatedPhone = UserService.currentUid != null ? (await UserService.getUserById(UserService.currentUid!))?.phone : null;
+            final phoneToUse = (updatedPhone?.isNotEmpty == true) ? updatedPhone! : (StorageService.getString('user_phone') ?? '');
+            if (phoneToUse.isNotEmpty) {
+              final digits = phoneToUse.replaceAll(RegExp(r'\D'), '');
+              String localDigits = digits;
+              if (digits.length == 11 && (digits.startsWith('7') || digits.startsWith('8'))) {
+                localDigits = digits.substring(1);
+              }
+              _phoneController.text = _phoneMask.maskText(localDigits);
+              if (mounted) setState(() => _phoneError = null);
+            }
+          } else if (mounted) {
+            setState(() => _phoneError = TranslationService.t('dir_phone_10_err', widget.lang));
+            final phoneCtx = _phoneFieldKey.currentContext;
+            if (phoneCtx != null) {
+              Scrollable.ensureVisible(
+                phoneCtx,
+                duration: const Duration(milliseconds: 280),
+                curve: Curves.easeOut,
+                alignment: 0.25,
+              );
+            }
+          }
+        } else {
+          _isSubmitting = false;
+        }
+        return;
+      }
+
+      final String? catErr = missingCategory ? TranslationService.t('err_select_cat', widget.lang) : null;
+      final String? titleErr = missingTitle ? TranslationService.t('err_title_short', widget.lang) : null;
+      final String? descErr = missingDesc ? TranslationService.t('err_desc_short', widget.lang) : null;
+      final String? priceErr = missingPrice ? TranslationService.t('err_invalid_price', widget.lang) : null;
+      final String? phoneErr = missingPhone ? TranslationService.t('dir_phone_10_err', widget.lang) : null;
+      final String firstErr = catErr ?? titleErr ?? descErr ?? priceErr ?? phoneErr!;
+      final GlobalKey firstInvalidKey = missingCategory
+          ? _categoryFieldKey
+          : missingTitle
+              ? _titleFieldKey
+              : missingDesc
+                  ? _descFieldKey
+                  : missingPrice
+                      ? _priceFieldKey
+                      : _phoneFieldKey;
+
       if (mounted) {
         setState(() {
+          _categoryError = catErr;
+          _titleError = titleErr;
+          _descriptionError = descErr;
+          _priceError = priceErr;
+          _phoneError = phoneErr;
           _isLoading = false;
           _isSubmitting = false;
         });
-        final saved = await PhoneRequiredBottomSheet.showInput(
-          context,
-          subtitle: 'Для публикации объявления необходимо указать контактный номер телефона.',
+        HapticFeedback.mediumImpact();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(firstErr),
+            backgroundColor: const Color(0xFFE11D48),
+            behavior: SnackBarBehavior.floating,
+          ),
         );
-        if (saved) {
-          final updatedPhone = UserService.currentUid != null ? (await UserService.getUserById(UserService.currentUid!))?.phone : null;
-          final phoneToUse = (updatedPhone?.isNotEmpty == true) ? updatedPhone! : (StorageService.getString('user_phone') ?? '');
-          if (phoneToUse.isNotEmpty) {
-            final digits = phoneToUse.replaceAll(RegExp(r'\D'), '');
-            String localDigits = digits;
-            if (digits.length == 11 && (digits.startsWith('7') || digits.startsWith('8'))) {
-              localDigits = digits.substring(1);
-            }
-            _phoneController.text = _phoneMask.maskText(localDigits);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final ctx = firstInvalidKey.currentContext;
+          if (ctx != null) {
+            Scrollable.ensureVisible(
+              ctx,
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOut,
+              alignment: 0.25,
+            );
           }
-        }
+        });
       } else {
         _isSubmitting = false;
       }

@@ -37,6 +37,8 @@ class DirectorySectionIcon extends StatelessWidget {
         return const [Color(0xFF36C0CE), Color(0xFF18A9B8)];
       case DirectorySection.hotels:
         return const [Color(0xFF9378F0), Color(0xFF7C5CE0)];
+      case DirectorySection.flowers:
+        return const [Color(0xFFF472B6), Color(0xFFEC4899)];
     }
   }
 
@@ -56,6 +58,8 @@ class DirectorySectionIcon extends StatelessWidget {
         return PhosphorIconsRegular.waves;
       case DirectorySection.hotels:
         return PhosphorIconsRegular.bed;
+      case DirectorySection.flowers:
+        return PhosphorIconsRegular.flower;
     }
   }
 

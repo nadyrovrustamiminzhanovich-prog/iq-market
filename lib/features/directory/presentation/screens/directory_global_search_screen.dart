@@ -83,6 +83,14 @@ class _DirectoryGlobalSearchScreenState
       _allItems = widget.initialItems!;
       _isLoading = false;
     } else {
+      final cached = DirectoryService.getCachedApprovedItems(
+        section: null,
+        city: widget.initialCity,
+      );
+      if (cached.isNotEmpty) {
+        _allItems = cached;
+        _isLoading = false;
+      }
       _loadAll();
     }
   }
@@ -112,7 +120,11 @@ class _DirectoryGlobalSearchScreenState
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        if (_allItems.isEmpty) {
+          _error = e.toString();
+        } else {
+          _error = null;
+        }
         _isLoading = false;
       });
     }

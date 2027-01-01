@@ -356,23 +356,26 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(
-                              isLostFound && ad.price <= 0.0
-                                  ? (lang == 'Қазақша'
-                                      ? 'Табылған заттар'
-                                      : lang == 'Уйғурчә'
-                                          ? 'Тапилған нәрсиләр'
-                                          : 'Бюро находок')
-                                  : (isFree ? TranslationService.t('free', lang) : _formatPrice(ad.price, lang)),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                fontSize: isLostFound && ad.price <= 0.0 ? 15 : 17,
-                                fontWeight: FontWeight.w700,
-                                height: 1.2,
-                                color: isLostFound && ad.price <= 0.0
-                                    ? const Color(0xFFF59E0B)
-                                    : (isFree ? const Color(0xFF16A879) : const Color(0xFF2864E8)),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                isLostFound && ad.price <= 0.0
+                                    ? (lang == 'Қазақша'
+                                        ? 'Табылған заттар'
+                                        : lang == 'Уйғурчә'
+                                            ? 'Тапилған нәрсиләр'
+                                            : 'Бюро находок')
+                                    : (isFree ? TranslationService.t('free', lang) : _formatPrice(ad.price, lang)),
+                                maxLines: 1,
+                                style: GoogleFonts.inter(
+                                  fontSize: isLostFound && ad.price <= 0.0 ? 15 : 17,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.2,
+                                  color: isLostFound && ad.price <= 0.0
+                                      ? const Color(0xFFF59E0B)
+                                      : (isFree ? const Color(0xFF16A879) : const Color(0xFF2864E8)),
+                                ),
                               ),
                             ),
                             const SizedBox(height: 3),

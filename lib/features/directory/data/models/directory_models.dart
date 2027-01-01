@@ -10,6 +10,7 @@ enum DirectorySection {
   emergency,
   hotSprings,
   hotels,
+  flowers,
 }
 
 class DirectorySubCategoryGroup {
@@ -77,6 +78,8 @@ extension DirectorySectionX on DirectorySection {
         return 'hot_springs';
       case DirectorySection.hotels:
         return 'hotels';
+      case DirectorySection.flowers:
+        return 'flowers';
     }
   }
 
@@ -94,6 +97,8 @@ extension DirectorySectionX on DirectorySection {
         return DirectorySection.hotSprings;
       case 'hotels':
         return DirectorySection.hotels;
+      case 'flowers':
+        return DirectorySection.flowers;
       case 'cafe':
       default:
         return DirectorySection.cafe;
@@ -116,6 +121,8 @@ extension DirectorySectionX on DirectorySection {
         return TranslationService.t('dir_hotsprings_title', lang);
       case DirectorySection.hotels:
         return TranslationService.t('dir_hotels_title', lang);
+      case DirectorySection.flowers:
+        return TranslationService.t('dir_flowers_title', lang);
     }
   }
 
@@ -135,6 +142,8 @@ extension DirectorySectionX on DirectorySection {
         return TranslationService.t('dir_hotsprings_title_flat', lang);
       case DirectorySection.hotels:
         return TranslationService.t('dir_hotels_title_flat', lang);
+      case DirectorySection.flowers:
+        return TranslationService.t('dir_flowers_title_flat', lang);
     }
   }
 
@@ -154,6 +163,8 @@ extension DirectorySectionX on DirectorySection {
         return TranslationService.t('dir_hotsprings_sub', lang);
       case DirectorySection.hotels:
         return TranslationService.t('dir_hotels_sub', lang);
+      case DirectorySection.flowers:
+        return TranslationService.t('dir_flowers_sub', lang);
     }
   }
 
@@ -173,6 +184,8 @@ extension DirectorySectionX on DirectorySection {
         return 'assets/images/directory/hotsprings_3d.png';
       case DirectorySection.hotels:
         return 'assets/images/directory/hotels_3d.png';
+      case DirectorySection.flowers:
+        return 'assets/images/directory/flowers_3d.png';
     }
   }
 
@@ -192,6 +205,8 @@ extension DirectorySectionX on DirectorySection {
         return Icons.hot_tub_rounded;
       case DirectorySection.hotels:
         return Icons.hotel_rounded;
+      case DirectorySection.flowers:
+        return Icons.local_florist_rounded;
     }
   }
 
@@ -211,6 +226,8 @@ extension DirectorySectionX on DirectorySection {
         return const [Color(0xFFEBFAFB), Color(0xFFD3F2F5)];
       case DirectorySection.hotels:
         return const [Color(0xFFF3F0FF), Color(0xFFE4DEFC)];
+      case DirectorySection.flowers:
+        return const [Color(0xFFFFF0F6), Color(0xFFFCDCE9)];
     }
   }
 
@@ -230,6 +247,8 @@ extension DirectorySectionX on DirectorySection {
         return const Color(0xFFA2E2E9);
       case DirectorySection.hotels:
         return const Color(0xFFC9BDF8);
+      case DirectorySection.flowers:
+        return const Color(0xFFF6B5D0);
     }
   }
 
@@ -249,6 +268,8 @@ extension DirectorySectionX on DirectorySection {
         return const Color(0xFF18A9B8);
       case DirectorySection.hotels:
         return const Color(0xFF7C5CE0);
+      case DirectorySection.flowers:
+        return const Color(0xFFEC4899);
     }
   }
 
@@ -332,6 +353,17 @@ extension DirectorySectionX on DirectorySection {
           'Посуточные номера',
           'Другое',
         ];
+      case DirectorySection.flowers:
+        return const [
+          'Все',
+          'Букеты',
+          'Цветочный магазин',
+          'Комнатные растения',
+          'Шары и подарки',
+          'Свадебная флористика',
+          'Оформление праздников',
+          'Другое',
+        ];
     }
   }
 
@@ -363,6 +395,16 @@ extension DirectorySectionX on DirectorySection {
           'Круглосуточный ресепшен',
           'Душ в номере',
           'ТВ',
+        ];
+      case DirectorySection.flowers:
+        return const [
+          'Доставка за 1 час',
+          'Открытка в подарок',
+          'Фото букета до отправки',
+          'Круглосуточно',
+          'Оформление подарков',
+          'Воздушные шары',
+          'Свежая поставка',
         ];
     }
   }
@@ -478,6 +520,8 @@ class DirectoryItemModel {
   static const List<String> standardPaymentMethods = [
     'Наличные',
     'Kaspi QR',
+    'Freedom Bank',
+    'Народный банк',
     'Банковская карта',
   ];
 
@@ -516,7 +560,8 @@ class DirectoryItemModel {
   final bool allowChat;
 
   bool get hasDelivery =>
-      section == DirectorySection.cafe &&
+      (section == DirectorySection.cafe ||
+          section == DirectorySection.flowers) &&
       (deliveryType == 'free' || deliveryType == 'courier');
 
   static String _normalizeDeliveryType(String? raw) =>

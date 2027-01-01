@@ -76,14 +76,16 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
   bool get _isCafe => _item.section == DirectorySection.cafe;
   bool get _isHotSprings => _item.section == DirectorySection.hotSprings;
   bool get _isHotels => _item.section == DirectorySection.hotels;
+  bool get _isFlowers => _item.section == DirectorySection.flowers;
   bool get _isAccommodation => _isHotSprings || _isHotels;
   bool get _isMedicine => _item.section == DirectorySection.medicine;
   bool get _isMasters => _item.section == DirectorySection.masters;
   bool get _isAutoServices => _item.section == DirectorySection.autoServices;
   bool get _isEmergency => _item.section == DirectorySection.emergency;
   bool get _hasServicesList =>
-      !_isCafe && !_isAccommodation && _item.menuItems.isNotEmpty;
-  bool get _hasCatalog => _isCafe || _isAccommodation || _hasServicesList;
+      !_isCafe && !_isFlowers && !_isAccommodation && _item.menuItems.isNotEmpty;
+  bool get _hasCatalog =>
+      _isCafe || _isFlowers || _isAccommodation || _hasServicesList;
   int get _reviewsTabIndex => 1;
   int get _aboutTabIndex => _hasCatalog ? 2 : 0;
 
@@ -1432,11 +1434,13 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                           TranslationService.t(
                             _isAccommodation
                                 ? 'dir_rooms_and_prices'
-                                : _hasServicesList
-                                    ? (_isEmergency
-                                        ? 'dir_contacts_tab'
-                                        : 'dir_services_tab')
-                                    : 'dir_menu',
+                                : _isFlowers
+                                    ? 'dir_catalog_tab'
+                                    : _hasServicesList
+                                        ? (_isEmergency
+                                            ? 'dir_contacts_tab'
+                                            : 'dir_services_tab')
+                                        : 'dir_menu',
                             lang,
                           ),
                           maxLines: 1,
@@ -1459,15 +1463,17 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                           TranslationService.t(
                             _isHotels
                                 ? 'dir_about_hotel'
-                                : _isHotSprings
-                                    ? 'dir_about_resort'
-                                    : _isMedicine
-                                        ? 'dir_about_clinic'
-                                        : _isMasters
-                                            ? 'dir_about_master'
-                                            : _isAutoServices
-                                                ? 'dir_about_service'
-                                                : 'dir_about',
+                                : _isFlowers
+                                    ? 'dir_about_shop'
+                                    : _isHotSprings
+                                        ? 'dir_about_resort'
+                                        : _isMedicine
+                                            ? 'dir_about_clinic'
+                                            : _isMasters
+                                                ? 'dir_about_master'
+                                                : _isAutoServices
+                                                    ? 'dir_about_service'
+                                                    : 'dir_about',
                             lang,
                           ),
                           maxLines: 1,
@@ -3665,7 +3671,11 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
           padding: const EdgeInsets.all(32),
           child: Text(
             TranslationService.t(
-              _isAccommodation ? 'dir_price_not_added' : 'dir_menu_not_added',
+              _isAccommodation
+                  ? 'dir_price_not_added'
+                  : _isFlowers
+                      ? 'dir_catalog_not_added'
+                      : 'dir_menu_not_added',
               lang,
             ),
             textAlign: TextAlign.center,
@@ -3748,11 +3758,13 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
             Icon(
               _isAccommodation
                   ? Icons.apartment_rounded
-                  : _hasServicesList
-                      ? (_isMedicine
-                          ? Icons.medical_services_outlined
-                          : Icons.design_services_outlined)
-                      : Icons.restaurant_rounded,
+                  : _isFlowers
+                      ? Icons.local_florist_rounded
+                      : _hasServicesList
+                          ? (_isMedicine
+                              ? Icons.medical_services_outlined
+                              : Icons.design_services_outlined)
+                          : Icons.restaurant_rounded,
               size: 20,
               color: const Color(0xFF2563EB),
             ),
@@ -3762,9 +3774,11 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                 TranslationService.t(
                   _isAccommodation
                       ? 'dir_rooms_and_prices'
-                      : _hasServicesList
-                          ? 'dir_popular_services'
-                          : 'dir_menu',
+                      : _isFlowers
+                          ? 'dir_catalog_tab'
+                          : _hasServicesList
+                              ? 'dir_popular_services'
+                              : 'dir_menu',
                   lang,
                 ),
                 maxLines: 1,
@@ -3805,9 +3819,11 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                         TranslationService.t(
                           _isAccommodation
                               ? 'dir_all_prices'
-                              : _hasServicesList
-                                  ? 'dir_all_services'
-                                  : 'dir_all_dishes',
+                              : _isFlowers
+                                  ? 'dir_all_products'
+                                  : _hasServicesList
+                                      ? 'dir_all_services'
+                                      : 'dir_all_dishes',
                           lang,
                         ),
                         style: GoogleFonts.inter(
@@ -4280,7 +4296,7 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                 children: [
                   Expanded(
                     child: Text(
-                      '${TranslationService.t(_isAccommodation ? 'dir_all_prices' : 'dir_all_dishes', lang)} (${_item.menuItems.length})',
+                      '${TranslationService.t(_isAccommodation ? 'dir_all_prices' : _isFlowers ? 'dir_all_products' : 'dir_all_dishes', lang)} (${_item.menuItems.length})',
                       style: GoogleFonts.inter(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -4626,8 +4642,10 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                                       Icon(
                                         _isAccommodation
                                             ? Icons.sell_outlined
-                                            : Icons
-                                                .local_fire_department_rounded,
+                                            : _isFlowers
+                                                ? Icons.local_florist_rounded
+                                                : Icons
+                                                    .local_fire_department_rounded,
                                         size: 14,
                                         color: const Color(0xFFEA580C),
                                       ),
@@ -4699,9 +4717,11 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                                     TranslationService.t(
                                       _isAccommodation
                                           ? 'dir_price_about_title'
-                                          : _hasServicesList
-                                              ? 'dir_service_about_title'
-                                              : 'dir_dish_about_title',
+                                          : _isFlowers
+                                              ? 'dir_product_about_title'
+                                              : _hasServicesList
+                                                  ? 'dir_service_about_title'
+                                                  : 'dir_dish_about_title',
                                       lang,
                                     ),
                                     style: GoogleFonts.inter(
@@ -4750,11 +4770,13 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                                         ? 'dir_dish_add_desc_btn'
                                         : (_isAccommodation
                                             ? 'dir_price_edit_btn'
-                                            : _isEmergency
-                                                ? 'dir_edit_contact_title'
-                                                : _hasServicesList
-                                                    ? 'dir_edit_service_title'
-                                                    : 'dir_dish_edit_btn'),
+                                            : _isFlowers
+                                                ? 'dir_product_edit_btn'
+                                                : _isEmergency
+                                                    ? 'dir_edit_contact_title'
+                                                    : _hasServicesList
+                                                        ? 'dir_edit_service_title'
+                                                        : 'dir_dish_edit_btn'),
                                     lang,
                                   ),
                                   maxLines: 1,
@@ -4820,9 +4842,11 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                                 _item.whatsapp,
                                 customMessage: _isAccommodation
                                     ? 'Здравствуйте! Хочу забронировать «${dish.name}» ($priceText) в «${_item.title}».'
-                                    : _hasServicesList
-                                        ? 'Здравствуйте! Хочу уточнить по услуге «${dish.name}» ($priceText) в «${_item.title}».'
-                                        : 'Здравствуйте! Хочу уточнить по блюду «${dish.name}» ($priceText) в «${_item.title}».',
+                                    : _isFlowers
+                                        ? 'Здравствуйте! Хочу заказать «${dish.name}» ($priceText) в «${_item.title}».'
+                                        : _hasServicesList
+                                            ? 'Здравствуйте! Хочу уточнить по услуге «${dish.name}» ($priceText) в «${_item.title}».'
+                                            : 'Здравствуйте! Хочу уточнить по блюду «${dish.name}» ($priceText) в «${_item.title}».',
                               ),
                               child: const SizedBox(
                                 width: 52,
@@ -4846,9 +4870,11 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
                                 _item.whatsapp,
                                 customMessage: _isAccommodation
                                     ? 'Здравствуйте! Хочу забронировать «${dish.name}» ($priceText) в «${_item.title}».'
-                                    : _hasServicesList
-                                        ? 'Здравствуйте! Хочу уточнить по услуге «${dish.name}» ($priceText) в «${_item.title}».'
-                                        : 'Здравствуйте! Хочу уточнить по блюду «${dish.name}» ($priceText) в «${_item.title}».',
+                                    : _isFlowers
+                                        ? 'Здравствуйте! Хочу заказать «${dish.name}» ($priceText) в «${_item.title}».'
+                                        : _hasServicesList
+                                            ? 'Здравствуйте! Хочу уточнить по услуге «${dish.name}» ($priceText) в «${_item.title}».'
+                                            : 'Здравствуйте! Хочу уточнить по блюду «${dish.name}» ($priceText) в «${_item.title}».',
                               ),
                               icon: const WhatsAppIcon(
                                 size: 20,
@@ -5004,9 +5030,11 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
               _isAdmin
                   ? (_isAccommodation
                       ? 'dir_price_saved'
-                      : _hasServicesList
-                          ? 'dir_service_saved'
-                          : 'dir_dish_saved')
+                      : _isFlowers
+                          ? 'dir_product_saved'
+                          : _hasServicesList
+                              ? 'dir_service_saved'
+                              : 'dir_dish_saved')
                   : 'dir_edit_sent_success',
               lang,
             ),
@@ -5040,23 +5068,29 @@ class _DirectoryDetailScreenState extends State<DirectoryDetailScreen>
           end: Alignment.bottomRight,
           colors: _isHotels
               ? const [Color(0xFFF3F0FF), Color(0xFFE4DEFC)]
-              : _isHotSprings
-                  ? const [Color(0xFFE0F7FA), Color(0xFFB2EBF2)]
-                  : const [Color(0xFFFFF6E5), Color(0xFFFFDFB0)],
+              : _isFlowers
+                  ? const [Color(0xFFFFF0F6), Color(0xFFFCDCE9)]
+                  : _isHotSprings
+                      ? const [Color(0xFFE0F7FA), Color(0xFFB2EBF2)]
+                      : const [Color(0xFFFFF6E5), Color(0xFFFFDFB0)],
         ),
       ),
       child: Center(
         child: Icon(
           _isHotels
               ? Icons.hotel_rounded
-              : _isHotSprings
-                  ? Icons.hot_tub_rounded
-                  : Icons.restaurant_menu_rounded,
+              : _isFlowers
+                  ? Icons.local_florist_rounded
+                  : _isHotSprings
+                      ? Icons.hot_tub_rounded
+                      : Icons.restaurant_menu_rounded,
           color: _isHotels
               ? const Color(0xFF7C5CE0)
-              : _isHotSprings
-                  ? const Color(0xFF0891B2)
-                  : const Color(0xFFEA580C),
+              : _isFlowers
+                  ? const Color(0xFFEC4899)
+                  : _isHotSprings
+                      ? const Color(0xFF0891B2)
+                      : const Color(0xFFEA580C),
           size: 34,
         ),
       ),

@@ -84,6 +84,20 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
       _items = widget.initialItems!;
       _isLoading = false;
     } else {
+      final cached = DirectoryService.getCachedApprovedItems(
+        section: widget.section,
+        city: widget.initialCity,
+      );
+      if (cached.isNotEmpty) {
+        _items = cached;
+        _isLoading = false;
+        if (widget.section == DirectorySection.masters) {
+          _quickEmergencyStrip = DirectoryService.getCachedApprovedItems(
+            section: DirectorySection.emergency,
+            city: widget.initialCity,
+          ).take(3).toList();
+        }
+      }
       _loadData();
     }
   }
@@ -125,7 +139,11 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        if (_items.isEmpty) {
+          _error = e.toString();
+        } else {
+          _error = null;
+        }
         _isLoading = false;
       });
     }
@@ -753,7 +771,11 @@ class _DirectoryListScreenState extends State<DirectoryListScreen> {
                                                               DirectorySection
                                                                   .hotels
                                                           ? 'dir_search_hotels_hint'
-                                                          : 'dir_search_hint',
+                                                          : widget.section ==
+                                                                  DirectorySection
+                                                                      .flowers
+                                                              ? 'dir_search_flowers_hint'
+                                                              : 'dir_search_hint',
                               lang,
                             ),
                             hintStyle: GoogleFonts.inter(
@@ -1326,8 +1348,8 @@ class _DirectoryItemCard extends StatelessWidget {
                                   DirectoryActionHelpers.capitalizeFirst(
                                     item.title,
                                   ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 2,
+                                  softWrap: true,
                                   style: GoogleFonts.inter(
                                     fontSize: 16.5,
                                     fontWeight: FontWeight.w700,
@@ -1384,24 +1406,27 @@ class _DirectoryItemCard extends StatelessWidget {
                                       ),
                                       const SizedBox(width: 4.5),
                                       Flexible(
-                                        child: Text(
-                                          isOnBreak
-                                              ? TranslationService.t(
-                                                  'dir_on_break',
-                                                  lang,
-                                                )
-                                              : TranslationService.t(
-                                                  isOpen
-                                                      ? 'dir_open_now'
-                                                      : 'dir_closed_now',
-                                                  lang,
-                                                ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.inter(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w500,
-                                            color: statusColor,
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: Text(
+                                            isOnBreak
+                                                ? TranslationService.t(
+                                                    'dir_on_break',
+                                                    lang,
+                                                  )
+                                                : TranslationService.t(
+                                                    isOpen
+                                                        ? 'dir_open_now'
+                                                        : 'dir_closed_now',
+                                                    lang,
+                                                  ),
+                                            maxLines: 1,
+                                            style: GoogleFonts.inter(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w500,
+                                              color: statusColor,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -1430,8 +1455,8 @@ class _DirectoryItemCard extends StatelessWidget {
                                 if (subCatLabel.isNotEmpty)
                                   Text(
                                     hasStatus ? '• $subCatLabel' : subCatLabel,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 2,
+                                    softWrap: true,
                                     style: GoogleFonts.inter(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w400,
@@ -1445,8 +1470,8 @@ class _DirectoryItemCard extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               hoursText,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              maxLines: 2,
+                              softWrap: true,
                               style: GoogleFonts.inter(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w400,
@@ -1459,8 +1484,8 @@ class _DirectoryItemCard extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               addressText,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              maxLines: 2,
+                              softWrap: true,
                               style: GoogleFonts.inter(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w400,
@@ -1470,7 +1495,8 @@ class _DirectoryItemCard extends StatelessWidget {
                             ),
                           ],
                           if (item.section == DirectorySection.hotSprings ||
-                              item.section == DirectorySection.hotels)
+                              item.section == DirectorySection.hotels ||
+                              item.section == DirectorySection.flowers)
                             Builder(
                               builder: (_) {
                                 final prices = item.menuItems
@@ -1813,8 +1839,8 @@ class _EmergencyDirectoryRow extends StatelessWidget {
                     children: [
                       Text(
                         DirectoryActionHelpers.capitalizeFirst(item.title),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: 2,
+                        softWrap: true,
                         style: GoogleFonts.inter(
                           fontSize: 15.5,
                           fontWeight: FontWeight.w700,
@@ -1826,8 +1852,8 @@ class _EmergencyDirectoryRow extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           subLine,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          maxLines: 2,
+                          softWrap: true,
                           style: GoogleFonts.inter(
                             fontSize: 12.5,
                             color: const Color(0xFF64748B),
@@ -1839,8 +1865,8 @@ class _EmergencyDirectoryRow extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           item.phone.trim(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          maxLines: 2,
+                          softWrap: true,
                           style: GoogleFonts.inter(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,

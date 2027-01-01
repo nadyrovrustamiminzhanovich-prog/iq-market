@@ -119,8 +119,14 @@ void main() {
           reason: 'Overflow on HomePromoBanner width=$width lang=$lang',
         );
         if (lang == 'Русский') {
+          expect(find.text('Подать объявление бесплатно'), findsOneWidget);
           expect(find.text('Разместить'), findsOneWidget);
           expect(find.text('Разместить объявление'), findsNothing);
+          expect(find.text('Услуги и организации рядом'), findsOneWidget);
+          expect(find.text('Найдите кафе или сервис'), findsOneWidget);
+          expect(find.text('Добавить'), findsOneWidget);
+          expect(find.text('Добавить организацию'), findsNothing);
+          expect(find.text('Найдите мастера, кафе или сервис'), findsNothing);
         }
       }
     }
@@ -188,19 +194,25 @@ void main() {
           of: find.byType(CategoriesHome),
           matching: find.byType(AnimatedContainer),
         );
-        expect(catTileFinder, findsNWidgets(5));
-        for (final el in catTileFinder.evaluate()) {
-          final box = el.widget as AnimatedContainer;
+        expect(catTileFinder, findsNWidgets(CategoryData.categories.length + 1));
+        for (int i = 0; i < catTileFinder.evaluate().length; i++) {
+          final box = catTileFinder.evaluate().elementAt(i).widget as AnimatedContainer;
           final dec = box.decoration as BoxDecoration;
-          expect(dec.color, const Color(0xFFF1F5FD));
-          expect(dec.borderRadius, BorderRadius.circular(16));
-          expect(
-            dec.border,
-            Border.all(color: const Color(0xFFE4ECF8), width: 1),
-          );
+          if (i < CategoryData.categories.length) {
+            expect(dec.color, const Color(0xFFF1F5FD));
+            expect(dec.borderRadius, BorderRadius.circular(16));
+            expect(
+              dec.border,
+              Border.all(color: const Color(0xFFE4ECF8), width: 1),
+            );
+          } else {
+            expect(dec.gradient, isA<LinearGradient>());
+            expect(dec.borderRadius, BorderRadius.circular(16));
+          }
           expect(tester.getSize(find.byWidget(box)).height, expectedTileHeight);
         }
 
+        final expectedDirTileHeight = width < 360 ? 92.0 : 102.0;
         final dirTileFinder = find.descendant(
           of: find.byType(UsefulNearbyHome),
           matching: find.byWidgetPredicate(
@@ -219,23 +231,29 @@ void main() {
                 ((w.decoration as BoxDecoration).gradient as LinearGradient)
                         .colors
                         .last ==
-                    const Color(0xFFF3F7FE),
+                    const Color(0xFFF6F8FC),
           ),
         );
         expect(dirTileFinder, findsNWidgets(6));
         for (final el in dirTileFinder.evaluate()) {
           final box = el.widget as Container;
           final dec = box.decoration as BoxDecoration;
-          expect(dec.borderRadius, BorderRadius.circular(16));
+          expect(dec.borderRadius, BorderRadius.circular(18));
           expect(
             dec.border,
-            Border.all(color: const Color(0xFFE5EDF9), width: 1),
+            Border.all(color: const Color(0xFFE2E8F0), width: 1),
           );
-          expect(tester.getSize(find.byWidget(box)).height, expectedTileHeight);
+          expect(
+            tester.getSize(find.byWidget(box)).height,
+            expectedDirTileHeight,
+          );
         }
 
         final allImages = find.byType(Image);
-        expect(allImages, findsNWidgets(11));
+        expect(
+          allImages,
+          findsNWidgets(CategoryData.categories.length + 1 + 6),
+        );
         for (final el in allImages.evaluate()) {
           final img = el.widget as Image;
           expect(img.filterQuality, FilterQuality.high);
@@ -244,7 +262,8 @@ void main() {
       }
     }
 
-    // Headerless single-line UsefulNearbyHome shows flat titles without header
+    // Headerless single-line UsefulNearbyHome shows flat titles on Page 0
+    // and Hotels / Flowers / Все категории on Page 1 after swiping
     config.setLanguage('Русский');
     await tester.pumpWidget(
       ChangeNotifierProvider<AppConfigProvider>.value(
@@ -264,8 +283,16 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Полезное рядом'), findsNothing);
-    expect(find.text('Кафе и еда'), findsOneWidget);
+    expect(find.text('Еда'), findsOneWidget);
     expect(find.text('Базы отдыха'), findsOneWidget);
+    expect(find.byKey(const ValueKey('useful_nearby_dot_0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('useful_nearby_dot_1')), findsOneWidget);
+
+    await tester.drag(find.byType(PageView), const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Гостиницы'), findsOneWidget);
+    expect(find.text('Цветы и подарки'), findsOneWidget);
+    expect(find.text('Все категории'), findsOneWidget);
     await tester.binding.setSurfaceSize(null);
   });
 
@@ -404,8 +431,14 @@ void main() {
     expect(find.byType(Category3dIcon), findsWidgets);
     expect(tester.takeException(), isNull);
 
-    // Open Home "Категории" sheet
-    await tester.tap(find.text('Категории'));
+    // Open Home "Все категории" sheet at end of horizontal carousel
+    final allCatsEndTile = find.descendant(
+      of: find.byType(CategoriesHome),
+      matching: find.text('Все категории'),
+    );
+    await tester.ensureVisible(allCatsEndTile);
+    await tester.pumpAndSettle();
+    await tester.tap(allCatsEndTile);
     await tester.pumpAndSettle();
     expect(find.text('Все категории'), findsWidgets);
     expect(tester.takeException(), isNull);

@@ -739,7 +739,7 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen>
                       !item.id.startsWith('default_')) ...[
                     const SizedBox(height: 4),
                     Text(
-                      '${item.authorName.isNotEmpty ? 'Владелец: ${item.authorName}' : ''}${item.section == DirectorySection.cafe ? ' • Меню: ${item.menuItems.length} поз.' : ((item.section == DirectorySection.hotSprings || item.section == DirectorySection.hotels) ? ' • Прайс: ${item.menuItems.length} поз.' : '')}${DirectoryItemModel.directoryChatEnabled && !item.id.startsWith('default_') ? (item.allowChat ? ' • Чат вкл' : ' • Чат выкл') : ''}',
+                      '${item.authorName.isNotEmpty ? 'Владелец: ${item.authorName}' : ''}${item.section == DirectorySection.cafe ? ' • Меню: ${item.menuItems.length} поз.' : item.section == DirectorySection.flowers ? ' • Каталог: ${item.menuItems.length} поз.' : ((item.section == DirectorySection.hotSprings || item.section == DirectorySection.hotels) ? ' • Прайс: ${item.menuItems.length} поз.' : '')}${DirectoryItemModel.directoryChatEnabled && !item.id.startsWith('default_') ? (item.allowChat ? ' • Чат вкл' : ' • Чат выкл') : ''}',
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,

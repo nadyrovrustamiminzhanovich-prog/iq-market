@@ -670,6 +670,9 @@ void main() {
       } else if (sec == DirectorySection.hotels) {
         await tester.tap(find.text('О гостинице'));
         await tester.pumpAndSettle();
+      } else if (sec == DirectorySection.flowers) {
+        await tester.tap(find.text('О магазине'));
+        await tester.pumpAndSettle();
       }
 
       await tester.drag(find.byType(NestedScrollView), const Offset(0, -350));

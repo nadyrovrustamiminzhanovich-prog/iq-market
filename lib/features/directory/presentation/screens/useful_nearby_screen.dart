@@ -39,15 +39,18 @@ class UsefulNearbyScreen extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(),
         ),
         titleSpacing: 4,
-        title: Text(
-          TranslationService.t('useful_nearby', lang),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.inter(
-            fontSize: 21,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textDark,
-            letterSpacing: -0.3,
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            TranslationService.t('useful_nearby', lang),
+            maxLines: 1,
+            style: GoogleFonts.inter(
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textDark,
+              letterSpacing: -0.3,
+            ),
           ),
         ),
       ),
@@ -216,8 +219,8 @@ class _UsefulCategoryCard extends StatelessWidget {
                     children: [
                       Text(
                         section.flatTitle(lang),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: 2,
+                        softWrap: true,
                         style: GoogleFonts.inter(
                           fontSize: 16.5,
                           fontWeight: FontWeight.w700,
@@ -227,8 +230,8 @@ class _UsefulCategoryCard extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         section.subtitle(lang),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: 3,
+                        softWrap: true,
                         style: GoogleFonts.inter(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w400,

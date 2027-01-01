@@ -41,7 +41,8 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
   bool get _hasCatalogSection =>
       _item.section == DirectorySection.cafe ||
       _item.section == DirectorySection.hotSprings ||
-      _item.section == DirectorySection.hotels;
+      _item.section == DirectorySection.hotels ||
+      _item.section == DirectorySection.flowers;
 
   @override
   Widget build(BuildContext context) {
@@ -396,9 +397,7 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
                 ),
             ],
           ),
-          if (_item.subCategory.isNotEmpty ||
-              (_item.section == DirectorySection.cafe &&
-                  _item.hasDelivery)) ...[
+          if (_item.subCategory.isNotEmpty || _item.hasDelivery) ...[
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
@@ -417,7 +416,7 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
                       color: const Color(0xFF475467),
                     ),
                   ),
-                if (_item.section == DirectorySection.cafe && _item.hasDelivery)
+                if (_item.hasDelivery)
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -565,7 +564,9 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
     final headerKey = (_item.section == DirectorySection.hotSprings ||
             _item.section == DirectorySection.hotels)
         ? 'dir_price_list'
-        : 'dir_menu';
+        : _item.section == DirectorySection.flowers
+            ? 'dir_catalog_tab'
+            : 'dir_menu';
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.all(16),
@@ -723,7 +724,8 @@ class _DirectoryPreviewScreenState extends State<DirectoryPreviewScreen> {
   Widget _buildAboutPreview(String lang, DirectoryOpenStatus openStatus) {
     final bool hasHotSpringsTags =
         (_item.section == DirectorySection.hotSprings ||
-                _item.section == DirectorySection.hotels) &&
+                _item.section == DirectorySection.hotels ||
+                _item.section == DirectorySection.flowers) &&
             _item.tags.isNotEmpty;
     final validSources = widget.coverSources.where((s) => s.isValid).toList();
 

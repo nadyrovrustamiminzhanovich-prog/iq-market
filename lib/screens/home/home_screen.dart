@@ -153,12 +153,12 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
     _speech = stt.SpeechToText();
 
     // ⚡ 0ms Stale-While-Revalidate: Мгновенное наполнение ленты из кэша (0 миллисекунд!)
+    final initConfig = Provider.of<AppConfigProvider>(context, listen: false);
     final cached = FeedCacheService.getCachedFeed();
     if (cached != null && cached.isNotEmpty) {
-      final config = Provider.of<AppConfigProvider>(context, listen: false);
-      final String? userCity = config.city == 'Все' ? null : config.city;
+      final String? userCity = initConfig.city == 'Все' ? null : initConfig.city;
       final filteredCached = cached.where((ad) {
-        if (config.blockedUserIds.contains(ad.userId)) return false;
+        if (initConfig.blockedUserIds.contains(ad.userId)) return false;
         if (userCity != null && ad.location != userCity) return false;
         return true;
       }).toList();
@@ -166,6 +166,16 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
         _pagingController.itemList = filteredCached;
         _showingCachedPlaceholder = true;
       }
+    }
+
+    // ⚡ 0ms Offline Cache: мгновенно заполняем «Полезное рядом» из локального кэша
+    final cachedDir = DirectoryService.getCachedApprovedItems(
+      section: null,
+      city: initConfig.city,
+    );
+    if (cachedDir.isNotEmpty) {
+      _directoryItems = cachedDir;
+      _directoryLoadedCity = initConfig.city;
     }
 
     _pagingController.addPageRequestListener((pageKey) {
@@ -179,6 +189,7 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _revalidateFeed(forceServer: true);
+        _loadDirectoryItems(initConfig.city, silent: true);
       }
     });
 
@@ -711,15 +722,42 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
     }).toList();
   }
 
-  Future<void> _loadDirectoryItems(String city, {bool forceRefresh = false}) async {
+  Future<void> _loadDirectoryItems(
+    String city, {
+    bool forceRefresh = false,
+    bool silent = false,
+  }) async {
     if (_directoryLoading && _directoryLoadedCity == city && !forceRefresh) {
       return;
     }
-    setState(() {
-      _directoryLoading = true;
-      _directoryError = null;
+
+    final cached = !forceRefresh
+        ? DirectoryService.getCachedApprovedItems(section: null, city: city)
+        : const <DirectoryItemModel>[];
+
+    if (cached.isNotEmpty) {
+      setState(() {
+        _directoryItems = cached;
+        _directoryLoadedCity = city;
+        _directoryLoading = false;
+        _directoryError = null;
+      });
+    } else if (!silent && _directoryItems.isEmpty) {
+      setState(() {
+        _directoryLoading = true;
+        _directoryError = null;
+        _directoryLoadedCity = city;
+      });
+    } else if (forceRefresh && _directoryItems.isEmpty) {
+      setState(() {
+        _directoryLoading = true;
+        _directoryError = null;
+        _directoryLoadedCity = city;
+      });
+    } else {
       _directoryLoadedCity = city;
-    });
+    }
+
     try {
       final list = await DirectoryService.getApprovedItems(
         section: null,
@@ -731,12 +769,17 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
         _directoryItems = list;
         _directoryLoaded = true;
         _directoryLoading = false;
+        _directoryError = null;
         _directoryLoadedCity = city;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _directoryError = e.toString();
+        if (_directoryItems.isEmpty) {
+          _directoryError = e.toString();
+        } else {
+          _directoryError = null;
+        }
         _directoryLoading = false;
       });
     }
@@ -804,16 +847,68 @@ class _IQMarketHomeState extends State<IQMarketHome> with WidgetsBindingObserver
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
-                child: Text(
-                  TranslationService.t('categories', config.language),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF172033),
-                    letterSpacing: -0.3,
-                  ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        TranslationService.t('categories', config.language),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF172033),
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(10),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => CategoriesHome.showAllCategoriesSheet(
+                          context,
+                          config.language,
+                          selectedCategoryId: _selectedCategory,
+                          onCategorySelected: (cat) => setState(() {
+                            _selectedCategory = cat;
+                            _selectedSubCategory = null;
+                            _subCategoryCounts = {};
+                            _categoryTotalCount = 0;
+                            _pagingController.refresh();
+                          }),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 4,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                TranslationService.t('all', config.language),
+                                maxLines: 1,
+                                style: GoogleFonts.inter(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF2563EB),
+                                ),
+                              ),
+                              const SizedBox(width: 3),
+                              const Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 16,
+                                color: Color(0xFF2563EB),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

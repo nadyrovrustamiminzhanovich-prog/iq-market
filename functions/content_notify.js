@@ -14,7 +14,7 @@ function escapeHtml(str) {
 function sectionLabel(sectionId) {
   switch (sectionId) {
     case 'cafe':
-      return 'Кафе и еда';
+      return 'Еда';
     case 'medicine':
       return 'Медицина';
     case 'auto_services':
@@ -27,6 +27,8 @@ function sectionLabel(sectionId) {
       return 'Базы отдыха';
     case 'hotels':
       return 'Гостиницы';
+    case 'flowers':
+      return 'Цветы и подарки';
     default:
       return String(sectionId || 'Справочник');
   }

@@ -3,11 +3,14 @@ import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iqmarket/data/category_data.dart';
 import 'package:iqmarket/features/directory/data/directory_draft_service.dart';
 import 'package:iqmarket/features/directory/data/models/directory_models.dart';
 import 'package:iqmarket/features/directory/presentation/screens/directory_submit_screen.dart';
 import 'package:iqmarket/providers/app_config_provider.dart';
 import 'package:iqmarket/services/storage_service.dart';
+import 'package:iqmarket/widgets/post_ad/category_selector.dart';
+import 'package:iqmarket/widgets/post_ad/post_ad_components.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -63,7 +66,7 @@ void main() {
     expect(find.text('Дополнительная'), findsOneWidget);
 
     // Tab 0 fields
-    expect(find.text('Кафе и еда'), findsOneWidget);
+    expect(find.text('Еда'), findsOneWidget);
     expect(find.text('Кафе'), findsOneWidget);
     expect(find.text('Название организации *'), findsOneWidget);
     expect(find.text('Город *'), findsOneWidget);
@@ -72,8 +75,9 @@ void main() {
     expect(find.text('Телефон *'), findsOneWidget);
     expect(find.text('Фотографии (до 3 шт.)'), findsOneWidget);
 
-    // Menu moved onto Tab 0 with exact subtitle
+    // Menu moved onto Tab 0 with exact subtitle and optional badge
     expect(find.text('Меню и блюда'), findsOneWidget);
+    expect(find.text('необязательно'), findsOneWidget);
     expect(
       find.text('Добавьте меню вашего заведения • до 10 фото'),
       findsOneWidget,
@@ -86,8 +90,61 @@ void main() {
     expect(find.text('Описание'), findsNothing);
     expect(find.text('Соцсети и 2GIS'), findsNothing);
 
-    // Navigate to Tab 1 via "Далее" button
+    // Tapping "Далее" with empty required fields stays on Tab 0 and highlights them in red
     final nextBtn = find.text('Далее');
+    await tester.scrollUntilVisible(
+      nextBtn,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(nextBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(nextBtn);
+    await tester.pumpAndSettle();
+
+    final redTitleError = find.byWidgetPredicate(
+      (w) =>
+          w is Text &&
+          w.data == 'Введите название' &&
+          w.style?.color == const Color(0xFFE11D48),
+    );
+    final redPhoneError = find.byWidgetPredicate(
+      (w) =>
+          w is Text &&
+          w.data == 'Введите 10 цифр номера после +7' &&
+          w.style?.color == const Color(0xFFE11D48),
+    );
+    expect(redTitleError, findsOneWidget);
+    expect(redPhoneError, findsOneWidget);
+    expect(find.text('Способы оплаты'), findsNothing);
+
+    // Fill Title and Phone -> validation errors clear live
+    final textFields = find.byType(TextFormField);
+    await tester.scrollUntilVisible(
+      textFields.at(0),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(textFields.at(0), 'Кафе Тест');
+    await tester.pumpAndSettle();
+    expect(redTitleError, findsNothing);
+
+    await tester.scrollUntilVisible(
+      textFields.at(2),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(textFields.at(2), '7071234567');
+    await tester.pumpAndSettle();
+    expect(redPhoneError, findsNothing);
+
+    // Dismiss SnackBar before tapping "Далее" again
+    ScaffoldMessenger.of(tester.element(nextBtn)).hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    // Now navigate to Tab 1 via "Далее" button
     await tester.scrollUntilVisible(
       nextBtn,
       300,
@@ -109,6 +166,8 @@ void main() {
     expect(find.text('Как можно оплатить'), findsOneWidget);
     expect(find.text('Наличные'), findsOneWidget);
     expect(find.text('Kaspi QR'), findsOneWidget);
+    expect(find.text('Freedom Bank'), findsOneWidget);
+    expect(find.text('Народный банк'), findsOneWidget);
     expect(find.text('Карта'), findsOneWidget);
 
     await tester.tap(find.text('Наличные'));
@@ -358,8 +417,33 @@ void main() {
 
     expect(find.text('Добавить услугу'), findsOneWidget);
     expect(find.text('Название услуги / приёма *'), findsOneWidget);
+    expect(find.text('Цена (₸) (необязательно)'), findsOneWidget);
     expect(find.text('Приём врача'), findsNothing);
     expect(find.text('Сохранить услугу'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Tapping Save with empty name shows inline red error without closing the sheet
+    await tester.tap(find.text('Сохранить услугу'));
+    await tester.pumpAndSettle();
+    expect(find.text('Укажите название услуги'), findsOneWidget);
+    expect(find.text('Добавить услугу'), findsOneWidget);
+
+    // Enter name only (no price) -> error clears and service saves as negotiable
+    final medNameField = find
+        .descendant(
+          of: find.byType(BottomSheet),
+          matching: find.byType(TextField),
+        )
+        .first;
+    await tester.enterText(medNameField, 'Осмотр терапевта');
+    await tester.pumpAndSettle();
+    expect(find.text('Укажите название услуги'), findsNothing);
+
+    await tester.tap(find.text('Сохранить услугу'));
+    await tester.pumpAndSettle();
+    expect(find.text('Добавить услугу'), findsNothing);
+    expect(find.text('Осмотр терапевта'), findsOneWidget);
+    expect(find.textContaining('По договорённости'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -684,6 +768,102 @@ void main() {
       find.text('Пн–Пт, 09:00 – 18:00, перерыв 13:00 – 14:00'),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Submitting from Tab 1 with empty required fields jumps back to Tab 0 with red errors',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final config = AppConfigProvider(useFirebase: false);
+    config.setLanguage('Русский');
+
+    await tester.pumpWidget(buildApp(config));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Дополнительная'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Отправить на проверку'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Text &&
+            w.data == 'Введите название' &&
+            w.style?.color == const Color(0xFFE11D48),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Text &&
+            w.data == 'Введите 10 цифр номера после +7' &&
+            w.style?.color == const Color(0xFFE11D48),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'PostAdInput and CategorySelector render red error states cleanly at 320px/1.10x',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final config = AppConfigProvider(useFirebase: false);
+    config.setLanguage('Русский');
+    final ctrl = TextEditingController();
+    addTearDown(ctrl.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppConfigProvider>.value(
+        value: config,
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.10),
+            ),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  CategorySelector(
+                    categories: CategoryData.categories,
+                    selectedCategoryId: 'all',
+                    isRequired: true,
+                    errorText: 'Выберите категорию',
+                    onCategorySelected: (_) {},
+                    onSubCategorySelected: (_) {},
+                  ),
+                  const SizedBox(height: 16),
+                  PostAdInput(
+                    label: 'Заголовок',
+                    controller: ctrl,
+                    hint: 'Введите заголовок',
+                    isRequired: true,
+                    errorText: 'Минимум 5 символов',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Выберите категорию'), findsOneWidget);
+    expect(find.text('Минимум 5 символов'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

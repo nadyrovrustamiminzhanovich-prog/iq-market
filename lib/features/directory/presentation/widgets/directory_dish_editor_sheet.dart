@@ -57,6 +57,16 @@ class DirectoryDishEditorSheet {
     'Другое',
   ];
 
+  static const List<String> flowersCategories = [
+    'Букеты',
+    'Розы',
+    'Композиции в коробке',
+    'Комнатные растения',
+    'Шары и подарки',
+    'Свадебные букеты',
+    'Другое',
+  ];
+
   static const List<String> medicineCategories = [
     'Приём врача',
     'Диагностика',
@@ -166,6 +176,8 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
   late List<String> _existingPhotoUrls;
   late List<File> _localPhotos;
   bool _pickingPhotos = false;
+  String? _nameError;
+  String? _priceError;
 
   DirectorySection get _effectiveSection =>
       widget.section ??
@@ -174,6 +186,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
           : DirectorySection.cafe);
   bool get _isHotSprings => _effectiveSection == DirectorySection.hotSprings;
   bool get _isHotels => _effectiveSection == DirectorySection.hotels;
+  bool get _isFlowers => _effectiveSection == DirectorySection.flowers;
   bool get _isRoomSection => _isHotSprings || _isHotels;
   bool get _isMedicine => _effectiveSection == DirectorySection.medicine;
   bool get _isAutoServices =>
@@ -181,7 +194,12 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
   bool get _isMasters => _effectiveSection == DirectorySection.masters;
   bool get _isEmergency => _effectiveSection == DirectorySection.emergency;
   bool get _isService => _isMedicine || _isAutoServices || _isMasters;
-  bool get _priceOptional => _isAutoServices || _isMasters || _isRoomSection;
+  bool get _priceOptional =>
+      _isMedicine ||
+      _isAutoServices ||
+      _isMasters ||
+      _isRoomSection ||
+      _isFlowers;
 
   bool get _isEdit => widget.existingDish != null;
   int get _totalPhotos => _existingPhotoUrls.length + _localPhotos.length;
@@ -202,7 +220,9 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
     final existingCat = dish?.category.trim() ?? '';
     _categories = _isHotels
         ? [...DirectoryDishEditorSheet.hotelsCategories]
-        : _isHotSprings
+        : _isFlowers
+            ? [...DirectoryDishEditorSheet.flowersCategories]
+            : _isHotSprings
             ? [...DirectoryDishEditorSheet.hotSpringsCategories]
             : _isMedicine
             ? [...DirectoryDishEditorSheet.medicineCategories]
@@ -234,39 +254,78 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
     super.dispose();
   }
 
-  InputDecoration _deco(String label, String hint) => InputDecoration(
-        labelText: label,
-        hintText: hint,
-        floatingLabelBehavior: FloatingLabelBehavior.always,
-        labelStyle: GoogleFonts.inter(
-          fontSize: 13.5,
-          fontWeight: FontWeight.w700,
-          color: const Color(0xFF172033),
+  InputDecoration _deco(String label, String hint, {String? errorText}) {
+    final bool hasReqStar = label.endsWith(' *');
+    final labelStyle = GoogleFonts.inter(
+      fontSize: 13.5,
+      fontWeight: FontWeight.w700,
+      color: const Color(0xFF172033),
+    );
+    return InputDecoration(
+      labelText: hasReqStar ? null : label,
+      label: hasReqStar
+          ? Text.rich(
+              TextSpan(
+                text: label.substring(0, label.length - 2),
+                style: labelStyle,
+                children: [
+                  TextSpan(
+                    text: ' *',
+                    style: labelStyle.copyWith(color: const Color(0xFFE11D48)),
+                  ),
+                ],
+              ),
+            )
+          : null,
+      hintText: hint,
+      errorText: errorText,
+      errorMaxLines: 2,
+      errorStyle: GoogleFonts.inter(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: const Color(0xFFE11D48),
+      ),
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+      labelStyle: labelStyle,
+      floatingLabelStyle: GoogleFonts.inter(
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        color: const Color(0xFF172033),
+      ),
+      hintStyle: GoogleFonts.inter(
+        fontSize: 13.5,
+        color: const Color(0xFF94A3B8),
+      ),
+      filled: true,
+      fillColor:
+          errorText != null ? const Color(0xFFFFF5F5) : const Color(0xFFF8FAFC),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(
+          color: errorText != null
+              ? const Color(0xFFE11D48)
+              : const Color(0xFFDCE5F2),
+          width: errorText != null ? 1.5 : 1.0,
         ),
-        floatingLabelStyle: GoogleFonts.inter(
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-          color: const Color(0xFF172033),
-        ),
-        hintStyle: GoogleFonts.inter(
-          fontSize: 13.5,
-          color: const Color(0xFF94A3B8),
-        ),
-        filled: true,
-        fillColor: const Color(0xFFF8FAFC),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
-        ),
-      );
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFE11D48), width: 1.5),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFE11D48), width: 1.8),
+      ),
+    );
+  }
 
   Future<void> _pickPhotos() async {
     if (_pickingPhotos) return;
@@ -276,7 +335,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
         SnackBar(
           content: Text(
             TranslationService.t(
-              (_isRoomSection || _isService || _isEmergency)
+              (_isRoomSection || _isService || _isEmergency || _isFlowers)
                   ? 'dir_item_photo_max_err'
                   : 'dir_dish_photo_max_err',
               widget.lang,
@@ -352,26 +411,27 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
   void _submit() {
     final name = DirectoryActionHelpers.capitalizeFirst(_nameCtrl.text);
     final price = _isEmergency ? 0 : (int.tryParse(_priceCtrl.text.trim()) ?? 0);
-    final bool invalid = _isEmergency
-        ? name.isEmpty
-        : (_priceOptional ? name.isEmpty : (name.isEmpty || price <= 0));
-    if (invalid) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            TranslationService.t(
-              _isEmergency
-                  ? 'dir_contact_name_err'
-                  : (_priceOptional
-                      ? 'dir_service_name_err'
-                      : (_isService
-                          ? 'dir_service_price_err'
-                          : 'dir_dish_err')),
-              widget.lang,
-            ),
-          ),
-        ),
-      );
+    final String? nameErr = name.isEmpty
+        ? TranslationService.t(
+            _isEmergency
+                ? 'dir_contact_name_err'
+                : _isFlowers
+                    ? 'dir_product_name_err'
+                    : _isService
+                        ? 'dir_service_name_err'
+                        : 'dir_dish_err',
+            widget.lang,
+          )
+        : null;
+    final String? priceErr = (!_isEmergency && !_priceOptional && price <= 0)
+        ? TranslationService.t('dir_dish_err', widget.lang)
+        : null;
+    if (nameErr != null || priceErr != null) {
+      HapticFeedback.mediumImpact();
+      setState(() {
+        _nameError = nameErr;
+        _priceError = priceErr;
+      });
       return;
     }
 
@@ -498,17 +558,21 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                           ? (_isEdit
                               ? 'dir_edit_room_title'
                               : 'dir_add_room_title')
-                          : _isEmergency
+                          : _isFlowers
                               ? (_isEdit
-                                  ? 'dir_edit_contact_title'
-                                  : 'dir_add_contact_title')
-                              : _isService
+                                  ? 'dir_edit_product_title'
+                                  : 'dir_add_product_title')
+                              : _isEmergency
                                   ? (_isEdit
-                                      ? 'dir_edit_service_title'
-                                      : 'dir_add_service_title')
-                                  : (_isEdit
-                                      ? 'dir_dish_edit_title'
-                                      : 'dir_add_dish_title'),
+                                      ? 'dir_edit_contact_title'
+                                      : 'dir_add_contact_title')
+                                  : _isService
+                                      ? (_isEdit
+                                          ? 'dir_edit_service_title'
+                                          : 'dir_add_service_title')
+                                      : (_isEdit
+                                          ? 'dir_dish_edit_title'
+                                          : 'dir_add_dish_title'),
                       lang,
                     ),
                     maxLines: 1,
@@ -662,6 +726,11 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                           inputFormatters: const [
                             CapitalizeFirstLetterFormatter(),
                           ],
+                          onChanged: (_) {
+                            if (_nameError != null) {
+                              setState(() => _nameError = null);
+                            }
+                          },
                           style: GoogleFonts.inter(
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
@@ -671,29 +740,34 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                             TranslationService.t(
                               _isRoomSection
                                   ? 'dir_room_name_label'
-                                  : _isEmergency
-                                      ? 'dir_contact_name_label'
-                                      : _isMedicine
-                                          ? 'dir_service_name_med_label'
-                                          : (_isAutoServices || _isMasters)
-                                              ? 'dir_service_name_auto_label'
-                                              : 'dir_dish_name_label',
+                                  : _isFlowers
+                                      ? 'dir_product_name_label'
+                                      : _isEmergency
+                                          ? 'dir_contact_name_label'
+                                          : _isMedicine
+                                              ? 'dir_service_name_med_label'
+                                              : (_isAutoServices || _isMasters)
+                                                  ? 'dir_service_name_auto_label'
+                                                  : 'dir_dish_name_label',
                               lang,
                             ),
                             TranslationService.t(
                               _isRoomSection
                                   ? 'dir_room_name_hint'
-                                  : _isEmergency
-                                      ? 'dir_contact_name_hint'
-                                      : _isMedicine
-                                          ? 'dir_service_name_med_hint'
-                                          : _isMasters
-                                              ? 'dir_service_name_master_hint'
-                                              : _isAutoServices
-                                                  ? 'dir_service_name_auto_hint'
-                                                  : 'dir_dish_name_hint',
+                                  : _isFlowers
+                                      ? 'dir_product_name_hint'
+                                      : _isEmergency
+                                          ? 'dir_contact_name_hint'
+                                          : _isMedicine
+                                              ? 'dir_service_name_med_hint'
+                                              : _isMasters
+                                                  ? 'dir_service_name_master_hint'
+                                                  : _isAutoServices
+                                                      ? 'dir_service_name_auto_hint'
+                                                      : 'dir_dish_name_hint',
                               lang,
                             ),
+                            errorText: _nameError,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -724,6 +798,11 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                             inputFormatters: [
                               FilteringTextInputFormatter.digitsOnly,
                             ],
+                            onChanged: (_) {
+                              if (_priceError != null) {
+                                setState(() => _priceError = null);
+                              }
+                            },
                             style: GoogleFonts.inter(
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
@@ -751,6 +830,7 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                                       : _isMedicine
                                           ? '3000'
                                           : '1600',
+                              errorText: _priceError,
                             ).copyWith(
                               suffixText: '₸',
                               suffixStyle: GoogleFonts.inter(
@@ -828,21 +908,25 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                             TranslationService.t(
                               _isRoomSection
                                   ? 'dir_room_desc_label'
-                                  : _isEmergency
-                                      ? 'dir_contact_desc_label'
-                                      : _isService
-                                          ? 'dir_service_desc_label'
-                                          : 'dir_dish_desc_label',
+                                  : _isFlowers
+                                      ? 'dir_product_desc_label'
+                                      : _isEmergency
+                                          ? 'dir_contact_desc_label'
+                                          : _isService
+                                              ? 'dir_service_desc_label'
+                                              : 'dir_dish_desc_label',
                               lang,
                             ),
                             TranslationService.t(
                               _isRoomSection
                                   ? 'dir_room_desc_hint'
-                                  : _isEmergency
-                                      ? 'dir_contact_desc_hint'
-                                      : _isService
-                                          ? 'dir_service_desc_hint'
-                                          : 'dir_dish_desc_hint',
+                                  : _isFlowers
+                                      ? 'dir_product_desc_hint'
+                                      : _isEmergency
+                                          ? 'dir_contact_desc_hint'
+                                          : _isService
+                                              ? 'dir_service_desc_hint'
+                                              : 'dir_dish_desc_hint',
                               lang,
                             ),
                           ),
@@ -882,11 +966,13 @@ class _DishEditorBodyState extends State<_DishEditorBody> {
                   TranslationService.t(
                     _isRoomSection
                         ? 'dir_save_room_btn'
-                        : _isEmergency
-                            ? 'dir_save_contact_btn'
-                            : _isService
-                                ? 'dir_save_service_btn'
-                                : (_isEdit ? 'dir_dish_save_btn' : 'dir_add_btn'),
+                        : _isFlowers
+                            ? 'dir_save_product_btn'
+                            : _isEmergency
+                                ? 'dir_save_contact_btn'
+                                : _isService
+                                    ? 'dir_save_service_btn'
+                                    : (_isEdit ? 'dir_dish_save_btn' : 'dir_add_btn'),
                     lang,
                   ),
                   style: GoogleFonts.inter(

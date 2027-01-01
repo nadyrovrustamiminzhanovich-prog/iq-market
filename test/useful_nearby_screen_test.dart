@@ -53,29 +53,40 @@ void main() {
     expect(find.text('Полезное рядом'), findsOneWidget);
     expect(find.text('Все'), findsOneWidget);
 
-    // 3x2 grid tiles
-    expect(find.text('Кафе\nи еда'), findsOneWidget);
+    // Paged 3x2 grid: Page 0 shows first 6 sections + indicator dots
+    expect(find.text('Еда'), findsOneWidget);
     expect(find.text('Медицина'), findsOneWidget);
     expect(find.text('Автоуслуги'), findsOneWidget);
     expect(find.text('Мастера'), findsOneWidget);
     expect(find.text('Справочник'), findsOneWidget);
     expect(find.text('Базы\nотдыха'), findsOneWidget);
-    // Hotels category is hidden from the 6-tile Home grid
-    expect(find.text('Гостиницы'), findsNothing);
+    expect(find.byKey(const ValueKey('useful_nearby_dot_0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('useful_nearby_dot_1')), findsOneWidget);
 
     // Verify 2-row geometry: row 1 above row 2
     expect(
-      tester.getTopLeft(find.text('Кафе\nи еда')).dy,
+      tester.getTopLeft(find.text('Еда')).dy,
       lessThan(tester.getTopLeft(find.text('Мастера')).dy),
     );
     expect(
-      tester.getTopLeft(find.text('Кафе\nи еда')).dx,
+      tester.getTopLeft(find.text('Еда')).dx,
       lessThan(tester.getTopLeft(find.text('Медицина')).dx),
     );
     expect(
       tester.getTopLeft(find.text('Медицина')).dx,
       lessThan(tester.getTopLeft(find.text('Автоуслуги')).dx),
     );
+
+    // Swipe to Page 1 -> reveals Hotels, Flowers, and Все категории
+    await tester.drag(find.byType(PageView), const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Гостиницы'), findsOneWidget);
+    expect(find.text('Цветы и подарки'), findsOneWidget);
+    expect(find.text('Все категории'), findsOneWidget);
+
+    // Swipe back to Page 0 before tapping "Все"
+    await tester.drag(find.byType(PageView), const Offset(400, 0));
+    await tester.pumpAndSettle();
 
     // Tap "Все" -> opens UsefulNearbyScreen
     await tester.tap(find.text('Все'));
@@ -84,15 +95,16 @@ void main() {
     expect(find.byType(UsefulNearbyScreen), findsOneWidget);
     expect(find.text('Поиск по категориям...'), findsOneWidget);
 
-    // Exact titles & updated subtitles (all 7 categories including Hotels)
+    // Exact titles & updated subtitles (all 8 categories including Hotels & Flowers)
     final titles = [
-      'Кафе и еда',
+      'Еда',
       'Медицина',
       'Автоуслуги',
       'Мастера',
       'Справочник',
       'Базы отдыха',
       'Гостиницы',
+      'Цветы и подарки',
     ];
     for (int i = 0; i < titles.length; i++) {
       final finder = find.text(titles[i]);
@@ -107,6 +119,7 @@ void main() {
       expect(finder, findsOneWidget);
     }
 
+    expect(find.text('Букеты, комнатные растения, подарки'), findsOneWidget);
     expect(find.text('Отели, хостелы, гостевые дома'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Кафе, столовые, доставка'),
@@ -327,6 +340,121 @@ void main() {
 
     expect(find.text('Номера и цены'), findsWidgets);
     expect(find.text('О гостинице'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Flowers section round-trips, submits with catalog/delivery/tags, and renders detail screen cleanly at 320x640/1.10x',
+      (tester) async {
+    expect(DirectorySectionX.fromId('flowers'), DirectorySection.flowers);
+    expect(DirectorySection.flowers.id, 'flowers');
+
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final config = AppConfigProvider(useFirebase: false);
+    config.setLanguage('Русский');
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppConfigProvider>.value(
+        value: config,
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.10),
+            ),
+            child: child!,
+          ),
+          home: const DirectorySubmitScreen(
+            initialSection: DirectorySection.flowers,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Цветы и подарки'), findsOneWidget);
+    expect(find.text('Название магазина / салона *'), findsOneWidget);
+    final addItemBtn = find.text('Добавить букет / подарок');
+    await tester.scrollUntilVisible(
+      addItemBtn,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(addItemBtn, findsOneWidget);
+
+    await tester.tap(find.text('Дополнительная'));
+    await tester.pumpAndSettle();
+    final deliveryLabel = find.text('Доставка');
+    await tester.scrollUntilVisible(
+      deliveryLabel,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(deliveryLabel, findsOneWidget);
+
+    final fastTag = find.text('Доставка за 1 час');
+    await tester.scrollUntilVisible(
+      fastTag,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(fastTag, findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    final now = DateTime(2026, 12, 31);
+    final flowerShop = DirectoryItemModel(
+      id: 'flower_1',
+      section: DirectorySection.flowers,
+      subCategory: 'Букеты',
+      title: 'Цветы и Подарки Алия',
+      description: 'Свежие букеты каждый день',
+      city: 'Чунджа',
+      phone: '+7 700 111 22 33',
+      deliveryType: 'free',
+      tags: const ['Доставка за 1 час', 'Открытка в подарок'],
+      menuItems: const [
+        DirectoryMenuItem(
+          id: 'b1',
+          name: 'Букет из 25 роз',
+          category: 'Розы',
+          price: 25000,
+        ),
+      ],
+      status: 'approved',
+      authorId: 'u1',
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppConfigProvider>.value(
+        value: config,
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.10),
+            ),
+            child: child!,
+          ),
+          home: DirectoryDetailScreen(
+            item: flowerShop,
+            initialReviews: const [],
+            trackViews: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Каталог'), findsWidgets);
+    expect(find.text('Отзывы (0)'), findsOneWidget);
+    expect(find.text('О магазине'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
